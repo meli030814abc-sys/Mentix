@@ -7,6 +7,8 @@ window.CreatorView = {
   currentChallenge: null,
   currentPage: 1,
   pageSize: 20,
+  wizardStep: 1,
+  lastPublishedChallenge: null,
 
   escapeHtml(str) {
     if (str === null || str === undefined) return '';
@@ -86,8 +88,12 @@ window.CreatorView = {
 
   resetForm(existingChallenge = null) {
     this.currentPage = 1;
+    this.wizardStep = 1;
+    this.lastPublishedChallenge = null;
     if (existingChallenge) {
       this.currentChallenge = JSON.parse(JSON.stringify(existingChallenge));
+      if (this.currentChallenge.examStartDate === undefined) this.currentChallenge.examStartDate = '';
+      if (this.currentChallenge.examEndDate === undefined) this.currentChallenge.examEndDate = '';
       if (Array.isArray(this.currentChallenge.questions)) {
         this.currentChallenge.questions.forEach(q => {
           if (Array.isArray(q.options)) {
@@ -112,6 +118,8 @@ window.CreatorView = {
         isPublic: true,
         accessMode: 'public',
         accessCode: '',
+        examStartDate: '',
+        examEndDate: '',
         expiresAt: null,
         temporalDuration: '24h',
         questions: [
@@ -238,6 +246,476 @@ window.CreatorView = {
     }
   },
 
+  goToWizardStep(step) {
+    const target = Math.max(1, Math.min(4, parseInt(step, 10) || 1));
+    if (target === 4 && !this.lastPublishedChallenge) {
+      // Para llegar al paso 4 primero hay que guardar/publicar el examen
+      this.saveChallenge();
+      return;
+    }
+    if (target > 1 && this.wizardStep === 1) {
+      const titleInput = document.getElementById('challenge-title');
+      if (titleInput) this.currentChallenge.title = titleInput.value;
+      const descInput = document.getElementById('challenge-desc');
+      if (descInput) this.currentChallenge.description = descInput.value;
+      if (!String(this.currentChallenge?.title || '').trim()) {
+        alert('⚠️ Escribe un título para tu examen antes de continuar al Paso 2.');
+        if (titleInput) titleInput.focus();
+        return;
+      }
+    }
+    this.wizardStep = target;
+    this.render();
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  },
+
+  nextWizardStep() {
+    if (this.wizardStep === 1) {
+      const titleInput = document.getElementById('challenge-title');
+      if (titleInput) this.currentChallenge.title = titleInput.value;
+      const descInput = document.getElementById('challenge-desc');
+      if (descInput) this.currentChallenge.description = descInput.value;
+      if (!String(this.currentChallenge?.title || '').trim()) {
+        alert('⚠️ Escribe un título para tu examen antes de pasar al siguiente paso.');
+        if (titleInput) titleInput.focus();
+        return;
+      }
+      this.wizardStep = 2;
+      this.render();
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+      return;
+    }
+    if (this.wizardStep === 2) {
+      this.wizardStep = 3;
+      this.render();
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+      return;
+    }
+    if (this.wizardStep === 3) {
+      this.saveChallenge();
+    }
+  },
+
+  prevWizardStep() {
+    if (this.wizardStep > 1) {
+      this.wizardStep = this.wizardStep - 1;
+      this.render();
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+    }
+  },
+
+  selectWizardCategory(catId) {
+    if (!this.currentChallenge) return;
+    const cat = (window.appState.categories || []).find(item => item.id === catId);
+    this.currentChallenge.category = catId;
+    this.currentChallenge.categoryName = cat ? cat.name : 'General';
+    this.render();
+  },
+
+  formatLocalDateTimeInput(dateObj) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+  },
+
+  setExamDatePreset(preset) {
+    if (!this.currentChallenge) return;
+    if (preset === 'none') {
+      this.currentChallenge.examStartDate = '';
+      this.currentChallenge.examEndDate = '';
+      this.render();
+      return;
+    }
+    const now = new Date();
+    const end = new Date(now.getTime());
+    if (preset === '24h') end.setHours(end.getHours() + 24);
+    else if (preset === '3d') end.setDate(end.getDate() + 3);
+    else if (preset === '7d') end.setDate(end.getDate() + 7);
+    this.currentChallenge.examStartDate = this.formatLocalDateTimeInput(now);
+    this.currentChallenge.examEndDate = this.formatLocalDateTimeInput(end);
+    this.render();
+  },
+
+  renderExamWizard(container) {
+    const c = this.currentChallenge;
+    const categories = window.appState.categories || [];
+    const totalCount = c.questions ? c.questions.length : 0;
+    const totalPages = Math.max(1, Math.ceil(totalCount / this.pageSize));
+    if (this.currentPage > totalPages) this.currentPage = totalPages;
+    if (this.currentPage < 1) this.currentPage = 1;
+    const startIdx = (this.currentPage - 1) * this.pageSize;
+    const endIdx = Math.min(startIdx + this.pageSize, totalCount);
+    const visibleQuestions = c.questions ? c.questions.slice(startIdx, endIdx) : [];
+    const step = this.wizardStep || 1;
+
+    const stepsMeta = [
+      { num: 1, title: 'Título y Descripción', sub: 'Identidad del examen' },
+      { num: 2, title: 'Categoría y Fechas', sub: 'Materia y vigencia' },
+      { num: 3, title: 'Preguntas', sub: `${totalCount} en el banco` },
+      { num: 4, title: 'Lanzar o Jugar', sub: 'Sala, solo o inicio' }
+    ];
+
+    container.innerHTML = `
+      <div class="cwiz-shell">
+        <!-- Encabezado del Asistente -->
+        <div class="cwiz-hero-bar">
+          <div>
+            <button class="t3d-examhub-back-btn" style="margin-bottom:0.65rem;" onclick="window.CreatorView.handleBackNav()">
+              <span>←</span>
+              <span>Volver</span>
+            </button>
+            <h1 style="font-size: 2rem; font-weight: 950; margin: 0 0 0.25rem 0; display: flex; align-items: center; gap: 0.6rem;">
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Graduation%20cap/3D/graduation_cap_3d.png" style="width:38px; height:38px; object-fit:contain;" alt="" />
+              <span>Asistente de Exámenes Mentix</span>
+            </h1>
+            <p style="color: var(--text-secondary); margin: 0; font-size: 0.94rem;">
+              Crea tu evaluación paso a paso en minutos: título, categoría y fechas, preguntas y lanzamiento inmediato.
+            </p>
+          </div>
+          ${step < 4 ? `
+            <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline" style="font-size:0.84rem;" onclick="window.CreatorView.exportChallenge()">
+                <span>💾</span> Exportar .mentix
+              </button>
+              <button type="button" class="btn btn-danger" style="background: rgba(239, 68, 68, 0.16); border: 1.5px solid #ef4444; color: #f87171; padding: 0.55rem 0.9rem; border-radius: 12px; font-weight: 800; cursor: pointer;" onclick="window.CreatorView.deleteCurrentChallenge()">
+                <span>🗑️</span> Borrar
+              </button>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Barra de Progreso 3D de 4 Pasos -->
+        <div class="cwiz-stepper">
+          ${stepsMeta.map(s => {
+            const isActive = step === s.num;
+            const isDone = step > s.num || (s.num === 4 && Boolean(this.lastPublishedChallenge));
+            return `
+              <button
+                type="button"
+                class="cwiz-step-pill ${isActive ? 'is-active' : (isDone ? 'is-done' : '')}"
+                onclick="window.CreatorView.goToWizardStep(${s.num})"
+              >
+                <div class="cwiz-step-num">${isDone && !isActive ? '✓' : s.num}</div>
+                <div>
+                  <div class="cwiz-step-label">${s.title}</div>
+                  <div class="cwiz-step-sub">${s.sub}</div>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${step === 1 ? this.renderWizardStep1(c) : ''}
+        ${step === 2 ? this.renderWizardStep2(c, categories) : ''}
+        ${step === 3 ? this.renderWizardStep3(c, visibleQuestions, startIdx, totalCount) : ''}
+        ${step === 4 ? this.renderWizardStep4() : ''}
+      </div>
+    `;
+
+    this.autoResizeAllTextareas();
+  },
+
+  renderWizardStep1(c) {
+    return `
+      <div class="cwiz-card">
+        <div class="cwiz-card-header">
+          <div class="cwiz-card-ico">
+            <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Memo/3D/memo_3d.png" alt="" />
+          </div>
+          <div>
+            <h2 style="font-size: 1.45rem; font-weight: 950; margin: 0 0 0.2rem 0;">Paso 1: Título y Descripción Breve</h2>
+            <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">Dale un nombre claro y una explicación breve para que tus estudiantes sepan de qué trata el examen.</p>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 1.4rem;">
+          <label style="display: block; font-weight: 850; margin-bottom: 0.5rem; font-size: 0.94rem;">Título del Examen / Reto <span style="color:#ef4444;">*</span></label>
+          <input
+            type="text"
+            id="challenge-title"
+            class="cwiz-input-3d"
+            value="${this.escapeAttr(c.title || '')}"
+            placeholder="Ej: Evaluación Parcial de Historia Universal"
+            oninput="window.CreatorView.currentChallenge.title = this.value"
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); window.CreatorView.nextWizardStep(); }"
+          />
+        </div>
+
+        <div style="margin-bottom: 1.4rem;">
+          <label style="display: block; font-weight: 850; margin-bottom: 0.5rem; font-size: 0.94rem;">Descripción Breve</label>
+          <textarea
+            id="challenge-desc"
+            class="cwiz-textarea-3d"
+            rows="3"
+            placeholder="Explica brevemente los temas que evalúa este examen, instrucciones o consejos para los estudiantes..."
+            oninput="window.CreatorView.currentChallenge.description = this.value"
+          >${this.escapeHtml(c.description || '')}</textarea>
+        </div>
+
+        <details style="margin-top: 1rem; padding: 1rem 1.2rem; border-radius: 16px; border: 1.5px dashed rgba(139, 92, 246, 0.35); background: rgba(139, 92, 246, 0.05);">
+          <summary style="cursor: pointer; font-weight: 850; font-size: 0.9rem;">🖼️ Personalización opcional: Imagen de Portada y Entidad / Colegio</summary>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem;">
+            <div>
+              <label style="display:block; font-weight:750; font-size:0.84rem; margin-bottom:0.4rem;">Imagen de Portada</label>
+              <div style="display:flex; gap:0.45rem;">
+                <input type="text" id="challenge-banner" class="cwiz-input-3d" style="padding:0.65rem 0.85rem; font-size:0.86rem;" value="${this.escapeAttr(c.banner || '')}" placeholder="https://..." oninput="window.CreatorView.currentChallenge.banner = this.value" />
+                <input type="file" id="challenge-banner-file" accept="image/*" style="display:none;" onchange="window.CreatorView.handleChallengeBannerUpload(this.files)" />
+                <button type="button" class="btn btn-outline" style="white-space:nowrap;" onclick="document.getElementById('challenge-banner-file').click()">📷 Subir</button>
+              </div>
+            </div>
+            <div>
+              <label style="display:block; font-weight:750; font-size:0.84rem; margin-bottom:0.4rem;">Nombre de Entidad / Colegio</label>
+              <input type="text" id="challenge-entity-name" class="cwiz-input-3d" style="padding:0.65rem 0.85rem; font-size:0.86rem;" value="${this.escapeAttr(c.entityName || '')}" placeholder="Ej: Colegio San José" oninput="window.CreatorView.currentChallenge.entityName = this.value" />
+            </div>
+          </div>
+        </details>
+
+        <div class="cwiz-footer-nav">
+          <button type="button" class="t3d-examhub-back-btn" onclick="window.CreatorView.handleBackNav()">Cancelar</button>
+          <button type="button" class="t3d-rand-btn-save" onclick="window.CreatorView.nextWizardStep()">
+            <span>Siguiente: Categoría y Fechas →</span>
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  renderWizardStep2(c, categories) {
+    return `
+      <div class="cwiz-card">
+        <div class="cwiz-card-header">
+          <div class="cwiz-card-ico">
+            <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Calendar/3D/calendar_3d.png" alt="" />
+          </div>
+          <div>
+            <h2 style="font-size: 1.45rem; font-weight: 950; margin: 0 0 0.2rem 0;">Paso 2: Categoría y Fechas del Examen</h2>
+            <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">Elige la materia o categoría y define las fechas de disponibilidad, tiempo y dificultad.</p>
+          </div>
+        </div>
+
+        <label style="display: block; font-weight: 850; margin-bottom: 0.65rem; font-size: 0.94rem;">Selecciona la Categoría</label>
+        <div class="cwiz-cat-grid">
+          ${categories.map(cat => `
+            <button
+              type="button"
+              class="cwiz-cat-tile ${c.category === cat.id ? 'selected' : ''}"
+              onclick="window.CreatorView.selectWizardCategory('${cat.id}')"
+            >
+              <span style="font-size:1.25rem;">${cat.icon}</span>
+              <span>${cat.name}</span>
+            </button>
+          `).join('')}
+        </div>
+        <select id="challenge-category" style="display:none;">
+          ${categories.map(cat => `<option value="${cat.id}" ${c.category === cat.id ? 'selected' : ''}>${cat.name}</option>`).join('')}
+        </select>
+
+        <!-- Fechas del Examen -->
+        <div style="padding: 1.25rem; border-radius: 20px; border: 2px solid rgba(139, 92, 246, 0.35); background: rgba(139, 92, 246, 0.06); margin-bottom: 1.5rem;">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.6rem; margin-bottom:1rem;">
+            <div style="font-weight:900; font-size:1rem; display:flex; align-items:center; gap:0.45rem;">
+              <span>📅</span>
+              <span>Fechas del Examen</span>
+            </div>
+            <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+              <button type="button" class="t3d-rand-btn-select-pill" style="font-size:0.76rem; padding:0.3rem 0.65rem;" onclick="window.CreatorView.setExamDatePreset('24h')">⚡ Hoy (24h)</button>
+              <button type="button" class="t3d-rand-btn-select-pill" style="font-size:0.76rem; padding:0.3rem 0.65rem;" onclick="window.CreatorView.setExamDatePreset('3d')">📆 3 días</button>
+              <button type="button" class="t3d-rand-btn-select-pill" style="font-size:0.76rem; padding:0.3rem 0.65rem;" onclick="window.CreatorView.setExamDatePreset('7d')">🗓️ 1 semana</button>
+              <button type="button" class="t3d-rand-btn-select-pill" style="font-size:0.76rem; padding:0.3rem 0.65rem;" onclick="window.CreatorView.setExamDatePreset('none')">♾️ Sin límite</button>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem;">
+            <div>
+              <label style="display:block; font-weight:800; font-size:0.84rem; margin-bottom:0.4rem;">Fecha y hora de inicio (opcional)</label>
+              <input
+                type="datetime-local"
+                id="challenge-exam-start"
+                class="cwiz-input-3d"
+                style="padding:0.7rem 0.9rem; font-size:0.9rem;"
+                value="${this.escapeAttr(c.examStartDate || '')}"
+                onchange="window.CreatorView.currentChallenge.examStartDate = this.value"
+              />
+            </div>
+            <div>
+              <label style="display:block; font-weight:800; font-size:0.84rem; margin-bottom:0.4rem;">Fecha y hora de cierre (opcional)</label>
+              <input
+                type="datetime-local"
+                id="challenge-exam-end"
+                class="cwiz-input-3d"
+                style="padding:0.7rem 0.9rem; font-size:0.9rem;"
+                value="${this.escapeAttr(c.examEndDate || '')}"
+                onchange="window.CreatorView.currentChallenge.examEndDate = this.value"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Dificultad, Tiempo y Visibilidad -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+          <div>
+            <label style="display:block; font-weight:850; font-size:0.88rem; margin-bottom:0.45rem;">Dificultad General</label>
+            <select id="challenge-difficulty" class="cwiz-select-3d" onchange="window.CreatorView.currentChallenge.difficulty = this.value">
+              <option value="Fácil" ${c.difficulty === 'Fácil' ? 'selected' : ''}>🟢 Fácil</option>
+              <option value="Medio" ${!c.difficulty || c.difficulty === 'Medio' ? 'selected' : ''}>🟡 Medio</option>
+              <option value="Difícil" ${c.difficulty === 'Difícil' ? 'selected' : ''}>🔴 Difícil</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-weight:850; font-size:0.88rem; margin-bottom:0.45rem;">Tiempo por Pregunta</label>
+            <select id="challenge-time" class="cwiz-select-3d" onchange="window.CreatorView.updateChallengeTime(parseInt(this.value, 10))">
+              <option value="0" ${c.timePerQuestion === 0 ? 'selected' : ''}>⏳ Sin tiempo (Sin límite)</option>
+              <option value="10" ${c.timePerQuestion === 10 ? 'selected' : ''}>10 segundos</option>
+              <option value="15" ${c.timePerQuestion === 15 ? 'selected' : ''}>15 segundos</option>
+              <option value="20" ${c.timePerQuestion === 20 || c.timePerQuestion === undefined ? 'selected' : ''}>20 segundos</option>
+              <option value="30" ${c.timePerQuestion === 30 ? 'selected' : ''}>30 segundos</option>
+              <option value="60" ${c.timePerQuestion === 60 ? 'selected' : ''}>60 segundos</option>
+              <option value="90" ${c.timePerQuestion === 90 ? 'selected' : ''}>90 segundos</option>
+              <option value="120" ${c.timePerQuestion === 120 ? 'selected' : ''}>120 segundos</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block; font-weight:850; font-size:0.88rem; margin-bottom:0.45rem;">Visibilidad del Examen</label>
+            <select class="cwiz-select-3d" onchange="window.CreatorView.selectAccessMode(this.value)">
+              <option value="public" ${(c.accessMode || 'public') === 'public' ? 'selected' : ''}>🌍 Público</option>
+              <option value="private_code" ${c.accessMode === 'private_code' ? 'selected' : ''}>🔑 Privado con Código</option>
+              <option value="link_only" ${c.accessMode === 'link_only' ? 'selected' : ''}>🔗 Solo con Enlace</option>
+              <option value="temporary" ${c.accessMode === 'temporary' ? 'selected' : ''}>⌛ Temporal</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cwiz-footer-nav">
+          <button type="button" class="t3d-examhub-back-btn" onclick="window.CreatorView.prevWizardStep()">
+            <span>← Anterior</span>
+          </button>
+          <button type="button" class="t3d-rand-btn-save" onclick="window.CreatorView.nextWizardStep()">
+            <span>Siguiente: Crear Preguntas →</span>
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  renderWizardStep3(c, visibleQuestions, startIdx, totalCount) {
+    return `
+      <div class="cwiz-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+          <div class="cwiz-card-header" style="margin:0;">
+            <div class="cwiz-card-ico">
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Books/3D/books_3d.png" alt="" />
+            </div>
+            <div>
+              <h2 style="font-size: 1.45rem; font-weight: 950; margin: 0 0 0.2rem 0;">Paso 3: Preguntas del Examen (<span id="question-count">${totalCount.toLocaleString()}</span>)</h2>
+              <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">Agrega tus preguntas manualmente, impórtalas desde un archivo o genéralas con Inteligencia Artificial.</p>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 0.55rem; flex-wrap: wrap; align-items: center;">
+            <button type="button" class="btn btn-primary" style="background: linear-gradient(135deg, #7209b7, #f72585); border: none; box-shadow: 0 0 14px rgba(247,37,133,0.35);" onclick="window.CreatorView.openAIModal()">
+              <span>✨</span> Generar con IA
+            </button>
+            <button type="button" class="btn btn-outline" style="border-color: #3b82f6; color: #3b82f6;" onclick="window.CreatorView.openFileImportModal()">
+              <span>📁</span> Importar Archivo
+            </button>
+            <button type="button" class="btn btn-outline" onclick="window.CreatorView.addQuestion('case')">
+              <span>📁</span> + Caso
+            </button>
+            <button type="button" class="btn btn-outline" onclick="window.CreatorView.addQuestion('boolean')">
+              <span>⚖️</span> + V / F
+            </button>
+            <button type="button" class="btn btn-cyan" onclick="window.CreatorView.addQuestion('single')">
+              <span>➕</span> Agregar Pregunta
+            </button>
+          </div>
+        </div>
+
+        ${this.renderPaginationControls(totalCount)}
+
+        <div id="questions-list">
+          ${visibleQuestions.map((q, localIdx) => this.renderQuestionCard(q, startIdx + localIdx)).join('')}
+        </div>
+
+        ${totalCount > this.pageSize ? this.renderPaginationControls(totalCount) : ''}
+
+        <div class="cwiz-footer-nav">
+          <button type="button" class="t3d-examhub-back-btn" onclick="window.CreatorView.prevWizardStep()">
+            <span>← Anterior: Categoría y Fechas</span>
+          </button>
+          <button type="button" class="t3d-rand-btn-save" onclick="window.CreatorView.saveChallenge()">
+            <span>🚀 Guardar y Continuar al Paso 4 →</span>
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  renderWizardStep4() {
+    const pub = this.lastPublishedChallenge || this.currentChallenge || {};
+    const qTotal = Array.isArray(pub.questions) ? pub.questions.length : 0;
+    const dateInfo = (pub.examStartDate || pub.examEndDate)
+      ? `📅 ${pub.examStartDate ? 'Inicio: ' + pub.examStartDate.replace('T', ' ') : ''}${pub.examStartDate && pub.examEndDate ? ' • ' : ''}${pub.examEndDate ? 'Cierre: ' + pub.examEndDate.replace('T', ' ') : ''}`
+      : '♾️ Disponible de inmediato sin fecha límite';
+
+    return `
+      <div class="cwiz-card" style="text-align:center;">
+        <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Trophy/3D/trophy_3d.png" style="width:74px; height:74px; object-fit:contain; margin: 0 auto 0.75rem; filter: drop-shadow(0 10px 18px rgba(245,158,11,0.4));" alt="" />
+        <h2 style="font-size: 1.85rem; font-weight: 950; margin: 0 0 0.4rem 0;">¡Examen Listo y Publicado!</h2>
+        <p style="font-size: 1rem; color: var(--text-secondary); margin: 0 0 0.8rem 0;">
+          <strong>"${this.escapeHtml(pub.title || 'Tu Examen')}"</strong> se guardó con <strong>${qTotal} pregunta${qTotal === 1 ? '' : 's'}</strong> en <strong>${this.escapeHtml(pub.categoryName || 'General')}</strong>.
+        </p>
+        <div style="display:inline-flex; padding:0.4rem 0.95rem; border-radius:999px; background:rgba(139,92,246,0.12); border:1.5px solid rgba(139,92,246,0.35); font-size:0.82rem; font-weight:800; margin-bottom: 0.75rem;">
+          ${dateInfo}
+        </div>
+
+        <div class="cwiz-finish-grid">
+          <!-- Opción 1: Crear Sala -->
+          <div class="cwiz-action-card is-room">
+            <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Television/3D/television_3d.png" style="width:52px; height:52px; object-fit:contain;" alt="" />
+            <h3 style="margin:0; font-size:1.2rem; font-weight:950;">Crear Sala en Vivo</h3>
+            <p style="margin:0; font-size:0.84rem; color:var(--text-secondary); line-height:1.4;">Genera un código PIN para que tus estudiantes se conecten ahora mismo.</p>
+            <div style="display:flex; flex-direction:column; gap:0.5rem; width:100%; margin-top:0.5rem;">
+              <button type="button" class="t3d-rand-btn-save" style="width:100%; justify-content:center;" onclick="window.CreatorView.finishActionHostRoom('presented')">
+                <span>📺 Proyectar en Pantalla</span>
+              </button>
+              <button type="button" class="t3d-rand-btn-preview" style="width:100%; justify-content:center;" onclick="window.CreatorView.finishActionHostRoom('normal')">
+                <span>📱 Examen en Móviles</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Opción 2: Jugar Solo -->
+          <div class="cwiz-action-card is-solo">
+            <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Video%20game/3D/video_game_3d.png" style="width:52px; height:52px; object-fit:contain;" alt="" />
+            <h3 style="margin:0; font-size:1.2rem; font-weight:950;">Jugar Solo</h3>
+            <p style="margin:0; font-size:0.84rem; color:var(--text-secondary); line-height:1.4;">Prueba el examen tú mismo ahora mismo tal como lo verá un estudiante.</p>
+            <button type="button" class="t3d-btn t3d-btn-emerald" style="width:100%; justify-content:center; margin-top:auto;" onclick="window.CreatorView.finishActionPlaySolo()">
+              <span>▶️ Jugar Ahora</span>
+            </button>
+          </div>
+
+          <!-- Opción 3: Volver a Página de Inicio -->
+          <div class="cwiz-action-card is-home">
+            <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/House/3D/house_3d.png" style="width:52px; height:52px; object-fit:contain;" alt="" />
+            <h3 style="margin:0; font-size:1.2rem; font-weight:950;">Página de Inicio</h3>
+            <p style="margin:0; font-size:0.84rem; color:var(--text-secondary); line-height:1.4;">Regresa al inicio de Mentix o configura la aleatorización inteligente.</p>
+            <button type="button" class="t3d-btn t3d-btn-primary" style="width:100%; justify-content:center; margin-top:auto;" onclick="window.CreatorView.finishActionGoHome()">
+              <span>🏠 Volver al Inicio</span>
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:center; gap:0.85rem; flex-wrap:wrap; margin-top:1.75rem; padding-top:1.25rem; border-top:2px dashed rgba(148,163,184,0.25);">
+          <button type="button" class="t3d-btn-details-badge" style="padding:0.55rem 1.1rem; font-size:0.86rem;" onclick="window.CreatorView.finishActionOpenRandomize()">
+            <span>⚙️ Configurar Aleatorización Inteligente</span>
+          </button>
+          <button type="button" class="t3d-examhub-back-btn" onclick="window.CreatorView.startNewWizardExam()">
+            <span>➕ Crear Otro Examen</span>
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
   render(existingChallenge = null) {
     const container = document.getElementById('view-creator');
     if (!container) return;
@@ -245,6 +723,8 @@ window.CreatorView = {
     if (!this.currentChallenge || existingChallenge) {
       this.resetForm(existingChallenge);
     }
+
+    return this.renderExamWizard(container);
 
     const c = this.currentChallenge;
     const categories = window.appState.categories;
@@ -1714,11 +2194,15 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
     const entityNameEl = document.getElementById('challenge-entity-name');
     const entityLogoEl = document.getElementById('challenge-entity-logo');
     const accessCodeEl = document.getElementById('challenge-access-code');
+    const startDateEl = document.getElementById('challenge-exam-start');
+    const endDateEl = document.getElementById('challenge-exam-end');
 
     if (titleEl && titleEl.value.trim()) this.currentChallenge.title = titleEl.value.trim();
     if (descEl) this.currentChallenge.description = descEl.value.trim();
     if (catEl) this.currentChallenge.category = catEl.value;
     if (diffEl) this.currentChallenge.difficulty = diffEl.value;
+    if (startDateEl) this.currentChallenge.examStartDate = startDateEl.value || '';
+    if (endDateEl) this.currentChallenge.examEndDate = endDateEl.value || '';
     if (timeEl) {
       const parsedTime = parseInt(timeEl.value, 10);
       this.currentChallenge.timePerQuestion = isNaN(parsedTime) ? 20 : parsedTime;
@@ -1844,20 +2328,43 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
     const savedChallengeTitle = c.title;
     const savedQuestionsCount = c.questions.length;
 
-    // Resetear el formulario para que el creador quede completamente en blanco para el próximo reto
-    this.resetForm();
+    // Guardar referencia del examen publicado y avanzar al Paso 4 del Asistente
+    this.lastPublishedChallenge = JSON.parse(JSON.stringify(c));
+    this.wizardStep = 4;
+    this.render();
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  },
 
-    if (confirm(`🎉 ¡Evaluación "${savedChallengeTitle}" publicada exitosamente con ${savedQuestionsCount} preguntas!\n\n¿Quieres realizar la prueba ahora mismo como estudiante?`)) {
-      window.appRouter.startSinglePlayer(savedChallengeId);
-    } else {
-      const roleStr = String(u?.role || '').toLowerCase().trim();
-      if (this._fromTeacher || roleStr === 'teacher' || roleStr === 'docente' || roleStr === 'profesor') {
-        window.appRouter.navigate('teacher');
-      } else if (this._fromAdmin || roleStr === 'admin' || roleStr === 'administrador') {
-        window.appRouter.navigate('admin');
-      } else {
-        window.appRouter.navigate('home');
-      }
+  startNewWizardExam() {
+    this.resetForm();
+    this.render();
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  },
+
+  finishActionHostRoom(mode) {
+    const id = this.lastPublishedChallenge?.id || this.currentChallenge?.id;
+    if (!id) return;
+    this.resetForm();
+    window.appRouter.hostRoom(id, mode || 'presented');
+  },
+
+  finishActionPlaySolo() {
+    const id = this.lastPublishedChallenge?.id || this.currentChallenge?.id;
+    if (!id) return;
+    this.resetForm();
+    window.appRouter.startSinglePlayer(id);
+  },
+
+  finishActionGoHome() {
+    this.resetForm();
+    window.appRouter.navigate('home');
+  },
+
+  finishActionOpenRandomize() {
+    const id = this.lastPublishedChallenge?.id || this.currentChallenge?.id;
+    if (!id) return;
+    if (window.ExamDetailsView && typeof window.ExamDetailsView.open === 'function') {
+      window.ExamDetailsView.open(id, 'config');
     }
   },
 

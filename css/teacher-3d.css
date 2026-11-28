@@ -3271,3 +3271,264 @@
     padding: 0.75rem 1rem;
   }
 }
+
+/* ==========================================================================
+   ASISTENTE DE EXÁMENES 3D (4 PASOS) — CREATOR WIZARD
+   ========================================================================== */
+.cwiz-shell {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 5rem;
+}
+
+.cwiz-hero-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.cwiz-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.85rem;
+  margin-bottom: 2rem;
+}
+
+.cwiz-step-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.85rem 1rem;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #1b2847 0%, #111b33 100%);
+  border: 2px solid rgba(148, 163, 184, 0.25);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), 0 5px 0 #050a18;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  text-align: left;
+}
+body.light-theme .cwiz-step-pill {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  border-color: #cbd5e1;
+  box-shadow: inset 0 2px 0 #ffffff, 0 5px 0 #cbd5e1;
+  color: #475569;
+}
+.cwiz-step-pill:hover {
+  transform: translateY(-2px);
+  border-color: #a78bfa;
+}
+.cwiz-step-pill.is-active {
+  background: linear-gradient(180deg, #a855f7 0%, #7c3aed 100%) !important;
+  border-color: rgba(255,255,255,0.45) !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 6px 0 #4c1d95, 0 12px 24px rgba(109, 40, 217, 0.35) !important;
+  color: #ffffff !important;
+}
+.cwiz-step-pill.is-done {
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%) !important;
+  border-color: rgba(255,255,255,0.4) !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 5px 0 #047857 !important;
+  color: #ffffff !important;
+}
+
+.cwiz-step-num {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 950;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+body.light-theme .cwiz-step-pill:not(.is-active):not(.is-done) .cwiz-step-num {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.cwiz-step-label {
+  font-size: 0.84rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.cwiz-step-sub {
+  font-size: 0.72rem;
+  opacity: 0.82;
+  font-weight: 700;
+}
+
+/* Tarjeta principal 3D del paso */
+.cwiz-card {
+  background: linear-gradient(180deg, #162240 0%, #0e172c 100%);
+  border: 2.5px solid rgba(139, 92, 246, 0.45);
+  border-radius: 28px;
+  padding: 2.2rem 2.4rem;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.12), 0 10px 0 #050a18, 0 24px 48px rgba(0, 0, 0, 0.45);
+  margin-bottom: 1.75rem;
+}
+body.light-theme .cwiz-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-color: #c7d2fe;
+  box-shadow: inset 0 3px 0 #ffffff, 0 10px 0 #a5b4fc, 0 24px 48px rgba(79, 70, 229, 0.14);
+}
+
+.cwiz-card-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.6rem;
+}
+.cwiz-card-ico {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #ede9fe 0%, #ddd6fe 100%);
+  border: 2px solid #c4b5fd;
+  box-shadow: inset 0 2px 0 #ffffff, 0 5px 0 #a78bfa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cwiz-card-ico img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.cwiz-input-3d,
+.cwiz-textarea-3d,
+.cwiz-select-3d {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.9rem 1.1rem;
+  border-radius: 16px;
+  border: 2px solid rgba(148, 163, 184, 0.35);
+  background: rgba(10, 18, 36, 0.85);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  outline: none;
+  transition: all 0.16s ease;
+}
+body.light-theme .cwiz-input-3d,
+body.light-theme .cwiz-textarea-3d,
+body.light-theme .cwiz-select-3d {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.04);
+}
+.cwiz-input-3d:focus,
+.cwiz-textarea-3d:focus,
+.cwiz-select-3d:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.22);
+}
+
+/* Grid de Categorías 3D */
+.cwiz-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.cwiz-cat-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 16px;
+  border: 2px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.75);
+  color: #e2e8f0;
+  font-weight: 850;
+  font-size: 0.86rem;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #050a18;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+body.light-theme .cwiz-cat-tile {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  border-color: #cbd5e1;
+  color: #334155;
+  box-shadow: inset 0 2px 0 #ffffff, 0 4px 0 #cbd5e1;
+}
+.cwiz-cat-tile:hover {
+  transform: translateY(-2px);
+  border-color: #8b5cf6;
+}
+.cwiz-cat-tile.selected {
+  background: linear-gradient(180deg, #a855f7 0%, #7c3aed 100%) !important;
+  border-color: rgba(255,255,255,0.5) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 5px 0 #4c1d95, 0 10px 20px rgba(124, 58, 237, 0.35) !important;
+}
+
+/* Barra de navegación inferior del asistente */
+.cwiz-footer-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 2px dashed rgba(148, 163, 184, 0.25);
+  flex-wrap: wrap;
+}
+
+/* Paso 4: Tarjetas de acción final 3D */
+.cwiz-finish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+}
+.cwiz-action-card {
+  border-radius: 24px;
+  padding: 1.75rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  border: 2.5px solid #cbd5e1;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  box-shadow: inset 0 3px 0 #ffffff, 0 8px 0 #cbd5e1, 0 16px 32px rgba(15, 23, 42, 0.1);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.cwiz-action-card:hover {
+  transform: translateY(-4px);
+}
+body:not(.light-theme) .cwiz-action-card {
+  background: linear-gradient(180deg, #1b2847 0%, #111b33 100%);
+  border-color: rgba(148, 163, 184, 0.3);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.1), 0 8px 0 #050a18, 0 18px 36px rgba(0, 0, 0, 0.45);
+}
+.cwiz-action-card.is-room {
+  border-color: #8b5cf6;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.6), 0 8px 0 #6d28d9, 0 16px 34px rgba(124, 58, 237, 0.24);
+}
+.cwiz-action-card.is-solo {
+  border-color: #10b981;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.6), 0 8px 0 #059669, 0 16px 34px rgba(16, 185, 129, 0.24);
+}
+.cwiz-action-card.is-home {
+  border-color: #38bdf8;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.6), 0 8px 0 #0284c7, 0 16px 34px rgba(14, 165, 233, 0.22);
+}
+
+@media (max-width: 820px) {
+  .cwiz-stepper {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cwiz-card {
+    padding: 1.4rem 1.15rem;
+  }
+}
