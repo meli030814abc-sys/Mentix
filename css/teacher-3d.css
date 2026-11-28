@@ -3273,12 +3273,53 @@
 }
 
 /* ==========================================================================
-   ASISTENTE DE EXÁMENES 3D (4 PASOS) — CREATOR WIZARD
+   ASISTENTE DE EXÁMENES 3D (4 PASOS) — PANTALLA COMPLETA TOTAL
    ========================================================================== */
+#view-creator.active {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 9500 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  background:
+    radial-gradient(circle at 12% 16%, rgba(139, 92, 246, 0.2) 0%, transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.2) 0%, transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.14) 0%, transparent 45%),
+    linear-gradient(145deg, #050914 0%, #0b132b 52%, #170e33 100%) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+body.light-theme #view-creator.active {
+  background:
+    radial-gradient(circle at 12% 16%, rgba(139, 92, 246, 0.18) 0%, transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.18) 0%, transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.14) 0%, transparent 45%),
+    linear-gradient(145deg, #e0e7ff 0%, #f1f5f9 48%, #ede9fe 100%) !important;
+}
+
+/* Asegurar que los modales de IA e Importar Archivo aparezcan por encima del asistente */
+#creator-ai-modal,
+#creator-file-modal {
+  z-index: 10200 !important;
+}
+
 .cwiz-shell {
-  max-width: 1020px;
-  margin: 0 auto;
-  padding: 1.75rem 1.25rem 5rem;
+  width: 100%;
+  max-width: 100%;
+  min-height: 100vh;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 1.75rem 2.5rem 4rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.cwiz-card {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .cwiz-hero-bar {
