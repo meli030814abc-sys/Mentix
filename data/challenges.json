@@ -7065,7 +7065,7 @@
     "accessMode": "public",
     "displayOrder": 1,
     "createdAt": "2026-11-24T02:08:03.167Z",
-    "updatedAt": "2026-11-28T21:52:36.298Z",
+    "updatedAt": "2026-11-28T21:52:40.418Z",
     "landingConfig": {
       "publicName": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S.",
       "slug": "propuesta-gobierno-de-datos-gpc-pharma",
@@ -7169,7 +7169,7 @@
     "submittedForApproval": true,
     "startDate": "2026-08-03",
     "endDate": "2026-11-25",
-    "currentStep": 14,
+    "currentStep": 13,
     "completedSteps": [
       1,
       2,
@@ -7344,8 +7344,7 @@
         "order": 5,
         "status": "verified",
         "extractedText": "",
-        "uploadedAt": "2026-11-26T00:11:29.470Z",
-        "thumbnailUrl": ""
+        "uploadedAt": "2026-11-26T00:11:29.470Z"
       }
     ],
     "visualAssets": [
@@ -8341,7 +8340,7 @@
         15,
         16
       ],
-      "currentStep": 14,
+      "currentStep": 13,
       "author": "Laura Sofía Hernández Chaparro",
       "authorId": "user_1795437974586",
       "ownerId": "user_1795437974586",
@@ -8367,7 +8366,7 @@
         "authorsInstitution": "Institución Universitaria Politécnico Grancolombiano"
       },
       "createdAt": "2026-11-24T02:08:03.167Z",
-      "updatedAt": "2026-11-28T21:52:35.823Z",
+      "updatedAt": "2026-11-28T21:52:39.839Z",
       "progress": 100,
       "calculatedProgress": 100
     },
@@ -8412,8 +8411,8 @@
       "offsetY": -14.1,
       "fit": "contain"
     },
-    "_cardCropUpdatedAt": 1795902755834,
-    "_heroCropUpdatedAt": 1795902755834,
+    "_cardCropUpdatedAt": 1795652231818,
+    "_heroCropUpdatedAt": 1795652231818,
     "_cardCoverUpdatedAt": 1795551501359,
     "_heroBannerUpdatedAt": 1795653428888
   },
