@@ -3312,11 +3312,11 @@ body.light-theme #view-creator.active {
 
 .cwiz-shell {
   width: 100%;
-  max-width: 100%;
+  max-width: 1320px;
   min-height: 100vh;
   box-sizing: border-box;
-  margin: 0;
-  padding: 1.75rem 2.5rem 4rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 2.6vw, 2rem) clamp(0.85rem, 3vw, 2.5rem) 4rem;
   display: flex;
   flex-direction: column;
 }
@@ -3705,4 +3705,183 @@ body.mentix-no-select {
   border: 1.5px solid rgba(255,255,255,0.4);
   box-shadow: 0 3px 0 #3b0764, 0 8px 18px rgba(91, 33, 182, 0.4);
   pointer-events: none;
+}
+
+/* ==========================================================================
+   RESPONSIVE UNIVERSAL (MÓVILES, TABLETS, LAPTOPS Y PANTALLAS GRANDES)
+   ========================================================================== */
+.t3d-examhub-workspace > * {
+  max-width: 1360px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.t3d-rand-dist-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mentix-ac-card {
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: clamp(1.25rem, 4vw, 2.2rem) clamp(1.1rem, 3.5vw, 2rem);
+}
+
+.cwiz-hero-bar h1 {
+  font-size: clamp(1.35rem, 2.6vw, 2rem) !important;
+}
+
+.cwiz-card-header h2 {
+  font-size: clamp(1.15rem, 2vw, 1.45rem) !important;
+}
+
+.cwiz-input-3d,
+.cwiz-textarea-3d,
+.cwiz-select-3d {
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 1024px) {
+  .cwiz-stepper {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.7rem;
+  }
+  .cwiz-card {
+    padding: 1.5rem 1.35rem;
+    border-radius: 22px;
+  }
+  .t3d-rand-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .cwiz-shell {
+    padding: 0.85rem 0.75rem 3.5rem;
+  }
+  .cwiz-hero-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .cwiz-stepper {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+  .cwiz-step-pill {
+    padding: 0.65rem 0.7rem;
+    gap: 0.5rem;
+    border-radius: 15px;
+  }
+  .cwiz-step-num {
+    width: 28px;
+    height: 28px;
+    font-size: 0.82rem;
+    border-radius: 9px;
+  }
+  .cwiz-step-label {
+    font-size: 0.76rem;
+  }
+  .cwiz-step-sub {
+    display: none;
+  }
+  .cwiz-card {
+    padding: 1.15rem 0.95rem;
+    border-radius: 18px;
+  }
+  .cwiz-card-header {
+    gap: 0.75rem;
+    margin-bottom: 1.15rem;
+  }
+  .cwiz-card-ico {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+  .cwiz-card-ico img {
+    width: 28px;
+    height: 28px;
+  }
+  .cwiz-cat-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.55rem;
+  }
+  .cwiz-cat-tile {
+    padding: 0.65rem 0.7rem;
+    font-size: 0.8rem;
+  }
+  .cwiz-footer-nav {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .cwiz-footer-nav button {
+    width: 100%;
+    justify-content: center;
+  }
+  .cwiz-finish-grid {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+
+  /* Detalles del Examen y Antitrampa en móvil */
+  .t3d-examhub-topbar {
+    padding: 0.65rem 0.75rem;
+    gap: 0.6rem;
+  }
+  .t3d-examhub-top-left {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .t3d-rand-brand-crumbs {
+    display: none;
+  }
+  .t3d-rand-topbar-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .t3d-rand-btn-preview,
+  .t3d-rand-btn-save {
+    width: 100%;
+    justify-content: center !important;
+    padding: 0.55rem 0.7rem !important;
+    font-size: 0.82rem !important;
+  }
+  .t3d-examhub-workspace {
+    padding: 0.9rem 0.75rem 2.5rem;
+  }
+  .t3d-rand-main-card,
+  .t3d-rand-card-preview,
+  .t3d-rand-card-how,
+  .t3d-rand-card-benefits {
+    padding: 1.1rem 0.95rem !important;
+    border-radius: 18px !important;
+  }
+  .t3d-rand-stats-row {
+    grid-template-columns: 1fr;
+  }
+  .t3d-rand-setting-box {
+    flex-wrap: wrap;
+    padding: 0.85rem 0.9rem;
+  }
+  .mentix-ac-shield-badge {
+    top: 0.45rem;
+    right: 0.5rem;
+    font-size: 0.7rem;
+    padding: 0.25rem 0.6rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .cwiz-stepper {
+    grid-template-columns: 1fr;
+  }
+  .cwiz-cat-grid {
+    grid-template-columns: 1fr;
+  }
 }
