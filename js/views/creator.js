@@ -391,6 +391,7 @@ window.CreatorView = {
             return `
               <button
                 type="button"
+                data-step="${s.num}"
                 class="cwiz-step-pill ${isActive ? 'is-active' : (isDone ? 'is-done' : '')}"
                 onclick="window.CreatorView.goToWizardStep(${s.num})"
               >
@@ -451,7 +452,7 @@ window.CreatorView = {
           >${this.escapeHtml(c.description || '')}</textarea>
         </div>
 
-        <details style="margin-top: 1rem; padding: 1rem 1.2rem; border-radius: 16px; border: 1.5px dashed rgba(139, 92, 246, 0.35); background: rgba(139, 92, 246, 0.05);">
+        <details style="margin-top: 1rem; padding: 1rem 1.2rem; border-radius: 16px; border: 1.5px dashed rgba(20, 184, 166, 0.45); background: rgba(20, 184, 166, 0.06);">
           <summary style="cursor: pointer; font-weight: 850; font-size: 0.9rem;">🖼️ Personalización opcional: Imagen de Portada y Entidad / Colegio</summary>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem;">
             <div>
@@ -471,7 +472,7 @@ window.CreatorView = {
 
         <div class="cwiz-footer-nav">
           <button type="button" class="t3d-examhub-back-btn" onclick="window.CreatorView.handleBackNav()">Cancelar</button>
-          <button type="button" class="t3d-rand-btn-save" onclick="window.CreatorView.nextWizardStep()">
+          <button type="button" class="cwiz-btn-next" onclick="window.CreatorView.nextWizardStep()">
             <span>Siguiente: Categoría y Fechas →</span>
           </button>
         </div>
@@ -510,7 +511,7 @@ window.CreatorView = {
         </select>
 
         <!-- Fechas del Examen -->
-        <div style="padding: 1.25rem; border-radius: 20px; border: 2px solid rgba(139, 92, 246, 0.35); background: rgba(139, 92, 246, 0.06); margin-bottom: 1.5rem;">
+        <div style="padding: 1.25rem; border-radius: 20px; border: 2px solid rgba(14, 165, 233, 0.38); background: rgba(14, 165, 233, 0.07); margin-bottom: 1.5rem;">
           <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.6rem; margin-bottom:1rem;">
             <div style="font-weight:900; font-size:1rem; display:flex; align-items:center; gap:0.45rem;">
               <span>📅</span>
@@ -588,7 +589,7 @@ window.CreatorView = {
           <button type="button" class="t3d-examhub-back-btn" onclick="window.CreatorView.prevWizardStep()">
             <span>← Anterior</span>
           </button>
-          <button type="button" class="t3d-rand-btn-save" onclick="window.CreatorView.nextWizardStep()">
+          <button type="button" class="cwiz-btn-next" onclick="window.CreatorView.nextWizardStep()">
             <span>Siguiente: Crear Preguntas →</span>
           </button>
         </div>
@@ -641,7 +642,7 @@ window.CreatorView = {
           <button type="button" class="t3d-examhub-back-btn" onclick="window.CreatorView.prevWizardStep()">
             <span>← Anterior: Categoría y Fechas</span>
           </button>
-          <button type="button" class="t3d-rand-btn-save" onclick="window.CreatorView.saveChallenge()">
+          <button type="button" class="cwiz-btn-next" onclick="window.CreatorView.saveChallenge()">
             <span>🚀 Guardar y Continuar al Paso 4 →</span>
           </button>
         </div>
@@ -674,7 +675,7 @@ window.CreatorView = {
             <h3 style="margin:0; font-size:1.2rem; font-weight:950;">Crear Sala en Vivo</h3>
             <p style="margin:0; font-size:0.84rem; color:var(--text-secondary); line-height:1.4;">Genera un código PIN para que tus estudiantes se conecten ahora mismo.</p>
             <div style="display:flex; flex-direction:column; gap:0.5rem; width:100%; margin-top:0.5rem;">
-              <button type="button" class="t3d-rand-btn-save" style="width:100%; justify-content:center;" onclick="window.CreatorView.finishActionHostRoom('presented')">
+              <button type="button" class="cwiz-btn-next" style="background:linear-gradient(180deg,#fb923c,#ea580c); box-shadow:inset 0 2px 0 rgba(255,255,255,0.45),0 6px 0 #9a3412; width:100%; justify-content:center;" onclick="window.CreatorView.finishActionHostRoom('presented')">
                 <span>📺 Proyectar en Pantalla</span>
               </button>
               <button type="button" class="t3d-rand-btn-preview" style="width:100%; justify-content:center;" onclick="window.CreatorView.finishActionHostRoom('normal')">
