@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1795979094435_0kib",
+    "examId": "reto_1795920589164",
+    "examTitle": "Casos Prácticos de RetoProfes",
+    "studentName": "Carlos Canon",
+    "studentId": "solo_player",
+    "reason": "Clic derecho (intento de copiar pregunta)",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 5,
+    "pin": "SOLO",
+    "timestamp": 1795979094435
+  },
+  {
     "id": "ac_1795978971159_ip8z",
     "examId": "reto_1795920589164",
     "examTitle": "Casos Prácticos de RetoProfes",
