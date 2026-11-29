@@ -2079,11 +2079,11 @@
     "benefits": "Facilita la toma de decisiones directivas y administrativas con información más confiable, reduce riesgos de mal manejo de datos escolares y fortalece una cultura de cuidado y protección de los datos de niños, niñas, adolescentes y funcionarios.",
     "teamLead": "Jhomar Alejandra Cano Ramirez",
     "preparationStatus": "finalizado",
-    "publicationStatus": "published",
-    "approvalStatus": "approved",
+    "publicationStatus": "completed",
+    "approvalStatus": "pending",
     "submittedForApproval": true,
     "status": "completed",
-    "isPublic": true,
+    "isPublic": false,
     "startDate": "2026-08-30",
     "endDate": "2026-11-25",
     "currentStep": 16,
@@ -3478,7 +3478,7 @@
         "displayOrder": 1,
         "featuredVideoPublic": true
       },
-      "publicationStatus": "published",
+      "publicationStatus": "completed",
       "completedSteps": [
         1,
         2,
@@ -3527,11 +3527,11 @@
       "progress": 100,
       "calculatedProgress": 100,
       "submittedForApproval": true,
-      "approvalStatus": "approved",
+      "approvalStatus": "pending",
       "status": "completed",
       "completedAt": "2026-11-25T12:41:53.079Z",
-      "isPublic": true,
-      "rejectionReason": "",
+      "isPublic": false,
+      "rejectionReason": "Desautorizado por el Administrador (oculto al público).",
       "authorizedAt": "2026-11-26T00:21:13.488Z",
       "authorizedBy": "Melisa"
     },
@@ -3545,12 +3545,12 @@
     "authorAvatar": "🦊",
     "authorRole": "Estudiante / Creador",
     "createdAt": "2026-11-25T11:45:30.865Z",
-    "updatedAt": "2026-11-28T21:16:38.899Z",
+    "updatedAt": "2026-11-29T17:30:22.560Z",
     "fromStudentCreate": true,
     "_isStudentDraft": true,
     "timePerQuestion": 25,
     "plays": 0,
-    "accessMode": "public",
+    "accessMode": "private",
     "hub": {
       "joinRequests": [],
       "members": [
@@ -3590,9 +3590,9 @@
         "createdAt": "22/11/2026, 9:22:51 p.m."
       }
     ],
-    "visibility": "public",
-    "rejectedAt": "",
-    "rejectionReason": "",
+    "visibility": "private",
+    "rejectedAt": "2026-11-29T17:25:21.916Z",
+    "rejectionReason": "Desautorizado por el Administrador (oculto al público).",
     "members": [
       {
         "name": "Jhomar Alejandra Cano Ramirez",
@@ -3629,7 +3629,7 @@
     "image": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fproj_video_1795575349043%2F1795714730665_da38_card_cover.jpg",
     "banner": "assets/projects_ui/robot_hero_banner.png",
     "createdAt": "2026-11-25T02:55:49.043Z",
-    "updatedAt": "2026-11-29T17:30:20.242Z",
+    "updatedAt": "2026-11-29T17:30:09.311Z",
     "govdata": {
       "id": "proj_video_1795575349043",
       "title": "Diagnóstico de Gobierno de Datos - Afiancol S.A.S.",
