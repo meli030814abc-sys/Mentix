@@ -155,13 +155,12 @@ window.AntiCheatEngine = {
     this._handlers.blur = () => {
       if (!self.active || !self.armed || self.isAnnulled) return;
       if (self.config?.detectTabSwitch) {
-        // Pequeño margen para evitar falsos positivos al hacer clic en controles del propio examen
         setTimeout(() => {
           if (!self.active || !self.armed || self.isAnnulled) return;
           if (!document.hasFocus() || document.hidden) {
             self.handleViolation('Pérdida de foco / apertura de otra ventana o aplicación');
           }
-        }, 180);
+        }, 50);
       }
     };
 
@@ -169,6 +168,31 @@ window.AntiCheatEngine = {
       if (!self.active || !self.armed || self.isAnnulled) return;
       if (self.config?.requireFullscreen && !self.isFullscreen()) {
         self.handleViolation('Salida de pantalla completa durante el examen');
+      }
+    };
+
+    this._handlers.selectstart = (e) => {
+      if (!self.active || !self.config?.blockCopyPaste) return;
+      const tag = (e.target && e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+      e.preventDefault();
+      if (self.config?.countCopyAsCheat !== false && !self.isAnnulled && !self.isSpectator) {
+        self.handleViolation('Intento de seleccionar texto para copiar la pregunta', { softToast: true });
+      }
+    };
+
+    this._handlers.dragstart = (e) => {
+      if (!self.active || !self.config?.blockCopyPaste) return;
+      e.preventDefault();
+      if (self.config?.countCopyAsCheat !== false && !self.isAnnulled && !self.isSpectator) {
+        self.handleViolation('Intento de arrastrar texto o contenido del examen', { softToast: true });
+      }
+    };
+
+    this._handlers.mouseleave = (e) => {
+      if (!self.active || !self.armed || self.isAnnulled || self.isSpectator) return;
+      if (e.clientY <= 0 && self.config?.detectTabSwitch) {
+        self.handleViolation('Intento de salir del examen (cursor hacia las pestañas)', { softToast: true });
       }
     };
 
@@ -196,6 +220,18 @@ window.AntiCheatEngine = {
       if (!self.active || self.isAnnulled || self.isSpectator) return;
       const key = String(e.key || '').toLowerCase();
       const ctrl = e.ctrlKey || e.metaKey;
+
+      if (key === 'escape' && self.config?.requireFullscreen) {
+        if (self.config?.countCopyAsCheat !== false) {
+          self.handleViolation('Intento de salir de pantalla completa (tecla ESC)', { softToast: true });
+        }
+      }
+
+      if (e.altKey && (key === 'tab' || key === 'arrowleft' || key === 'arrowright')) {
+        e.preventDefault();
+        self.handleViolation('Intento de cambiar de ventana (Alt+Tab)', { softToast: true });
+        return;
+      }
 
       if (self.config?.blockCopyPaste && ctrl && ['c', 'v', 'x', 'a', 'p', 's'].includes(key)) {
         e.preventDefault();
@@ -229,6 +265,9 @@ window.AntiCheatEngine = {
     document.addEventListener('copy', this._handlers.clipboard, true);
     document.addEventListener('cut', this._handlers.clipboard, true);
     document.addEventListener('paste', this._handlers.clipboard, true);
+    document.addEventListener('selectstart', this._handlers.selectstart, true);
+    document.addEventListener('dragstart', this._handlers.dragstart, true);
+    document.addEventListener('mouseleave', this._handlers.mouseleave, true);
     document.addEventListener('keydown', this._handlers.keydown, true);
   },
 
@@ -245,6 +284,9 @@ window.AntiCheatEngine = {
       document.removeEventListener('cut', this._handlers.clipboard, true);
       document.removeEventListener('paste', this._handlers.clipboard, true);
     }
+    if (this._handlers.selectstart) document.removeEventListener('selectstart', this._handlers.selectstart, true);
+    if (this._handlers.dragstart) document.removeEventListener('dragstart', this._handlers.dragstart, true);
+    if (this._handlers.mouseleave) document.removeEventListener('mouseleave', this._handlers.mouseleave, true);
     if (this._handlers.keydown) document.removeEventListener('keydown', this._handlers.keydown, true);
     this._handlers = {};
   },
@@ -258,8 +300,8 @@ window.AntiCheatEngine = {
       return;
     }
     const now = Date.now();
-    // Evitar doble conteo cuando blur + visibilitychange se disparan juntos
-    const minGap = opts.softToast ? 650 : 1200;
+    // Margen ultra-sensible: solo 200ms para evitar duplicar en el mismo tick, contando inmediatamente cada intento
+    const minGap = 200;
     if (now - this.lastViolationTs < minGap) return;
     this.lastViolationTs = now;
 
