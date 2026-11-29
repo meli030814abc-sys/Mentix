@@ -7596,7 +7596,7 @@
     "accessMode": "public",
     "displayOrder": 1,
     "createdAt": "2026-11-24T02:08:03.167Z",
-    "updatedAt": "2026-11-29T17:17:56.993Z",
+    "updatedAt": "2026-11-29T17:18:44.403Z",
     "landingConfig": {
       "publicName": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S.",
       "slug": "propuesta-gobierno-de-datos-gpc-pharma",
@@ -7875,8 +7875,7 @@
         "order": 5,
         "status": "verified",
         "extractedText": "",
-        "uploadedAt": "2026-11-26T00:11:29.470Z",
-        "thumbnailUrl": ""
+        "uploadedAt": "2026-11-26T00:11:29.470Z"
       }
     ],
     "visualAssets": [
@@ -8898,7 +8897,7 @@
         "authorsInstitution": "Institución Universitaria Politécnico Grancolombiano"
       },
       "createdAt": "2026-11-24T02:08:03.167Z",
-      "updatedAt": "2026-11-29T17:17:57.255Z",
+      "updatedAt": "2026-11-29T17:18:44.653Z",
       "progress": 100,
       "calculatedProgress": 100,
       "heroBanner": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fproj_video_1795486083167%2F1795546503582_z8rr_hero_banner.jpg",
@@ -8947,8 +8946,8 @@
       "offsetY": -14.1,
       "fit": "contain"
     },
-    "_cardCropUpdatedAt": 1795972677326,
-    "_heroCropUpdatedAt": 1795972677326,
+    "_cardCropUpdatedAt": 1795909397272,
+    "_heroCropUpdatedAt": 1795909397272,
     "_cardCoverUpdatedAt": 1795551501359,
     "_heroBannerUpdatedAt": 1795653428888
   },
