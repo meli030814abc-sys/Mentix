@@ -5778,7 +5778,7 @@
     "authorRole": "admin",
     "plays": 0,
     "projectType": "quiz",
-    "updatedAt": "2026-11-29T15:53:18.006Z",
+    "updatedAt": "2026-11-29T17:11:11.300Z",
     "createdAt": "2026-11-24T20:27:48.144Z",
     "heroBanner": "",
     "mainImage": "",
@@ -5860,10 +5860,19 @@
       "blockDevTools": true,
       "autoAnnul": true,
       "unlimitedViolations": false,
-      "maxViolations": 2,
+      "maxViolations": 5,
       "notifyAdmin": true,
       "allowSpectatorOnAnnul": true
-    }
+    },
+    "members": [
+      {
+        "name": "Melisa",
+        "email": "gatitaxd6f79@gmail.com",
+        "role": "owner",
+        "leader": true
+      }
+    ],
+    "joinRequests": []
   },
   {
     "id": "proj_pres_1791658288964",
