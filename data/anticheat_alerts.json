@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1795921159858_i94q",
+    "examId": "reto_1795920589164",
+    "examTitle": "Casos Prácticos de RetoProfes",
+    "studentName": "Carlos Canon",
+    "studentId": "solo_player",
+    "reason": "Salida de pantalla completa durante el examen",
+    "action": "ANNULLED",
+    "violationsCount": 1,
+    "maxViolations": 1,
+    "pin": "SOLO",
+    "timestamp": 1795921159858
+  },
+  {
     "id": "ac_1795921136749_cb4w",
     "examId": "reto_1795920589164",
     "examTitle": "Casos Prácticos de RetoProfes",
