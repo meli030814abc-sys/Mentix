@@ -1414,6 +1414,9 @@ window.ExamDetailsView = {
       return;
     }
     this.activeExam.randomizationConfig = JSON.parse(JSON.stringify(this.draftConfig));
+    if (this.draftAntiCheat) {
+      this.activeExam.antiCheatConfig = JSON.parse(JSON.stringify(this.draftAntiCheat));
+    }
     try {
       Object.keys(sessionStorage).forEach(k => {
         if (k.startsWith(`mentix_rand_attempt_${this.activeExam.id}_SOLO`)) sessionStorage.removeItem(k);
@@ -1429,6 +1432,9 @@ window.ExamDetailsView = {
   launchRoom(mode) {
     if (!this.activeExam) return;
     this.activeExam.randomizationConfig = JSON.parse(JSON.stringify(this.draftConfig));
+    if (this.draftAntiCheat) {
+      this.activeExam.antiCheatConfig = JSON.parse(JSON.stringify(this.draftAntiCheat));
+    }
     const id = this.activeExam.id;
     this.close();
     if (window.appRouter && typeof window.appRouter.hostRoom === 'function') {
@@ -1486,6 +1492,15 @@ window.ExamDetailsView = {
       }
     } else {
       this.draftAntiCheat[field] = Boolean(value);
+    }
+    // Aplicar de inmediato en memoria para que si desactivas un botón ya quede puesto al hacer el examen
+    if (this.activeExam) {
+      this.activeExam.antiCheatConfig = JSON.parse(JSON.stringify(this.draftAntiCheat));
+      if (window.appState && Array.isArray(window.appState.challenges)) {
+        const idx = window.appState.challenges.findIndex(c => c && String(c.id).trim() === String(this.activeExam.id).trim());
+        if (idx !== -1) window.appState.challenges[idx].antiCheatConfig = this.activeExam.antiCheatConfig;
+      }
+      if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
     }
     this.markDirty();
     this.render();

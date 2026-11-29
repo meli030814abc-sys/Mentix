@@ -113,13 +113,14 @@ window.CreatorView = {
         category: 'tecnologia',
         difficulty: 'Medio',
         banner: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800',
+        timeMode: 'per_question',
         timePerQuestion: 20,
+        globalTimeMinutes: 10,
         pointsStandard: 1000,
         isPublic: true,
         accessMode: 'public',
         accessCode: '',
         examStartDate: '',
-        examEndDate: '',
         expiresAt: null,
         temporalDuration: '24h',
         questions: [
@@ -480,7 +481,35 @@ window.CreatorView = {
     `;
   },
 
+  setExamTimeMode(mode) {
+    if (!this.currentChallenge) return;
+    this.currentChallenge.timeMode = mode === 'global_exam' ? 'global_exam' : 'per_question';
+    if (this.currentChallenge.timeMode === 'global_exam') {
+      if (!this.currentChallenge.globalTimeMinutes && this.currentChallenge.globalTimeMinutes !== 0) {
+        this.currentChallenge.globalTimeMinutes = 10;
+      }
+      this.currentChallenge.timePerQuestion = 0;
+      if (Array.isArray(this.currentChallenge.questions)) {
+        this.currentChallenge.questions.forEach(q => { q.timeLimit = 0; });
+      }
+    } else if (!this.currentChallenge.timePerQuestion) {
+      this.currentChallenge.timePerQuestion = 30;
+    }
+    this.render();
+  },
+
   renderWizardStep2(c, categories) {
+    const timeMode = c.timeMode === 'global_exam' ? 'global_exam' : 'per_question';
+    const accessMode = c.accessMode || 'public';
+    const accessOptions = [
+      { id: 'public', ico: '🌍', title: '1. Público', desc: 'Cualquier persona puede ver y acceder al cuestionario.' },
+      { id: 'private', ico: '🔒', title: '2. Privado (Solo yo)', desc: 'Solo tú, como creador, puedes ver y editar este examen.' },
+      { id: 'room_only', ico: '🔑', title: '3. Solo por Código de Sala', desc: 'Los estudiantes solo entran con el PIN de sala en vivo.' },
+      { id: 'link_only', ico: '🔗', title: '4. Solo con Enlace Directo', desc: 'Solo quienes tengan el enlace exacto pueden abrirlo.' },
+      { id: 'private_code', ico: '🛡️', title: '5. Privado con Código', desc: 'Pide un código secreto autorizado para desbloquearlo.' },
+      { id: 'temporary', ico: '⌛', title: '6. Temporal', desc: 'Disponible solo durante el plazo de horas o días que elijas.' }
+    ];
+
     return `
       <div class="cwiz-card">
         <div class="cwiz-card-header">
@@ -488,8 +517,8 @@ window.CreatorView = {
             <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Calendar/3D/calendar_3d.png" alt="" />
           </div>
           <div>
-            <h2 style="font-size: 1.45rem; font-weight: 950; margin: 0 0 0.2rem 0;">Paso 2: Categoría y Fechas del Examen</h2>
-            <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">Elige la materia o categoría y define las fechas de disponibilidad, tiempo y dificultad.</p>
+            <h2 style="font-size: 1.45rem; font-weight: 950; margin: 0 0 0.2rem 0;">Paso 2: Categoría, Fecha de Inicio, Tiempos y Visibilidad</h2>
+            <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">Elige la materia, define el tipo de tiempo (por pregunta o global) y quién puede ver tu examen.</p>
           </div>
         </div>
 
@@ -510,79 +539,158 @@ window.CreatorView = {
           ${categories.map(cat => `<option value="${cat.id}" ${c.category === cat.id ? 'selected' : ''}>${cat.name}</option>`).join('')}
         </select>
 
-        <!-- Fechas del Examen -->
-        <div style="padding: 1.25rem; border-radius: 20px; border: 2px solid rgba(14, 165, 233, 0.38); background: rgba(14, 165, 233, 0.07); margin-bottom: 1.5rem;">
-          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.6rem; margin-bottom:1rem;">
-            <div style="font-weight:900; font-size:1rem; display:flex; align-items:center; gap:0.45rem;">
-              <span>📅</span>
-              <span>Fechas del Examen</span>
-            </div>
-            <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-              <button type="button" class="t3d-rand-btn-select-pill" style="font-size:0.76rem; padding:0.3rem 0.65rem;" onclick="window.CreatorView.setExamDatePreset('24h')">⚡ Hoy (24h)</button>
-              <button type="button" class="t3d-rand-btn-select-pill" style="font-size:0.76rem; padding:0.3rem 0.65rem;" onclick="window.CreatorView.setExamDatePreset('3d')">📆 3 días</button>
-              <button type="button" class="t3d-rand-btn-select-pill" style="font-size:0.76rem; padding:0.3rem 0.65rem;" onclick="window.CreatorView.setExamDatePreset('7d')">🗓️ 1 semana</button>
-              <button type="button" class="t3d-rand-btn-select-pill" style="font-size:0.76rem; padding:0.3rem 0.65rem;" onclick="window.CreatorView.setExamDatePreset('none')">♾️ Sin límite</button>
-            </div>
+        <!-- Fecha de inicio + Dificultad -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+          <div style="padding: 1rem 1.15rem; border-radius: 18px; border: 2px solid rgba(14, 165, 233, 0.35); background: rgba(14, 165, 233, 0.06);">
+            <label style="display:block; font-weight:850; font-size:0.88rem; margin-bottom:0.45rem;">📅 Fecha y hora de inicio (opcional)</label>
+            <input
+              type="datetime-local"
+              id="challenge-exam-start"
+              class="cwiz-input-3d"
+              style="padding:0.7rem 0.9rem; font-size:0.9rem;"
+              value="${this.escapeAttr(c.examStartDate || '')}"
+              onchange="window.CreatorView.currentChallenge.examStartDate = this.value"
+            />
+            <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:0.35rem;">Déjalo vacío si quieres que esté disponible de inmediato.</div>
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem;">
-            <div>
-              <label style="display:block; font-weight:800; font-size:0.84rem; margin-bottom:0.4rem;">Fecha y hora de inicio (opcional)</label>
-              <input
-                type="datetime-local"
-                id="challenge-exam-start"
-                class="cwiz-input-3d"
-                style="padding:0.7rem 0.9rem; font-size:0.9rem;"
-                value="${this.escapeAttr(c.examStartDate || '')}"
-                onchange="window.CreatorView.currentChallenge.examStartDate = this.value"
-              />
-            </div>
-            <div>
-              <label style="display:block; font-weight:800; font-size:0.84rem; margin-bottom:0.4rem;">Fecha y hora de cierre (opcional)</label>
-              <input
-                type="datetime-local"
-                id="challenge-exam-end"
-                class="cwiz-input-3d"
-                style="padding:0.7rem 0.9rem; font-size:0.9rem;"
-                value="${this.escapeAttr(c.examEndDate || '')}"
-                onchange="window.CreatorView.currentChallenge.examEndDate = this.value"
-              />
-            </div>
-          </div>
-        </div>
-
-        <!-- Dificultad, Tiempo y Visibilidad -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
-          <div>
-            <label style="display:block; font-weight:850; font-size:0.88rem; margin-bottom:0.45rem;">Dificultad General</label>
+          <div style="padding: 1rem 1.15rem; border-radius: 18px; border: 2px solid rgba(249, 115, 22, 0.35); background: rgba(249, 115, 22, 0.06);">
+            <label style="display:block; font-weight:850; font-size:0.88rem; margin-bottom:0.45rem;">🎯 Dificultad General</label>
             <select id="challenge-difficulty" class="cwiz-select-3d" onchange="window.CreatorView.currentChallenge.difficulty = this.value">
               <option value="Fácil" ${c.difficulty === 'Fácil' ? 'selected' : ''}>🟢 Fácil</option>
               <option value="Medio" ${!c.difficulty || c.difficulty === 'Medio' ? 'selected' : ''}>🟡 Medio</option>
               <option value="Difícil" ${c.difficulty === 'Difícil' ? 'selected' : ''}>🔴 Difícil</option>
             </select>
+            <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:0.35rem;">Nivel orientativo que aparece en la tarjeta del examen.</div>
           </div>
-          <div>
-            <label style="display:block; font-weight:850; font-size:0.88rem; margin-bottom:0.45rem;">Tiempo por Pregunta</label>
-            <select id="challenge-time" class="cwiz-select-3d" onchange="window.CreatorView.updateChallengeTime(parseInt(this.value, 10))">
-              <option value="0" ${c.timePerQuestion === 0 ? 'selected' : ''}>⏳ Sin tiempo (Sin límite)</option>
-              <option value="10" ${c.timePerQuestion === 10 ? 'selected' : ''}>10 segundos</option>
-              <option value="15" ${c.timePerQuestion === 15 ? 'selected' : ''}>15 segundos</option>
-              <option value="20" ${c.timePerQuestion === 20 || c.timePerQuestion === undefined ? 'selected' : ''}>20 segundos</option>
-              <option value="30" ${c.timePerQuestion === 30 ? 'selected' : ''}>30 segundos</option>
-              <option value="60" ${c.timePerQuestion === 60 ? 'selected' : ''}>60 segundos</option>
-              <option value="90" ${c.timePerQuestion === 90 ? 'selected' : ''}>90 segundos</option>
-              <option value="120" ${c.timePerQuestion === 120 ? 'selected' : ''}>120 segundos</option>
-            </select>
+        </div>
+
+        <!-- ⏱️ TIPOS DE TIEMPO (2 SABORES CON ENTRADA LIBRE DESDE EL TECLADO, SIN SONIDO) -->
+        <div style="padding: 1.25rem; border-radius: 20px; border: 2px solid rgba(20, 184, 166, 0.45); background: rgba(20, 184, 166, 0.07); margin-bottom: 1.6rem;">
+          <div style="font-weight:950; font-size:1.05rem; margin-bottom:0.35rem; display:flex; align-items:center; gap:0.5rem;">
+            <span>⏱️</span>
+            <span>Tipos de Tiempo del Examen (Silencioso, sin tic-tac)</span>
           </div>
-          <div>
-            <label style="display:block; font-weight:850; font-size:0.88rem; margin-bottom:0.45rem;">Visibilidad del Examen</label>
-            <select class="cwiz-select-3d" onchange="window.CreatorView.selectAccessMode(this.value)">
-              <option value="public" ${(c.accessMode || 'public') === 'public' ? 'selected' : ''}>🌍 Público</option>
-              <option value="private_code" ${c.accessMode === 'private_code' ? 'selected' : ''}>🔑 Privado con Código</option>
-              <option value="link_only" ${c.accessMode === 'link_only' ? 'selected' : ''}>🔗 Solo con Enlace</option>
-              <option value="temporary" ${c.accessMode === 'temporary' ? 'selected' : ''}>⌛ Temporal</option>
-            </select>
+          <p style="margin:0 0 1rem 0; font-size:0.84rem; color:var(--text-secondary);">
+            Elige cómo funciona el reloj y escribe el tiempo exacto con tu teclado. El reloj es 100% silencioso para no estresar a los estudiantes.
+          </p>
+
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; margin-bottom: 1rem;">
+            <button
+              type="button"
+              onclick="window.CreatorView.setExamTimeMode('per_question')"
+              style="text-align:left; padding:1rem 1.15rem; border-radius:16px; cursor:pointer; border:2.5px solid ${timeMode === 'per_question' ? '#0d9488' : 'rgba(148,163,184,0.35)'}; background:${timeMode === 'per_question' ? 'rgba(20,184,166,0.16)' : 'rgba(255,255,255,0.04)'}; color:inherit; transition:all 0.15s ease;"
+            >
+              <div style="font-weight:950; font-size:0.96rem; margin-bottom:0.25rem;">⏱️ 1. Tiempo específico por cada pregunta</div>
+              <div style="font-size:0.8rem; opacity:0.85; line-height:1.35;">Cada pregunta tiene su propio tiempo (puedes escribir un tiempo distinto para cada una en el Paso 3, ej: 7 min en la P1, 3 min en la P2).</div>
+            </button>
+
+            <button
+              type="button"
+              onclick="window.CreatorView.setExamTimeMode('global_exam')"
+              style="text-align:left; padding:1rem 1.15rem; border-radius:16px; cursor:pointer; border:2.5px solid ${timeMode === 'global_exam' ? '#0284c7' : 'rgba(148,163,184,0.35)'}; background:${timeMode === 'global_exam' ? 'rgba(14,165,233,0.16)' : 'rgba(255,255,255,0.04)'}; color:inherit; transition:all 0.15s ease;"
+            >
+              <div style="font-weight:950; font-size:0.96rem; margin-bottom:0.25rem;">⏳ 2. Tiempo global para todo el examen</div>
+              <div style="font-size:0.8rem; opacity:0.85; line-height:1.35;">Ej: 10 o 20 minutos totales. El estudiante administra su tiempo libremente entre todas las preguntas sin pasarse del total.</div>
+            </button>
           </div>
+
+          ${timeMode === 'per_question' ? `
+            <div style="display:flex; align-items:center; gap:0.85rem; flex-wrap:wrap; padding:0.9rem 1rem; border-radius:14px; background:rgba(255,255,255,0.06); border:1.5px solid rgba(20,184,166,0.35);">
+              <label style="font-weight:850; font-size:0.88rem;">Tiempo base por pregunta (escríbelo en segundos, 0 = sin límite):</label>
+              <div style="display:flex; align-items:center; gap:0.5rem;">
+                <input
+                  type="number"
+                  id="challenge-time"
+                  min="0"
+                  max="7200"
+                  class="cwiz-input-3d"
+                  style="width:120px; padding:0.55rem 0.75rem; text-align:center; font-size:1rem; font-weight:900;"
+                  value="${c.timePerQuestion !== undefined && c.timePerQuestion !== null ? c.timePerQuestion : 20}"
+                  oninput="window.CreatorView.updateChallengeTime(parseInt(this.value, 10) || 0)"
+                />
+                <span style="font-weight:800; font-size:0.86rem;">segundos</span>
+              </div>
+              <span style="font-size:0.76rem; color:var(--text-secondary);">(Ej: 60 = 1 min, 180 = 3 min, 0 = ilimitado. En el Paso 3 puedes personalizar cada pregunta individualmente.)</span>
+            </div>
+          ` : `
+            <div style="display:flex; align-items:center; gap:0.85rem; flex-wrap:wrap; padding:0.9rem 1rem; border-radius:14px; background:rgba(255,255,255,0.06); border:1.5px solid rgba(14,165,233,0.4);">
+              <label style="font-weight:850; font-size:0.88rem;">Duración total del examen completo (escríbela en minutos, 0 = ilimitado):</label>
+              <div style="display:flex; align-items:center; gap:0.5rem;">
+                <input
+                  type="number"
+                  id="challenge-global-minutes"
+                  min="0"
+                  max="600"
+                  class="cwiz-input-3d"
+                  style="width:120px; padding:0.55rem 0.75rem; text-align:center; font-size:1rem; font-weight:900;"
+                  value="${c.globalTimeMinutes !== undefined && c.globalTimeMinutes !== null ? c.globalTimeMinutes : 10}"
+                  oninput="window.CreatorView.currentChallenge.globalTimeMinutes = Math.max(0, parseInt(this.value, 10) || 0)"
+                />
+                <span style="font-weight:800; font-size:0.86rem;">minutos</span>
+              </div>
+              <span style="font-size:0.76rem; color:var(--text-secondary);">(Ej: si pones 10 minutos, el estudiante puede usar 5 min en la primera pregunta y 5 min en la segunda libremente.)</span>
+            </div>
+          `}
+        </div>
+
+        <!-- 🔐 VISIBILIDAD Y MODO DE ACCESO (LAS 6 OPCIONES COMPLETAS) -->
+        <div style="padding: 1.25rem; border-radius: 20px; border: 2px solid rgba(14, 165, 233, 0.35); background: rgba(14, 165, 233, 0.05); margin-bottom: 1rem;">
+          <div style="font-weight:950; font-size:1.05rem; margin-bottom:0.3rem; display:flex; align-items:center; gap:0.5rem;">
+            <span>🔐</span>
+            <span>Visibilidad y Modo de Acceso (6 opciones)</span>
+          </div>
+          <p style="margin:0 0 1rem 0; font-size:0.84rem; color:var(--text-secondary);">Elige cómo pueden ver y entrar los estudiantes a este examen:</p>
+
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem;">
+            ${accessOptions.map(opt => {
+              const sel = accessMode === opt.id;
+              return `
+                <button
+                  type="button"
+                  onclick="window.CreatorView.selectAccessMode('${opt.id}'); window.CreatorView.render();"
+                  style="text-align:left; padding:0.85rem 1rem; border-radius:16px; cursor:pointer; border:2px solid ${sel ? '#0d9488' : 'rgba(148,163,184,0.32)'}; background:${sel ? 'rgba(20,184,166,0.16)' : 'rgba(255,255,255,0.04)'}; color:inherit; transition:all 0.15s ease;"
+                >
+                  <div style="font-weight:900; font-size:0.9rem; margin-bottom:0.2rem;">${opt.ico} ${opt.title}</div>
+                  <div style="font-size:0.78rem; opacity:0.82; line-height:1.35;">${opt.desc}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${accessMode === 'private_code' ? `
+            <div style="margin-top:1rem; padding:0.95rem 1.1rem; border-radius:14px; border:1.5px solid #0d9488; background:rgba(20,184,166,0.08);">
+              <label style="display:block; font-weight:850; font-size:0.86rem; margin-bottom:0.45rem;">🔑 Código de Acceso Secreto:</label>
+              <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+                <input type="text" id="challenge-access-code" class="cwiz-input-3d" style="flex:1; min-width:180px; padding:0.6rem 0.85rem;" value="${this.escapeAttr(c.accessCode || '')}" placeholder="Ej: MTX-9482" oninput="window.CreatorView.currentChallenge.accessCode = this.value.trim()" />
+                <button type="button" class="t3d-examhub-back-btn" onclick="window.CreatorView.generateRandomAccessCode(); window.CreatorView.render();">🎲 Generar Código</button>
+              </div>
+            </div>
+          ` : ''}
+
+          ${accessMode === 'temporary' ? `
+            <div style="margin-top:1rem; padding:0.95rem 1.1rem; border-radius:14px; border:1.5px solid #f97316; background:rgba(249,115,22,0.08);">
+              <label style="display:block; font-weight:850; font-size:0.86rem; margin-bottom:0.45rem;">⌛ Duración disponible antes de cerrarse:</label>
+              <select id="challenge-temporal-duration" class="cwiz-select-3d" style="max-width:280px;" onchange="window.CreatorView.setTemporalDuration(this.value)">
+                <option value="1h" ${c.temporalDuration === '1h' ? 'selected' : ''}>1 Hora</option>
+                <option value="6h" ${c.temporalDuration === '6h' ? 'selected' : ''}>6 Horas</option>
+                <option value="24h" ${!c.temporalDuration || c.temporalDuration === '24h' ? 'selected' : ''}>24 Horas (1 Día)</option>
+                <option value="48h" ${c.temporalDuration === '48h' ? 'selected' : ''}>48 Horas (2 Días)</option>
+                <option value="7d" ${c.temporalDuration === '7d' ? 'selected' : ''}>7 Días (1 Semana)</option>
+                <option value="30d" ${c.temporalDuration === '30d' ? 'selected' : ''}>30 Días (1 Mes)</option>
+              </select>
+            </div>
+          ` : ''}
+
+          ${accessMode === 'link_only' ? `
+            <div style="margin-top:1rem; padding:0.95rem 1.1rem; border-radius:14px; border:1.5px solid #0ea5e9; background:rgba(14,165,233,0.08);">
+              <label style="display:block; font-weight:850; font-size:0.86rem; margin-bottom:0.45rem;">🔗 Enlace Directo Autorizado:</label>
+              <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+                <input type="text" readonly id="challenge-direct-link" class="cwiz-input-3d" style="flex:1; min-width:200px; padding:0.6rem 0.85rem; font-size:0.85rem;" value="https://mentixs.vercel.app/#preview?id=${c.id}" />
+                <button type="button" class="t3d-examhub-back-btn" onclick="navigator.clipboard.writeText(document.getElementById('challenge-direct-link').value); alert('✅ Enlace copiado');">📋 Copiar Enlace</button>
+              </div>
+            </div>
+          ` : ''}
         </div>
 
         <div class="cwiz-footer-nav">
@@ -669,26 +777,38 @@ window.CreatorView = {
         </div>
 
         <div class="cwiz-finish-grid">
-          <!-- Opción 1: Crear Sala -->
+          <!-- Opción 1: Crear Sala (con explicación clara de la diferencia entre Proyectar y Celular) -->
           <div class="cwiz-action-card is-room">
             <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Television/3D/television_3d.png" style="width:52px; height:52px; object-fit:contain;" alt="" />
-            <h3 style="margin:0; font-size:1.2rem; font-weight:950;">Crear Sala en Vivo</h3>
-            <p style="margin:0; font-size:0.84rem; color:var(--text-secondary); line-height:1.4;">Genera un código PIN para que tus estudiantes se conecten ahora mismo.</p>
-            <div style="display:flex; flex-direction:column; gap:0.5rem; width:100%; margin-top:0.5rem;">
-              <button type="button" class="cwiz-btn-next" style="background:linear-gradient(180deg,#fb923c,#ea580c); box-shadow:inset 0 2px 0 rgba(255,255,255,0.45),0 6px 0 #9a3412; width:100%; justify-content:center;" onclick="window.CreatorView.finishActionHostRoom('presented')">
-                <span>📺 Proyectar en Pantalla</span>
-              </button>
-              <button type="button" class="t3d-rand-btn-preview" style="width:100%; justify-content:center;" onclick="window.CreatorView.finishActionHostRoom('normal')">
-                <span>📱 Examen en Móviles</span>
-              </button>
+            <h3 style="margin:0; font-size:1.2rem; font-weight:950;">Crear Sala en Vivo (Con código PIN)</h3>
+            <p style="margin:0; font-size:0.82rem; color:var(--text-secondary); line-height:1.4;">Crea una sala grupal con un PIN para tus alumnos. Elige cómo quieres presentarlo:</p>
+            <div style="display:flex; flex-direction:column; gap:0.75rem; width:100%; margin-top:0.45rem; text-align:left;">
+              <div>
+                <button type="button" class="cwiz-btn-next" style="background:linear-gradient(180deg,#fb923c,#ea580c); box-shadow:inset 0 2px 0 rgba(255,255,255,0.45),0 6px 0 #9a3412; width:100%; justify-content:center;" onclick="window.CreatorView.finishActionHostRoom('presented')">
+                  <span>📺 Proyectar en Pantalla (Estilo Kahoot)</span>
+                </button>
+                <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:0.3rem; line-height:1.35;">
+                  Tú proyectas las preguntas en el televisor o video beam del salón. Todos ven la misma pregunta al mismo tiempo y desde su celular solo marcan la respuesta.
+                </div>
+              </div>
+              <div>
+                <button type="button" class="t3d-rand-btn-preview" style="width:100%; justify-content:center;" onclick="window.CreatorView.finishActionHostRoom('normal')">
+                  <span>📱 Examen Individual en Celulares</span>
+                </button>
+                <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:0.3rem; line-height:1.35;">
+                  Cada estudiante abre el examen completo en su propio celular o PC y avanza a su ritmo (con preguntas mezcladas y antitrampa) mientras tú ves sus notas y trampas en vivo.
+                </div>
+              </div>
             </div>
           </div>
 
           <!-- Opción 2: Jugar Solo -->
           <div class="cwiz-action-card is-solo">
             <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Video%20game/3D/video_game_3d.png" style="width:52px; height:52px; object-fit:contain;" alt="" />
-            <h3 style="margin:0; font-size:1.2rem; font-weight:950;">Jugar Solo</h3>
-            <p style="margin:0; font-size:0.84rem; color:var(--text-secondary); line-height:1.4;">Prueba el examen tú mismo ahora mismo tal como lo verá un estudiante.</p>
+            <h3 style="margin:0; font-size:1.2rem; font-weight:950;">Jugar Solo (Sin sala)</h3>
+            <p style="margin:0; font-size:0.83rem; color:var(--text-secondary); line-height:1.45;">
+              Presentas el examen tú mismo en este dispositivo, sin crear sala ni generar código PIN. Ideal para probar cómo quedó antes de aplicarlo a tus estudiantes.
+            </p>
             <button type="button" class="t3d-btn t3d-btn-emerald" style="width:100%; justify-content:center; margin-top:auto;" onclick="window.CreatorView.finishActionPlaySolo()">
               <span>▶️ Jugar Ahora</span>
             </button>
@@ -698,7 +818,9 @@ window.CreatorView = {
           <div class="cwiz-action-card is-home">
             <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/House/3D/house_3d.png" style="width:52px; height:52px; object-fit:contain;" alt="" />
             <h3 style="margin:0; font-size:1.2rem; font-weight:950;">Página de Inicio</h3>
-            <p style="margin:0; font-size:0.84rem; color:var(--text-secondary); line-height:1.4;">Regresa al inicio de Mentix o configura la aleatorización inteligente.</p>
+            <p style="margin:0; font-size:0.83rem; color:var(--text-secondary); line-height:1.45;">
+              Tu examen ya quedó guardado en Mentix. Regresa al inicio o a tu panel docente para asignarlo a un grupo o lanzarlo más adelante cuando lo necesites.
+            </p>
             <button type="button" class="t3d-btn t3d-btn-primary" style="width:100%; justify-content:center; margin-top:auto;" onclick="window.CreatorView.finishActionGoHome()">
               <span>🏠 Volver al Inicio</span>
             </button>
@@ -1272,23 +1394,23 @@ window.CreatorView = {
             </select>
           </div>
 
-          <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
             <div style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem;">
               <span>⏱️</span>
-              <select 
-                title="Límite de tiempo para esta pregunta"
-                style="padding: 0.25rem 0.5rem; border-radius: 6px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); font-weight: 700;"
-                onchange="window.CreatorView.updateQuestionParam(${idx}, 'timeLimit', parseInt(this.value))"
-              >
-                <option value="0" ${q.timeLimit === 0 ? 'selected' : ''}>⏳ Sin tiempo</option>
-                <option value="10" ${q.timeLimit === 10 ? 'selected' : ''}>10s</option>
-                <option value="15" ${q.timeLimit === 15 ? 'selected' : ''}>15s</option>
-                <option value="20" ${q.timeLimit === 20 ? 'selected' : ''}>20s</option>
-                <option value="30" ${q.timeLimit === 30 ? 'selected' : ''}>30s</option>
-                <option value="60" ${q.timeLimit === 60 ? 'selected' : ''}>60s</option>
-                <option value="90" ${q.timeLimit === 90 ? 'selected' : ''}>90s</option>
-                <option value="120" ${q.timeLimit === 120 ? 'selected' : ''}>120s (Caso extenso)</option>
-              </select>
+              ${this.currentChallenge?.timeMode === 'global_exam' ? `
+                <span style="padding:0.25rem 0.6rem; border-radius:8px; background:rgba(14,165,233,0.16); color:#0284c7; font-weight:850; font-size:0.78rem;">⏳ Tiempo global (${this.currentChallenge.globalTimeMinutes || 0} min)</span>
+              ` : `
+                <input
+                  type="number"
+                  min="0"
+                  max="7200"
+                  title="Escribe el tiempo para esta pregunta (0 = sin límite)"
+                  value="${q.timeLimit !== undefined && q.timeLimit !== null ? q.timeLimit : 20}"
+                  style="width: 74px; padding: 0.25rem 0.45rem; border-radius: 8px; background: var(--bg-card); color: var(--text-primary); border: 1.5px solid var(--border-color); font-weight: 850; text-align: center;"
+                  oninput="window.CreatorView.updateQuestionParam(${idx}, 'timeLimit', Math.max(0, parseInt(this.value, 10) || 0))"
+                />
+                <span style="font-size:0.78rem; font-weight:800; opacity:0.8;">seg (0=∞)</span>
+              `}
             </div>
 
             <div style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem;">
@@ -2196,14 +2318,20 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
     const entityLogoEl = document.getElementById('challenge-entity-logo');
     const accessCodeEl = document.getElementById('challenge-access-code');
     const startDateEl = document.getElementById('challenge-exam-start');
-    const endDateEl = document.getElementById('challenge-exam-end');
+    const globalMinEl = document.getElementById('challenge-global-minutes');
 
     if (titleEl && titleEl.value.trim()) this.currentChallenge.title = titleEl.value.trim();
     if (descEl) this.currentChallenge.description = descEl.value.trim();
     if (catEl) this.currentChallenge.category = catEl.value;
     if (diffEl) this.currentChallenge.difficulty = diffEl.value;
     if (startDateEl) this.currentChallenge.examStartDate = startDateEl.value || '';
-    if (endDateEl) this.currentChallenge.examEndDate = endDateEl.value || '';
+    this.currentChallenge.examEndDate = '';
+    if (globalMinEl) {
+      this.currentChallenge.globalTimeMinutes = Math.max(0, parseInt(globalMinEl.value, 10) || 0);
+    }
+    if (this.currentChallenge.timeMode === 'global_exam') {
+      this.currentChallenge.timePerQuestion = 0;
+    }
     if (timeEl) {
       const parsedTime = parseInt(timeEl.value, 10);
       this.currentChallenge.timePerQuestion = isNaN(parsedTime) ? 20 : parsedTime;

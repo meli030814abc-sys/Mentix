@@ -347,7 +347,8 @@ window.GameView = {
       if (matched.randomizationConfig) ch.randomizationConfig = matched.randomizationConfig;
       if (matched.antiCheatConfig) ch.antiCheatConfig = matched.antiCheatConfig;
       if (matched.examStartDate !== undefined) ch.examStartDate = matched.examStartDate;
-      if (matched.examEndDate !== undefined) ch.examEndDate = matched.examEndDate;
+      if (matched.timeMode) ch.timeMode = matched.timeMode;
+      if (matched.globalTimeMinutes !== undefined) ch.globalTimeMinutes = matched.globalTimeMinutes;
     }
     if (this.room) {
       if (!ch.randomizationConfig && this.room.randomizationConfig) ch.randomizationConfig = this.room.randomizationConfig;
@@ -885,7 +886,61 @@ window.GameView = {
     });
   },
 
+  startGlobalExamTimer() {
+    this.stopGlobalExamTimer();
+    const c = this.challenge;
+    if (!c || c.timeMode !== 'global_exam') return;
+    const mins = parseInt(c.globalTimeMinutes, 10) || 0;
+    if (mins <= 0) return;
+
+    this.globalTimeLeft = mins * 60;
+    const renderBadge = () => {
+      let badge = document.getElementById('mentix-global-exam-timer');
+      if (!badge) {
+        badge = document.createElement('div');
+        badge.id = 'mentix-global-exam-timer';
+        badge.style.cssText = 'position:fixed; top:0.75rem; left:0.9rem; z-index:10300; display:inline-flex; align-items:center; gap:0.45rem; padding:0.4rem 0.9rem; border-radius:999px; background:linear-gradient(180deg,#0ea5e9,#0369a1); color:#fff; font-weight:950; font-size:0.86rem; border:1.5px solid rgba(255,255,255,0.45); box-shadow:0 3px 0 #0c4a6e, 0 8px 18px rgba(3,105,161,0.4);';
+        document.body.appendChild(badge);
+      }
+      const m = Math.floor(Math.max(0, this.globalTimeLeft) / 60);
+      const s = Math.max(0, this.globalTimeLeft) % 60;
+      badge.innerHTML = `<span>⏳</span><span>Tiempo examen: ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}</span>`;
+      if (this.globalTimeLeft <= 60) {
+        badge.style.background = 'linear-gradient(180deg,#ef4444,#b91c1c)';
+      }
+    };
+    renderBadge();
+
+    // Reloj global 100% silencioso (sin sonidos que estresen al estudiante)
+    this.globalTimerInterval = setInterval(() => {
+      if (window.AntiCheatEngine && window.AntiCheatEngine.isAnnulled) {
+        this.stopGlobalExamTimer();
+        return;
+      }
+      this.globalTimeLeft -= 1;
+      renderBadge();
+      if (this.globalTimeLeft <= 0) {
+        this.stopGlobalExamTimer();
+        if (this.isSelfPaced() && !this.isHost) {
+          this.finishSelfPacedStudentExam();
+        } else {
+          this.finishGame();
+        }
+      }
+    }, 1000);
+  },
+
+  stopGlobalExamTimer() {
+    if (this.globalTimerInterval) {
+      clearInterval(this.globalTimerInterval);
+      this.globalTimerInterval = null;
+    }
+    const badge = document.getElementById('mentix-global-exam-timer');
+    if (badge && badge.parentNode) badge.parentNode.removeChild(badge);
+  },
+
   startCountdownIntro() {
+    this.startGlobalExamTimer();
     const container = document.getElementById('view-game');
     if (!container) return;
 
@@ -2100,11 +2155,7 @@ window.GameView = {
         }
       }
 
-      if (this.timeLeft <= 5) {
-        window.soundEngine.playUrgentTick();
-      } else {
-        window.soundEngine.playTick();
-      }
+      // Reloj 100% silencioso (sin tic-tac para no angustiar a los estudiantes)
 
       if (this.timeLeft <= 0) {
         clearInterval(this.timerInterval);
@@ -3472,6 +3523,7 @@ window.GameView = {
   },
 
   finishSelfPacedStudentExam() {
+    this.stopGlobalExamTimer();
     if (window.AntiCheatEngine && typeof window.AntiCheatEngine.stop === 'function') {
       window.AntiCheatEngine.stop();
     }
@@ -4111,6 +4163,7 @@ window.GameView = {
   },
 
   finishGame() {
+    this.stopGlobalExamTimer();
     if (window.AntiCheatEngine && typeof window.AntiCheatEngine.stop === 'function') {
       window.AntiCheatEngine.stop();
     }
