@@ -1474,7 +1474,16 @@ window.ExamDetailsView = {
   onAntiCheatChange(field, value) {
     if (!this.draftAntiCheat) return;
     if (field === 'maxViolations') {
-      this.draftAntiCheat.maxViolations = Math.max(1, Math.min(5, parseInt(value, 10) || 1));
+      const n = Math.max(1, Math.min(999, parseInt(value, 10) || 1));
+      this.draftAntiCheat.maxViolations = n;
+      this.draftAntiCheat.unlimitedViolations = false;
+    } else if (field === 'unlimitedViolations') {
+      this.draftAntiCheat.unlimitedViolations = Boolean(value);
+      if (this.draftAntiCheat.unlimitedViolations) {
+        this.draftAntiCheat.maxViolations = 0;
+      } else if (!this.draftAntiCheat.maxViolations || this.draftAntiCheat.maxViolations < 1) {
+        this.draftAntiCheat.maxViolations = 3;
+      }
     } else {
       this.draftAntiCheat[field] = Boolean(value);
     }
@@ -1571,33 +1580,70 @@ window.ExamDetailsView = {
               </label>
             </div>
             ${ac.autoAnnul ? `
-              <div style="margin-top:0.85rem; padding-top:0.75rem; border-top:1px dashed rgba(148,163,184,0.35); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.65rem;">
-                <span style="font-size:0.84rem; font-weight:850;">¿Cuándo anular el examen?</span>
-                <select class="t3d-rand-input-sm" style="width:auto; min-width:240px;" onchange="window.ExamDetailsView.onAntiCheatChange('maxViolations', this.value)">
-                  <option value="1" ${(ac.maxViolations || 1) === 1 ? 'selected' : ''}>🚫 Inmediatamente al 1er intento (Estricto)</option>
-                  <option value="2" ${ac.maxViolations === 2 ? 'selected' : ''}>⚠️ 1 advertencia y anular al 2do intento</option>
-                  <option value="3" ${ac.maxViolations === 3 ? 'selected' : ''}>⚠️ 2 advertencias y anular al 3er intento</option>
-                </select>
+              <div style="margin-top:0.85rem; padding-top:0.8rem; border-top:1.5px dashed rgba(148,163,184,0.35); display:flex; flex-direction:column; gap:0.7rem;">
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.65rem;">
+                  <span style="font-size:0.85rem; font-weight:850;">¿Cuántas trampas permites antes de anular?</span>
+                  <div style="display:flex; align-items:center; gap:0.5rem;">
+                    <input
+                      type="number"
+                      min="1"
+                      max="999"
+                      class="t3d-rand-input-sm"
+                      style="width:92px; text-align:center; font-size:0.95rem; font-weight:900;"
+                      value="${ac.unlimitedViolations ? '' : (ac.maxViolations || 3)}"
+                      placeholder="∞"
+                      ${ac.unlimitedViolations ? 'disabled' : ''}
+                      onchange="window.ExamDetailsView.onAntiCheatChange('maxViolations', this.value)"
+                    />
+                    <span style="font-size:0.8rem; font-weight:800; opacity:0.8;">${ac.unlimitedViolations ? 'Ilimitado (solo contar)' : 'trampas'}</span>
+                  </div>
+                </div>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center;">
+                  <span style="font-size:0.75rem; font-weight:800; color:#64748b; margin-right:0.2rem;">Rápido:</span>
+                  ${[1, 3, 5, 10].map(num => `
+                    <button type="button" class="t3d-rand-btn-select-pill" style="padding:0.25rem 0.65rem; font-size:0.76rem; ${!ac.unlimitedViolations && ac.maxViolations === num ? 'background:#7c3aed; color:#fff; border-color:#7c3aed;' : ''}" onclick="window.ExamDetailsView.onAntiCheatChange('maxViolations', ${num})">${num}</button>
+                  `).join('')}
+                  <button type="button" class="t3d-rand-btn-select-pill" style="padding:0.25rem 0.7rem; font-size:0.76rem; ${ac.unlimitedViolations ? 'background:#0ea5e9; color:#fff; border-color:#0ea5e9;' : ''}" onclick="window.ExamDetailsView.onAntiCheatChange('unlimitedViolations', ${!ac.unlimitedViolations})">♾️ Ilimitado (solo contar)</button>
+                </div>
+                <div style="font-size:0.76rem; color:#64748b; line-height:1.35;">
+                  ${ac.unlimitedViolations
+                    ? '♾️ Modo contador ilimitado: nunca se anula el examen, pero cada trampa se suma y aparece en tu tabla en vivo.'
+                    : `🚫 Se irán contando las faltas (1/${ac.maxViolations || 3}, 2/${ac.maxViolations || 3}...) y al llegar a <strong>${ac.maxViolations || 3}</strong> se anula el examen. El estudiante podrá <strong>salir</strong> o <strong>quedar como espectador</strong>.`}
+                </div>
               </div>
             ` : ''}
           </div>
 
-          <!-- 5. Bloquear copiar, pegar y clic derecho -->
-          <div class="t3d-rand-setting-box ${ac.blockCopyPaste ? '' : 'is-off'}">
-            <div class="t3d-rand-setting-info">
-              <div class="t3d-rand-setting-ico">${this.ico3d('Locked/3D/locked_3d.png', 't3d-ex-ico-sm')}</div>
-              <div>
-                <h4 class="t3d-rand-setting-title">
-                  Bloquear copiar, pegar y clic derecho
-                  <span class="t3d-func-pill ${ac.blockCopyPaste ? 'on' : 'off'}">${ac.blockCopyPaste ? 'Bloqueado' : 'Permitido'}</span>
-                </h4>
-                <p class="t3d-rand-setting-desc">Impide copiar enunciados (Ctrl+C/V/X/P), seleccionar texto o abrir menú contextual.</p>
+          <!-- 5. Bloquear copiar, pegar y clic derecho + Contar como trampa -->
+          <div class="t3d-rand-setting-box" style="flex-direction:column; align-items:stretch;">
+            <div style="display:flex; align-items:center; justify-content:space-between; width:100%; gap:1rem;">
+              <div class="t3d-rand-setting-info">
+                <div class="t3d-rand-setting-ico">${this.ico3d('Locked/3D/locked_3d.png', 't3d-ex-ico-sm')}</div>
+                <div>
+                  <h4 class="t3d-rand-setting-title">
+                    Bloquear copiar, pegar y clic derecho
+                    <span class="t3d-func-pill ${ac.blockCopyPaste ? 'on' : 'off'}">${ac.blockCopyPaste ? 'Bloqueado' : 'Permitido'}</span>
+                  </h4>
+                  <p class="t3d-rand-setting-desc">Impide copiar enunciados (Ctrl+C/V/X/P), seleccionar texto o abrir clic derecho.</p>
+                </div>
               </div>
+              <label class="t3d-ios-switch">
+                <input type="checkbox" ${ac.blockCopyPaste ? 'checked' : ''} onchange="window.ExamDetailsView.onAntiCheatChange('blockCopyPaste', this.checked)">
+                <span class="t3d-ios-slider"></span>
+              </label>
             </div>
-            <label class="t3d-ios-switch">
-              <input type="checkbox" ${ac.blockCopyPaste ? 'checked' : ''} onchange="window.ExamDetailsView.onAntiCheatChange('blockCopyPaste', this.checked)">
-              <span class="t3d-ios-slider"></span>
-            </label>
+            ${ac.blockCopyPaste ? `
+              <div style="margin-top:0.75rem; padding-top:0.7rem; border-top:1px dashed rgba(148,163,184,0.35); display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
+                <div>
+                  <div style="font-weight:850; font-size:0.84rem;">📊 Contar clic derecho / copiar como trampa</div>
+                  <div style="font-size:0.76rem; color:#64748b;">Cada clic derecho o Ctrl+C/V suma +1 al contador de trampas y avisa al profesor.</div>
+                </div>
+                <label class="t3d-ios-switch">
+                  <input type="checkbox" ${ac.countCopyAsCheat !== false ? 'checked' : ''} onchange="window.ExamDetailsView.onAntiCheatChange('countCopyAsCheat', this.checked)">
+                  <span class="t3d-ios-slider"></span>
+                </label>
+              </div>
+            ` : ''}
           </div>
 
           <!-- 6. Bloquear DevTools / F12 -->
@@ -1637,13 +1683,13 @@ window.ExamDetailsView = {
           </div>
         </div>
 
-        <!-- COLUMNA DERECHA: CENTRO DE ALERTAS EN VIVO -->
+        <!-- COLUMNA DERECHA: TABLA DE TRAMPAS POR ESTUDIANTE + HISTORIAL EN VIVO -->
         <div class="t3d-rand-right-col">
           <div class="t3d-rand-card-preview">
             <div class="t3d-rand-card-prev-title">
               <div style="display:flex; align-items:center; gap:0.5rem;">
                 ${this.ico3d('Police%20car%20light/3D/police_car_light_3d.png', 't3d-ex-ico-sm')}
-                <span>Alertas Antitrampa (${alerts.length})</span>
+                <span>Tabla de Trampas (${alerts.length})</span>
               </div>
               <div style="display:flex; gap:0.4rem;">
                 <button type="button" class="t3d-btn-details-badge" style="padding:0.24rem 0.65rem; font-size:0.74rem;" onclick="window.ExamDetailsView.loadAntiCheatAlerts()">🔄 Actualizar</button>
@@ -1655,20 +1701,65 @@ window.ExamDetailsView = {
               <div style="text-align:center; padding:2rem 1rem; color:#64748b;">
                 <div style="font-size:2rem; margin-bottom:0.4rem;">✅</div>
                 <div style="font-weight:850; font-size:0.9rem;">Sin infracciones registradas</div>
-                <p style="font-size:0.8rem; margin-top:0.3rem;">Cuando algún estudiante cambie de pestaña o salga de pantalla completa, su alerta aparecerá aquí al instante.</p>
+                <p style="font-size:0.8rem; margin-top:0.3rem;">Cada clic derecho, intento de copiar o cambio de pestaña se sumará aquí automáticamente por estudiante.</p>
               </div>
             ` : `
-              <div style="display:flex; flex-direction:column; gap:0.6rem; max-height:460px; overflow-y:auto;">
-                ${alerts.map(a => `
-                  <div style="padding:0.8rem 0.95rem; border-radius:14px; border:2px solid ${a.action === 'ANNULLED' ? '#ef4444' : '#f59e0b'}; background:${a.action === 'ANNULLED' ? 'rgba(239,68,68,0.1)' : 'rgba(245,158,11,0.1)'};">
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.3rem;">
-                      <strong style="font-size:0.88rem;">👤 ${String(a.studentName || 'Estudiante').replace(/</g, '&lt;')}</strong>
-                      <span style="padding:0.15rem 0.55rem; border-radius:999px; font-size:0.7rem; font-weight:950; background:${a.action === 'ANNULLED' ? '#dc2626' : '#d97706'}; color:#fff;">
-                        ${a.action === 'ANNULLED' ? '🚫 ANULADO' : `⚠️ FALTA ${a.violationsCount}/${a.maxViolations}`}
+              <!-- Tabla Resumen por Estudiante (solo Profesor / Admin) -->
+              <div class="t3d-rand-dist-table-wrap" style="margin-bottom:0.95rem;">
+                <table class="t3d-rand-dist-table">
+                  <thead>
+                    <tr>
+                      <th>Estudiante</th>
+                      <th style="text-align:center;">Trampas</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${(() => {
+                      const bySt = new Map();
+                      alerts.forEach(a => {
+                        const k = String(a.studentName || 'Estudiante').trim().toLowerCase();
+                        const prev = bySt.get(k) || { name: a.studentName || 'Estudiante', count: 0, annulled: false, spectator: false, lastReason: '' };
+                        prev.count = Math.max(prev.count, Number(a.violationsCount) || 0) || (prev.count + 1);
+                        if (a.action === 'ANNULLED') prev.annulled = true;
+                        if (a.action === 'SPECTATOR') prev.spectator = true;
+                        if (!prev.lastReason && a.reason) prev.lastReason = a.reason;
+                        bySt.set(k, prev);
+                      });
+                      return Array.from(bySt.values()).sort((a, b) => b.count - a.count).map(st => `
+                        <tr>
+                          <td>
+                            <strong>👤 ${String(st.name).replace(/</g, '&lt;')}</strong>
+                            <div style="font-size:0.7rem; color:#64748b;">${String(st.lastReason || '').slice(0, 42).replace(/</g, '&lt;')}</div>
+                          </td>
+                          <td style="text-align:center;">
+                            <span style="padding:0.18rem 0.6rem; border-radius:999px; font-weight:950; font-size:0.78rem; background:${st.annulled ? '#fee2e2' : '#fef3c7'}; color:${st.annulled ? '#dc2626' : '#b45309'};">
+                              🚨 ${st.count} ${st.count === 1 ? 'vez' : 'veces'}
+                            </span>
+                          </td>
+                          <td>
+                            <span style="font-size:0.72rem; font-weight:900; color:${st.spectator ? '#0284c7' : (st.annulled ? '#dc2626' : '#d97706')};">
+                              ${st.spectator ? '👁️ Espectador' : (st.annulled ? '🚫 Anulado' : '⚠️ Vigilado')}
+                            </span>
+                          </td>
+                        </tr>
+                      `).join('');
+                    })()}
+                  </tbody>
+                </table>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:0.55rem; max-height:280px; overflow-y:auto;">
+                ${alerts.slice(0, 20).map(a => `
+                  <div style="padding:0.65rem 0.85rem; border-radius:12px; border:1.5px solid ${a.action === 'ANNULLED' ? '#ef4444' : '#f59e0b'}; background:${a.action === 'ANNULLED' ? 'rgba(239,68,68,0.08)' : 'rgba(245,158,11,0.08)'};">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.2rem;">
+                      <strong style="font-size:0.82rem;">👤 ${String(a.studentName || 'Estudiante').replace(/</g, '&lt;')}</strong>
+                      <span style="padding:0.12rem 0.5rem; border-radius:999px; font-size:0.68rem; font-weight:950; background:${a.action === 'ANNULLED' ? '#dc2626' : '#d97706'}; color:#fff;">
+                        ${a.action === 'ANNULLED' ? '🚫 ANULADO' : `🚨 #${a.violationsCount}${a.unlimited || !a.maxViolations ? '/∞' : '/' + a.maxViolations}`}
                       </span>
                     </div>
-                    <div style="font-size:0.8rem; font-weight:700; opacity:0.9; margin-bottom:0.25rem;">${String(a.reason || '').replace(/</g, '&lt;')}</div>
-                    <div style="font-size:0.72rem; opacity:0.75;">🕒 ${a.timestamp ? new Date(a.timestamp).toLocaleString() : '—'} • PIN: ${a.pin || 'SOLO'}</div>
+                    <div style="font-size:0.76rem; font-weight:700; opacity:0.9;">${String(a.reason || '').replace(/</g, '&lt;')}</div>
+                    <div style="font-size:0.7rem; opacity:0.7;">🕒 ${a.timestamp ? new Date(a.timestamp).toLocaleTimeString() : '—'}</div>
                   </div>
                 `).join('')}
               </div>

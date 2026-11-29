@@ -3707,6 +3707,35 @@ body.mentix-no-select {
   pointer-events: none;
 }
 
+.mentix-ac-spectator-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10450;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 1.25rem;
+  background: linear-gradient(90deg, #0369a1 0%, #0f172a 55%, #991b1b 100%);
+  color: #ffffff;
+  border-bottom: 2.5px solid #38bdf8;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  font-size: 0.88rem;
+}
+
+body.mentix-spectator-locked .game-answer-btn,
+body.mentix-spectator-locked .kahoot-player-pad,
+body.mentix-spectator-locked .kahoot-answer-card,
+body.mentix-spectator-locked .pedagogical-option-btn,
+body.mentix-spectator-locked #btn-submit-multi {
+  pointer-events: none !important;
+  opacity: 0.5 !important;
+  filter: grayscale(0.4);
+}
+
 /* ==========================================================================
    RESPONSIVE UNIVERSAL (MÓVILES, TABLETS, LAPTOPS Y PANTALLAS GRANDES)
    ========================================================================== */

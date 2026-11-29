@@ -11,6 +11,7 @@
 window.AntiCheatEngine = {
   active: false,
   isAnnulled: false,
+  isSpectator: false,
   challenge: null,
   config: null,
   context: null,
@@ -25,10 +26,13 @@ window.AntiCheatEngine = {
       requireFullscreen: true,
       detectTabSwitch: true,
       blockCopyPaste: true,
+      countCopyAsCheat: true,
       blockDevTools: true,
       autoAnnul: true,
-      maxViolations: 1,
-      notifyAdmin: true
+      unlimitedViolations: false,
+      maxViolations: 3,
+      notifyAdmin: true,
+      allowSpectatorOnAnnul: true
     };
   },
 
@@ -37,10 +41,12 @@ window.AntiCheatEngine = {
     if (!challenge || !challenge.antiCheatConfig || typeof challenge.antiCheatConfig !== 'object') {
       return def;
     }
+    const rawMax = parseInt(challenge.antiCheatConfig.maxViolations, 10);
     return {
       ...def,
       ...challenge.antiCheatConfig,
-      maxViolations: Math.max(1, Math.min(5, parseInt(challenge.antiCheatConfig.maxViolations, 10) || 1))
+      unlimitedViolations: Boolean(challenge.antiCheatConfig.unlimitedViolations || rawMax === 0),
+      maxViolations: isNaN(rawMax) ? def.maxViolations : Math.max(0, Math.min(999, rawMax))
     };
   },
 
@@ -89,13 +95,16 @@ window.AntiCheatEngine = {
 
   stop() {
     this.active = false;
+    this.isAnnulled = false;
+    this.isSpectator = false;
     this.armed = false;
     this.detachListeners();
-    document.body.classList.remove('mentix-anticheat-active', 'mentix-no-select');
+    document.body.classList.remove('mentix-anticheat-active', 'mentix-no-select', 'mentix-spectator-locked');
     this.removeOverlay('mentix-ac-gate');
     this.removeOverlay('mentix-ac-warn');
     this.removeOverlay('mentix-ac-annulled');
     this.removeOverlay('mentix-ac-shield-badge');
+    this.removeOverlay('mentix-ac-spectator-bar');
     if (this.isFullscreen()) {
       try { document.exitFullscreen().catch(() => {}); } catch (e) {}
     }
@@ -159,23 +168,35 @@ window.AntiCheatEngine = {
     this._handlers.contextmenu = (e) => {
       if (!self.active || !self.config?.blockCopyPaste) return;
       e.preventDefault();
-      self.showMiniToast('🛡️ Clic derecho bloqueado por seguridad antitrampa.');
+      if (self.config?.countCopyAsCheat !== false && !self.isAnnulled && !self.isSpectator) {
+        self.handleViolation('Clic derecho (intento de copiar pregunta)', { softToast: true });
+      } else {
+        self.showMiniToast('🛡️ Clic derecho bloqueado por seguridad antitrampa.');
+      }
     };
 
     this._handlers.clipboard = (e) => {
       if (!self.active || !self.config?.blockCopyPaste) return;
       e.preventDefault();
-      self.showMiniToast('🛡️ Copiar / pegar está deshabilitado durante el examen.');
+      if (self.config?.countCopyAsCheat !== false && !self.isAnnulled && !self.isSpectator) {
+        self.handleViolation(`Intento de ${e.type === 'paste' ? 'pegar' : 'copiar'} contenido del examen`, { softToast: true });
+      } else {
+        self.showMiniToast('🛡️ Copiar / pegar está deshabilitado durante el examen.');
+      }
     };
 
     this._handlers.keydown = (e) => {
-      if (!self.active || self.isAnnulled) return;
+      if (!self.active || self.isAnnulled || self.isSpectator) return;
       const key = String(e.key || '').toLowerCase();
       const ctrl = e.ctrlKey || e.metaKey;
 
       if (self.config?.blockCopyPaste && ctrl && ['c', 'v', 'x', 'a', 'p', 's'].includes(key)) {
         e.preventDefault();
-        self.showMiniToast('🛡️ Atajo de teclado bloqueado por seguridad antitrampa.');
+        if (self.config?.countCopyAsCheat !== false) {
+          self.handleViolation(`Atajo bloqueado (Ctrl+${key.toUpperCase()})`, { softToast: true });
+        } else {
+          self.showMiniToast('🛡️ Atajo de teclado bloqueado por seguridad antitrampa.');
+        }
         return;
       }
 
@@ -221,15 +242,18 @@ window.AntiCheatEngine = {
     this._handlers = {};
   },
 
-  handleViolation(reason) {
+  handleViolation(reason, opts = {}) {
+    if (this.isAnnulled || this.isSpectator) return;
     const now = Date.now();
     // Evitar doble conteo cuando blur + visibilitychange se disparan juntos
-    if (now - this.lastViolationTs < 1200) return;
+    const minGap = opts.softToast ? 650 : 1200;
+    if (now - this.lastViolationTs < minGap) return;
     this.lastViolationTs = now;
 
     this.violations += 1;
-    const maxV = this.config?.maxViolations || 1;
-    const shouldAnnul = Boolean(this.config?.autoAnnul && this.violations >= maxV);
+    const isUnlimited = Boolean(this.config?.unlimitedViolations || this.config?.maxViolations === 0);
+    const maxV = isUnlimited ? 0 : (this.config?.maxViolations || 1);
+    const shouldAnnul = Boolean(!isUnlimited && this.config?.autoAnnul && this.violations >= maxV);
 
     const alertObj = {
       id: 'ac_' + now + '_' + Math.random().toString(36).slice(2, 6),
@@ -241,14 +265,19 @@ window.AntiCheatEngine = {
       action: shouldAnnul ? 'ANNULLED' : 'WARNING',
       violationsCount: this.violations,
       maxViolations: maxV,
+      unlimited: isUnlimited,
       pin: this.context?.pin || 'SOLO',
       timestamp: now
     };
 
     this.persistAndNotifyAdmin(alertObj);
+    this.renderActiveShieldBadge();
 
     if (shouldAnnul) {
       this.annulExam(alertObj);
+    } else if (opts.softToast) {
+      const limitTxt = isUnlimited ? '∞' : maxV;
+      this.showMiniToast(`🚨 Trampa #${this.violations}/${limitTxt} registrada (${reason}) — Avisado al profesor.`);
     } else {
       this.showWarningOverlay(alertObj);
     }
@@ -259,7 +288,7 @@ window.AntiCheatEngine = {
     try {
       const list = JSON.parse(localStorage.getItem('mentix_anticheat_alerts') || '[]');
       list.unshift(alertObj);
-      localStorage.setItem('mentix_anticheat_alerts', JSON.stringify(list.slice(0, 200)));
+      localStorage.setItem('mentix_anticheat_alerts', JSON.stringify(list.slice(0, 250)));
     } catch (e) {}
 
     // 2. Enviar al servidor para notificar a Admin y Docente en cualquier dispositivo
@@ -274,10 +303,17 @@ window.AntiCheatEngine = {
       } catch (e) {}
     }
 
-    // 3. Emitir evento en tiempo real si está en sala conectada
+    // 3. Emitir evento en tiempo real al profesor si está en sala conectada
     try {
+      if (window.realtimeEngine && typeof window.realtimeEngine.broadcast === 'function') {
+        window.realtimeEngine.broadcast({
+          type: 'ANTICHEAT_ALERT',
+          pin: alertObj.pin,
+          alert: alertObj
+        });
+      }
       if (window.realtimeEngine && typeof window.realtimeEngine.emit === 'function') {
-        window.realtimeEngine.emit('anticheat_alert', alertObj);
+        window.realtimeEngine.emit('ANTICHEAT_ALERT', { pin: alertObj.pin, alert: alertObj });
       }
     } catch (e) {}
   },
@@ -286,7 +322,7 @@ window.AntiCheatEngine = {
     this.isAnnulled = true;
     this.armed = false;
 
-    // Detener el reloj y bloquear GameView
+    // Detener el reloj y bloquear respuestas en GameView
     if (window.GameView) {
       if (window.GameView.timerInterval) {
         clearInterval(window.GameView.timerInterval);
@@ -311,21 +347,80 @@ window.AntiCheatEngine = {
       <div class="mentix-ac-card is-danger">
         <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Prohibited/3D/prohibited_3d.png" style="width:78px; height:78px; object-fit:contain; margin:0 auto 0.75rem;" alt="" />
         <h2 style="font-size:1.8rem; font-weight:950; color:#dc2626; margin:0 0 0.5rem 0;">EXAMEN ANULADO</h2>
-        <p style="font-size:0.98rem; font-weight:700; margin:0 0 1rem 0; line-height:1.45;">
-          El sistema <strong>Antitrampa de Mentix</strong> detectó una infracción y anuló automáticamente esta evaluación.
+        <p style="font-size:0.96rem; font-weight:700; margin:0 0 1rem 0; line-height:1.45;">
+          Alcanzaste el límite de infracciones (<strong>${alertObj.violationsCount}/${alertObj.maxViolations}</strong>). Tu examen ha sido anulado y el profesor ya fue notificado.
         </p>
         <div class="mentix-ac-reason-box">
-          <div><strong>📌 Motivo:</strong> ${String(alertObj.reason || '').replace(/</g, '&lt;')}</div>
+          <div><strong>📌 Último motivo:</strong> ${String(alertObj.reason || '').replace(/</g, '&lt;')}</div>
           <div><strong>👤 Estudiante:</strong> ${String(alertObj.studentName || '').replace(/</g, '&lt;')}</div>
+          <div><strong>🚨 Total de trampas:</strong> ${alertObj.violationsCount} ${alertObj.violationsCount === 1 ? 'vez' : 'veces'}</div>
           <div><strong>🕒 Hora:</strong> ${new Date(alertObj.timestamp).toLocaleTimeString()}</div>
-          <div><strong>🔔 Estado:</strong> Notificación enviada al Administrador y Docente</div>
         </div>
-        <button type="button" class="t3d-rand-btn-save" style="background:linear-gradient(180deg,#ef4444,#b91c1c) !important; box-shadow:0 5px 0 #7f1d1d !important; width:100%; justify-content:center; margin-top:1.25rem;" onclick="window.AntiCheatEngine.exitAfterAnnul()">
-          <span>🏠 Salir del Examen</span>
-        </button>
+        <div style="display:flex; flex-direction:column; gap:0.65rem; margin-top:1.25rem;">
+          <button type="button" class="t3d-rand-btn-preview" style="width:100%; justify-content:center; padding:0.8rem 1.2rem !important;" onclick="window.AntiCheatEngine.enterSpectatorMode()">
+            <span>👁️ Quedarme como Espectador (Solo mirar)</span>
+          </button>
+          <button type="button" class="t3d-rand-btn-save" style="background:linear-gradient(180deg,#ef4444,#b91c1c) !important; box-shadow:0 5px 0 #7f1d1d !important; width:100%; justify-content:center;" onclick="window.AntiCheatEngine.exitAfterAnnul()">
+            <span>🏠 Volver a Página de Inicio</span>
+          </button>
+        </div>
       </div>
     `;
     document.body.appendChild(el);
+  },
+
+  enterSpectatorMode() {
+    this.isSpectator = true;
+    this.isAnnulled = true;
+    this.armed = false;
+    this.removeOverlay('mentix-ac-annulled');
+    this.removeOverlay('mentix-ac-warn');
+    this.removeOverlay('mentix-ac-gate');
+    this.removeOverlay('mentix-ac-shield-badge');
+
+    document.body.classList.add('mentix-spectator-locked');
+    // Bloquear todos los botones de respuesta visibles
+    document.querySelectorAll('.game-answer-btn, .kahoot-player-pad, .kahoot-answer-card, .pedagogical-option-btn, #btn-submit-multi').forEach(btn => {
+      btn.setAttribute('disabled', 'true');
+      btn.style.pointerEvents = 'none';
+      btn.style.opacity = '0.55';
+    });
+
+    // Notificar al profesor que el estudiante quedó como espectador
+    try {
+      const specEvent = {
+        id: 'ac_spec_' + Date.now(),
+        examId: this.challenge?.id || '',
+        examTitle: this.challenge?.title || 'Examen',
+        studentName: this.context?.studentName || 'Estudiante',
+        studentId: this.context?.studentId || '',
+        reason: 'Pasó a modo espectador tras anulación',
+        action: 'SPECTATOR',
+        violationsCount: this.violations,
+        maxViolations: this.config?.maxViolations || 0,
+        pin: this.context?.pin || 'SOLO',
+        timestamp: Date.now()
+      };
+      if (window.realtimeEngine && typeof window.realtimeEngine.broadcast === 'function') {
+        window.realtimeEngine.broadcast({ type: 'ANTICHEAT_ALERT', pin: specEvent.pin, alert: specEvent });
+      }
+    } catch (e) {}
+
+    this.removeOverlay('mentix-ac-spectator-bar');
+    const bar = document.createElement('div');
+    bar.id = 'mentix-ac-spectator-bar';
+    bar.className = 'mentix-ac-spectator-bar';
+    bar.innerHTML = `
+      <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
+        <span>👁️</span>
+        <strong>MODO ESPECTADOR</strong>
+        <span style="opacity:0.9; font-size:0.82rem;">• Tu examen fue anulado (puedes observar hasta que terminen todos, pero no responder)</span>
+      </div>
+      <button type="button" class="t3d-examhub-back-btn" style="padding:0.35rem 0.85rem; font-size:0.8rem;" onclick="window.AntiCheatEngine.exitAfterAnnul()">
+        <span>🏠 Salir al Inicio</span>
+      </button>
+    `;
+    document.body.appendChild(bar);
   },
 
   exitAfterAnnul() {
@@ -391,10 +486,14 @@ window.AntiCheatEngine = {
 
   renderActiveShieldBadge() {
     this.removeOverlay('mentix-ac-shield-badge');
+    const isUnlimited = Boolean(this.config?.unlimitedViolations || this.config?.maxViolations === 0);
+    const maxV = isUnlimited ? '∞' : (this.config?.maxViolations || 1);
     const el = document.createElement('div');
     el.id = 'mentix-ac-shield-badge';
     el.className = 'mentix-ac-shield-badge';
-    el.innerHTML = `<span>🛡️</span><span>Antitrampa Activo</span>`;
+    el.innerHTML = this.violations > 0
+      ? `<span>🚨</span><span>Trampas: ${this.violations}/${maxV}</span>`
+      : `<span>🛡️</span><span>Antitrampa (${this.violations}/${maxV})</span>`;
     document.body.appendChild(el);
   },
 

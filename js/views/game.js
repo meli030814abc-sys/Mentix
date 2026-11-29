@@ -684,6 +684,43 @@ window.GameView = {
       }
     });
 
+    window.realtimeEngine.on('ANTICHEAT_ALERT', (data) => {
+      const myPin = String(this.room?.pin || window.realtimeEngine.currentRoom?.pin || '').replace(/\D/g, '');
+      const dataPin = String(data?.pin || data?.alert?.pin || '').replace(/\D/g, '');
+      if (myPin && dataPin && dataPin !== myPin) return;
+      const alertObj = data?.alert || data;
+      if (!alertObj) return;
+      if (!this.room.antiCheatByStudent) this.room.antiCheatByStudent = {};
+      const key = String(alertObj.studentId || alertObj.studentName || 'student').toLowerCase();
+      const prev = this.room.antiCheatByStudent[key] || {
+        studentName: alertObj.studentName || 'Estudiante',
+        count: 0,
+        annulled: false,
+        spectator: false,
+        reasons: []
+      };
+      prev.count = Math.max(prev.count, Number(alertObj.violationsCount) || 0) || (prev.count + 1);
+      if (alertObj.action === 'ANNULLED') prev.annulled = true;
+      if (alertObj.action === 'SPECTATOR') prev.spectator = true;
+      if (alertObj.reason) prev.reasons.unshift(alertObj.reason);
+      prev.reasons = prev.reasons.slice(0, 5);
+      prev.lastTimestamp = alertObj.timestamp || Date.now();
+      this.room.antiCheatByStudent[key] = prev;
+
+      if (this.room?.players) {
+        const pl = this.room.players.find(p => p.id === alertObj.studentId || String(p.nickname || '').toLowerCase() === String(alertObj.studentName || '').toLowerCase());
+        if (pl) {
+          pl.cheatCount = prev.count;
+          if (prev.annulled) pl.annulled = true;
+          if (prev.spectator) pl.isSpectator = true;
+        }
+      }
+
+      if (this.isSelfPaced()) {
+        this.renderHostSelfPacedDashboard();
+      }
+    });
+
     window.realtimeEngine.on('PLAYER_EXAM_FINISHED', (data) => {
       const myPin = String(this.room?.pin || window.realtimeEngine.currentRoom?.pin || '').replace(/\D/g, '');
       const dataPin = String(data?.pin || '').replace(/\D/g, '');
@@ -2078,7 +2115,8 @@ window.GameView = {
 
   bindKeyboardShortcuts() {
     const handler = (e) => {
-      if (this.hasAnswered || (!this.isUntimed && this.timeLeft <= 0) || this.questionFinished) return;
+      if (window.AntiCheatEngine && (window.AntiCheatEngine.isAnnulled || window.AntiCheatEngine.isSpectator)) return;
+    if (this.hasAnswered || (!this.isUntimed && this.timeLeft <= 0) || this.questionFinished) return;
       const key = e.key;
       if (['1', '2', '3', '4', '5', '6'].includes(key)) {
         const index = parseInt(key) - 1;
@@ -2094,6 +2132,7 @@ window.GameView = {
   },
 
   handleTextAnswer() {
+    if (window.AntiCheatEngine && (window.AntiCheatEngine.isAnnulled || window.AntiCheatEngine.isSpectator)) return;
     if (this.hasAnswered || (!this.isUntimed && this.timeLeft <= 0) || this.questionFinished) return;
     const input = document.getElementById('player-text-input');
     if (!input) return;
@@ -2163,6 +2202,7 @@ window.GameView = {
 
   // ☑️ PREGUNTAS DE VARIAS RESPUESTAS: marcar / desmarcar una opción con chulito (no envía todavía)
   toggleMultiOption(displayIdx) {
+    if (window.AntiCheatEngine && (window.AntiCheatEngine.isAnnulled || window.AntiCheatEngine.isSpectator)) return;
     if (this.hasAnswered || (!this.isUntimed && this.timeLeft <= 0) || this.questionFinished) return;
     if (!Array.isArray(this.multiSelected)) this.multiSelected = [];
     const pos = this.multiSelected.indexOf(displayIdx);
@@ -2213,6 +2253,7 @@ window.GameView = {
   },
 
   handleSelectAnswer(index) {
+    if (window.AntiCheatEngine && (window.AntiCheatEngine.isAnnulled || window.AntiCheatEngine.isSpectator)) return;
     if (this.hasAnswered || (!this.isUntimed && this.timeLeft <= 0) || this.questionFinished) return;
     this.hasAnswered = true;
 
@@ -3670,6 +3711,71 @@ window.GameView = {
             </div>
           `}
         </div>
+
+        <!-- 🚨 TABLA ADICIONAL EXCLUSIVA DEL PROFESOR: MONITOR DE TRAMPAS EN VIVO -->
+        ${(() => {
+          const acCfg = window.AntiCheatEngine ? window.AntiCheatEngine.getConfigForChallenge(this.challenge) : { maxViolations: 3, unlimitedViolations: false };
+          const limitLabel = acCfg.unlimitedViolations || !acCfg.maxViolations ? '♾️ Ilimitado' : `Máx. ${acCfg.maxViolations}`;
+          const cheatMap = this.room?.antiCheatByStudent || {};
+          const rows = players.map(p => {
+            const k1 = String(p.id || '').toLowerCase();
+            const k2 = String(p.nickname || '').toLowerCase();
+            const rec = cheatMap[k1] || cheatMap[k2] || null;
+            const count = Math.max(p.cheatCount || 0, rec?.count || 0);
+            return {
+              name: p.nickname || 'Estudiante',
+              avatar: p.avatar || '👤',
+              count,
+              annulled: Boolean(p.annulled || rec?.annulled),
+              spectator: Boolean(p.isSpectator || rec?.spectator),
+              lastReason: rec?.reasons?.[0] || (count > 0 ? 'Infracción registrada' : 'Sin infracciones')
+            };
+          }).sort((a, b) => b.count - a.count);
+
+          return `
+            <div style="margin-top: 1.5rem; background: rgba(24, 10, 28, 0.92); border: 2px solid rgba(239, 68, 68, 0.55); border-radius: 22px; padding: 1.35rem 1.65rem; box-shadow: 0 12px 32px rgba(220, 38, 38, 0.2);">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+                <h3 style="margin:0; font-size:1.2rem; font-weight:950; color:#fca5a5; display:flex; align-items:center; gap:0.5rem;">
+                  <span>🚨</span>
+                  <span>Tabla de Trampas en Vivo (Solo Profesor)</span>
+                </h3>
+                <span style="padding:0.3rem 0.8rem; border-radius:999px; background:rgba(239,68,68,0.18); border:1px solid #ef4444; color:#fecaca; font-size:0.78rem; font-weight:900;">
+                  🛡️ Límite configurado: ${limitLabel}
+                </span>
+              </div>
+              <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse:collapse; color:#ffffff; font-size:0.9rem;">
+                  <thead>
+                    <tr style="border-bottom:1.5px solid rgba(255,255,255,0.14); color:#cbd5e1; text-align:left;">
+                      <th style="padding:0.7rem;">Estudiante</th>
+                      <th style="padding:0.7rem; text-align:center;">Trampas Detectadas</th>
+                      <th style="padding:0.7rem;">Última Infracción</th>
+                      <th style="padding:0.7rem; text-align:right;">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${rows.length === 0 ? `
+                      <tr><td colspan="4" style="padding:1.2rem; text-align:center; color:#94a3b8;">Esperando estudiantes conectados...</td></tr>
+                    ` : rows.map(r => `
+                      <tr style="border-bottom:1px solid rgba(255,255,255,0.08); background:${r.annulled ? 'rgba(239,68,68,0.14)' : (r.count > 0 ? 'rgba(245,158,11,0.08)' : 'transparent')};">
+                        <td style="padding:0.75rem; font-weight:850;">${r.avatar} ${String(r.name).replace(/</g, '&lt;')}</td>
+                        <td style="padding:0.75rem; text-align:center;">
+                          <span style="padding:0.25rem 0.7rem; border-radius:999px; font-weight:950; background:${r.count === 0 ? 'rgba(16,185,129,0.2)' : (r.annulled ? '#dc2626' : '#d97706')}; color:#ffffff;">
+                            ${r.count === 0 ? '0' : `Ha hecho trampa ${r.count} ${r.count === 1 ? 'vez' : 'veces'}`}
+                          </span>
+                        </td>
+                        <td style="padding:0.75rem; color:#cbd5e1; font-size:0.84rem;">${String(r.lastReason).replace(/</g, '&lt;')}</td>
+                        <td style="padding:0.75rem; text-align:right; font-weight:900; color:${r.spectator ? '#38bdf8' : (r.annulled ? '#f87171' : (r.count > 0 ? '#fbbf24' : '#34d399'))};">
+                          ${r.spectator ? '👁️ Espectador (Anulado)' : (r.annulled ? '🚫 ANULADO' : (r.count > 0 ? '⚠️ Con faltas' : '✅ Limpio'))}
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        })()}
       </div>
     `;
   },
