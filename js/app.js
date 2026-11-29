@@ -342,6 +342,15 @@ class AppRouter {
   }
 
   navigate(viewName, params = {}, pushToHistory = true) {
+    // 🛡️ Si salimos de la vista de examen ('game'), apagar inmediatamente el Antitrampa, barra de espectador y reloj global
+    if (viewName !== 'game') {
+      if (window.AntiCheatEngine && typeof window.AntiCheatEngine.stop === 'function') {
+        window.AntiCheatEngine.stop();
+      }
+      if (window.GameView && typeof window.GameView.stopGlobalExamTimer === 'function') {
+        window.GameView.stopGlobalExamTimer();
+      }
+    }
     // Invitados: pueden ver home, explore y projects (modo solo lectura y landing pages).
     // Solo bloqueados de crear cuestionarios ('creator') y hostear salas ('lobby-host')
     if (this.isGuest() && ['creator', 'lobby-host'].includes(viewName)) {

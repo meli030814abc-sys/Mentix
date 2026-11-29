@@ -105,6 +105,7 @@ window.AntiCheatEngine = {
     this.removeOverlay('mentix-ac-annulled');
     this.removeOverlay('mentix-ac-shield-badge');
     this.removeOverlay('mentix-ac-spectator-bar');
+    this.removeOverlay('mentix-ac-mini-toast');
     if (this.isFullscreen()) {
       try { document.exitFullscreen().catch(() => {}); } catch (e) {}
     }
@@ -244,6 +245,12 @@ window.AntiCheatEngine = {
 
   handleViolation(reason, opts = {}) {
     if (this.isAnnulled || this.isSpectator) return;
+    // Si el usuario ya salió del examen o el examen terminó, desactivar todo y volver a modo normal
+    const gameViewEl = document.getElementById('view-game');
+    if (!gameViewEl || !gameViewEl.classList.contains('active')) {
+      this.stop();
+      return;
+    }
     const now = Date.now();
     // Evitar doble conteo cuando blur + visibilitychange se disparan juntos
     const minGap = opts.softToast ? 650 : 1200;

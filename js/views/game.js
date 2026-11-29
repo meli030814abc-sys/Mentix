@@ -868,6 +868,10 @@ window.GameView = {
     });
 
     window.realtimeEngine.on('SHOW_PODIUM', (data) => {
+      this.stopGlobalExamTimer();
+      if (window.AntiCheatEngine && typeof window.AntiCheatEngine.stop === 'function') {
+        window.AntiCheatEngine.stop();
+      }
       const myPin = String(this.room?.pin || window.realtimeEngine.currentRoom?.pin || '').replace(/\D/g, '');
       const dataPin = String(data?.pin || data?.room?.pin || '').replace(/\D/g, '');
       if (myPin && dataPin === myPin) {
