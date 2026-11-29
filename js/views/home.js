@@ -451,6 +451,15 @@ window.HomeView = {
                   🎬 Ver Video
                 </button>
               ` : `
+                ${(isOwner || (window.appState?.currentUser?.role === 'admin') || (window.appState?.currentUser?.isAdmin)) ? `
+                  <button 
+                    class="btn btn-outline" 
+                    title="⚙️ Configurar Detalles y Escudo Antitrampa del Examen"
+                    style="padding: 0.44rem 0.65rem; font-size: 0.84rem; border-color: rgba(167, 139, 250, 0.55); color: #c4b5fd;"
+                    onclick="event.stopPropagation(); window.TeacherView ? window.TeacherView.openExamDetailsModal('${challenge.id}') : (window.ExamDetailsView && window.ExamDetailsView.open('${challenge.id}'))">
+                    🛡️
+                  </button>
+                ` : ''}
                 <button 
                   class="btn btn-cyan" 
                   style="padding: 0.44rem 0.8rem; font-size: 0.84rem; font-weight: 800; white-space: nowrap;"

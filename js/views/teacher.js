@@ -519,10 +519,10 @@ window.TeacherView = {
                           <button 
                             type="button" 
                             class="t3d-btn-details-badge" 
-                            title="⚙️ Detalles y Aleatorización inteligente de preguntas y respuestas"
+                            title="⚙️ Detalles, Aleatorización Inteligente y Escudo Antitrampa"
                             onclick="window.TeacherView.openExamDetailsModal('${c.id}')"
                           >
-                            <span>⚙️ Detalles</span>
+                            <span>🛡️ Detalles y Antitrampa</span>
                           </button>
                         ` : ''}
                         ${isInProcess

@@ -1474,6 +1474,35 @@ function loadInitialState() {
     }
   });
 
+  // Garantizar Escudo Antitrampa activo e integrado por defecto en TODOS los exámenes
+  challenges.forEach(c => {
+    if (c && Array.isArray(c.questions) && c.questions.length > 0) {
+      if (!c.antiCheatConfig || typeof c.antiCheatConfig !== 'object') {
+        c.antiCheatConfig = {
+          enabled: true,
+          requireFullscreen: true,
+          detectTabSwitch: true,
+          blockCopyPaste: true,
+          countCopyAsCheat: true,
+          blockDevTools: true,
+          autoAnnul: true,
+          maxViolations: 3,
+          unlimitedViolations: false,
+          notifyAdmin: true,
+          allowSpectatorOnAnnul: true
+        };
+      } else {
+        if (typeof c.antiCheatConfig.blockCopyPaste !== 'boolean') c.antiCheatConfig.blockCopyPaste = true;
+        if (typeof c.antiCheatConfig.countCopyAsCheat !== 'boolean') c.antiCheatConfig.countCopyAsCheat = true;
+        if (typeof c.antiCheatConfig.enabled !== 'boolean') c.antiCheatConfig.enabled = true;
+        if (typeof c.antiCheatConfig.requireFullscreen !== 'boolean') c.antiCheatConfig.requireFullscreen = true;
+        if (typeof c.antiCheatConfig.detectTabSwitch !== 'boolean') c.antiCheatConfig.detectTabSwitch = true;
+        if (typeof c.antiCheatConfig.blockDevTools !== 'boolean') c.antiCheatConfig.blockDevTools = true;
+        if (typeof c.antiCheatConfig.autoAnnul !== 'boolean') c.antiCheatConfig.autoAnnul = true;
+      }
+    }
+  });
+
   // Compactar duplicados internos en govdata y persistir de forma 100% segura contra QuotaExceededError
   challenges = challenges.map(c => {
     if (window.MentixImageVault) window.MentixImageVault.restoreProjectImages(c);

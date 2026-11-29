@@ -194,6 +194,9 @@ window.ProfileView = {
                     </div>
 
                     <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                      <button class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; border-color: rgba(167, 139, 250, 0.55); color: #c4b5fd;" title="Configurar detalles, aleatorización y escudo antitrampa" onclick="window.TeacherView ? window.TeacherView.openExamDetailsModal('${c.id}') : (window.ExamDetailsView && window.ExamDetailsView.open('${c.id}'))">
+                        🛡️ Antitrampa
+                      </button>
                       <button class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="window.appRouter.startSinglePlayer('${c.id}')">
                         ▶️ Jugar
                       </button>

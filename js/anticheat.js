@@ -45,6 +45,12 @@ window.AntiCheatEngine = {
     return {
       ...def,
       ...challenge.antiCheatConfig,
+      countCopyAsCheat: typeof challenge.antiCheatConfig.countCopyAsCheat === 'boolean'
+        ? challenge.antiCheatConfig.countCopyAsCheat
+        : def.countCopyAsCheat,
+      blockCopyPaste: typeof challenge.antiCheatConfig.blockCopyPaste === 'boolean'
+        ? challenge.antiCheatConfig.blockCopyPaste
+        : def.blockCopyPaste,
       unlimitedViolations: Boolean(challenge.antiCheatConfig.unlimitedViolations || rawMax === 0),
       maxViolations: isNaN(rawMax) ? def.maxViolations : Math.max(0, Math.min(999, rawMax))
     };
@@ -219,10 +225,10 @@ window.AntiCheatEngine = {
     window.addEventListener('blur', this._handlers.blur);
     document.addEventListener('fullscreenchange', this._handlers.fullscreenchange);
     document.addEventListener('webkitfullscreenchange', this._handlers.fullscreenchange);
-    document.addEventListener('contextmenu', this._handlers.contextmenu);
-    document.addEventListener('copy', this._handlers.clipboard);
-    document.addEventListener('cut', this._handlers.clipboard);
-    document.addEventListener('paste', this._handlers.clipboard);
+    document.addEventListener('contextmenu', this._handlers.contextmenu, true);
+    document.addEventListener('copy', this._handlers.clipboard, true);
+    document.addEventListener('cut', this._handlers.clipboard, true);
+    document.addEventListener('paste', this._handlers.clipboard, true);
     document.addEventListener('keydown', this._handlers.keydown, true);
   },
 
@@ -233,11 +239,11 @@ window.AntiCheatEngine = {
       document.removeEventListener('fullscreenchange', this._handlers.fullscreenchange);
       document.removeEventListener('webkitfullscreenchange', this._handlers.fullscreenchange);
     }
-    if (this._handlers.contextmenu) document.removeEventListener('contextmenu', this._handlers.contextmenu);
+    if (this._handlers.contextmenu) document.removeEventListener('contextmenu', this._handlers.contextmenu, true);
     if (this._handlers.clipboard) {
-      document.removeEventListener('copy', this._handlers.clipboard);
-      document.removeEventListener('cut', this._handlers.clipboard);
-      document.removeEventListener('paste', this._handlers.clipboard);
+      document.removeEventListener('copy', this._handlers.clipboard, true);
+      document.removeEventListener('cut', this._handlers.clipboard, true);
+      document.removeEventListener('paste', this._handlers.clipboard, true);
     }
     if (this._handlers.keydown) document.removeEventListener('keydown', this._handlers.keydown, true);
     this._handlers = {};

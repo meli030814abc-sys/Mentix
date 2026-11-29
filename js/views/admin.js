@@ -901,10 +901,10 @@ window.AdminView = {
                         <button 
                           type="button" 
                           class="t3d-btn-details-badge" 
-                          title="⚙️ Detalles y Aleatorización inteligente de preguntas y respuestas"
+                          title="⚙️ Detalles, Aleatorización Inteligente y Escudo Antitrampa"
                           onclick="window.TeacherView ? window.TeacherView.openExamDetailsModal('${c.id}') : (window.AdminView && window.AdminView.openExamDetailsModal('${c.id}'))"
                         >
-                          <span>⚙️ Detalles</span>
+                          <span>🛡️ Detalles y Antitrampa</span>
                         </button>
                         ${inProc
                           ? `<span class="t3d-badge-myquiz" style="background: rgba(245, 158, 11, 0.18); color: #f59e0b; border-color: rgba(245, 158, 11, 0.4);">⏳ En Proceso</span>`

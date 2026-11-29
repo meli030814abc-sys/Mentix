@@ -94,6 +94,15 @@ window.CreatorView = {
       this.currentChallenge = JSON.parse(JSON.stringify(existingChallenge));
       if (this.currentChallenge.examStartDate === undefined) this.currentChallenge.examStartDate = '';
       if (this.currentChallenge.examEndDate === undefined) this.currentChallenge.examEndDate = '';
+      if (!this.currentChallenge.antiCheatConfig || typeof this.currentChallenge.antiCheatConfig !== 'object') {
+        this.currentChallenge.antiCheatConfig = (window.AntiCheatEngine && typeof window.AntiCheatEngine.getDefaultConfig === 'function')
+          ? window.AntiCheatEngine.getDefaultConfig()
+          : { enabled: true, requireFullscreen: true, detectTabSwitch: true, blockCopyPaste: true, countCopyAsCheat: true, blockDevTools: true, autoAnnul: true, maxViolations: 3, unlimitedViolations: false, notifyAdmin: true, allowSpectatorOnAnnul: true };
+      } else {
+        if (typeof this.currentChallenge.antiCheatConfig.blockCopyPaste !== 'boolean') this.currentChallenge.antiCheatConfig.blockCopyPaste = true;
+        if (typeof this.currentChallenge.antiCheatConfig.countCopyAsCheat !== 'boolean') this.currentChallenge.antiCheatConfig.countCopyAsCheat = true;
+        if (typeof this.currentChallenge.antiCheatConfig.enabled !== 'boolean') this.currentChallenge.antiCheatConfig.enabled = true;
+      }
       if (Array.isArray(this.currentChallenge.questions)) {
         this.currentChallenge.questions.forEach(q => {
           if (Array.isArray(q.options)) {
@@ -123,6 +132,9 @@ window.CreatorView = {
         examStartDate: '',
         expiresAt: null,
         temporalDuration: '24h',
+        antiCheatConfig: (window.AntiCheatEngine && typeof window.AntiCheatEngine.getDefaultConfig === 'function')
+          ? window.AntiCheatEngine.getDefaultConfig()
+          : { enabled: true, requireFullscreen: true, detectTabSwitch: true, blockCopyPaste: true, countCopyAsCheat: true, blockDevTools: true, autoAnnul: true, maxViolations: 3, unlimitedViolations: false, notifyAdmin: true, allowSpectatorOnAnnul: true },
         questions: [
           this.createBlankQuestion(1)
         ]
@@ -693,6 +705,183 @@ window.CreatorView = {
           ` : ''}
         </div>
 
+        <!-- 🛡️ ESCUDO ANTITRAMPA Y SEGURIDAD INTEGRAL (CONFIGURACIÓN EN TODOS LOS EXÁMENES) -->
+        ${(() => {
+          const ac = (window.AntiCheatEngine && typeof window.AntiCheatEngine.getConfigForChallenge === 'function')
+            ? window.AntiCheatEngine.getConfigForChallenge(c)
+            : (c.antiCheatConfig || { enabled: true, requireFullscreen: true, detectTabSwitch: true, blockCopyPaste: true, countCopyAsCheat: true, blockDevTools: true, autoAnnul: true, maxViolations: 3 });
+          return `
+            <div style="padding: 1.3rem; border-radius: 20px; border: 2.5px solid rgba(139, 92, 246, 0.4); background: rgba(139, 92, 246, 0.05); margin-bottom: 1.5rem;">
+              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.85rem; border-bottom: 1.5px dashed rgba(139, 92, 246, 0.3); padding-bottom: 0.8rem;">
+                <div style="display: flex; align-items: center; gap: 0.65rem;">
+                  <span style="font-size: 1.6rem;">🛡️</span>
+                  <div>
+                    <h3 style="margin: 0; font-size: 1.15rem; font-weight: 950; display: flex; align-items: center; gap: 0.45rem;">
+                      Escudo Antitrampa e Integridad Académica
+                      <span class="t3d-func-pill ${ac.enabled ? 'on' : 'off'}" style="font-size: 0.72rem; padding: 0.2rem 0.55rem;">${ac.enabled ? 'PROTEGIDO' : 'DESACTIVADO'}</span>
+                    </h3>
+                    <p style="margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--text-secondary);">
+                      Activo por defecto en todos los exámenes. Monitorea en vivo a los alumnos y cuenta infracciones.
+                    </p>
+                  </div>
+                </div>
+                <label class="t3d-ios-switch">
+                  <input type="checkbox" ${ac.enabled ? 'checked' : ''} onchange="window.CreatorView.onAntiCheatToggle('enabled', this.checked)">
+                  <span class="t3d-ios-slider"></span>
+                </label>
+              </div>
+
+              ${ac.enabled ? `
+                <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+                  <!-- Bloqueo de Copiar / Pegar y Clic Derecho + Contar como Trampa -->
+                  <div class="t3d-rand-setting-box" style="flex-direction: column; align-items: stretch; padding: 0.95rem 1.1rem; border-radius: 16px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 1rem;">
+                      <div class="t3d-rand-setting-info">
+                        <div class="t3d-rand-setting-ico">🔒</div>
+                        <div>
+                          <h4 class="t3d-rand-setting-title">
+                            Bloquear copiar, pegar y clic derecho
+                            <span class="t3d-func-pill ${ac.blockCopyPaste ? 'on' : 'off'}">${ac.blockCopyPaste ? 'BLOQUEADO' : 'PERMITIDO'}</span>
+                          </h4>
+                          <p class="t3d-rand-setting-desc">Impide copiar enunciados (Ctrl+C/V/X/P), seleccionar texto o abrir clic derecho.</p>
+                        </div>
+                      </div>
+                      <label class="t3d-ios-switch">
+                        <input type="checkbox" ${ac.blockCopyPaste ? 'checked' : ''} onchange="window.CreatorView.onAntiCheatToggle('blockCopyPaste', this.checked)">
+                        <span class="t3d-ios-slider"></span>
+                      </label>
+                    </div>
+
+                    ${ac.blockCopyPaste ? `
+                      <div style="margin-top: 0.7rem; padding-top: 0.65rem; border-top: 1px dashed rgba(148,163,184,0.35); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;">
+                        <div>
+                          <div style="font-weight: 850; font-size: 0.84rem; display: flex; align-items: center; gap: 0.35rem;">
+                            <span>📊</span> Contar clic derecho / copiar como trampa
+                            <span class="t3d-func-pill ${ac.countCopyAsCheat !== false ? 'on' : 'off'}" style="font-size: 0.7rem;">${ac.countCopyAsCheat !== false ? 'ACTIVADO' : 'INACTIVO'}</span>
+                          </div>
+                          <div style="font-size: 0.76rem; color: var(--text-secondary);">Cada clic derecho o Ctrl+C/V suma +1 al contador de trampas y avisa al profesor.</div>
+                        </div>
+                        <label class="t3d-ios-switch">
+                          <input type="checkbox" ${ac.countCopyAsCheat !== false ? 'checked' : ''} onchange="window.CreatorView.onAntiCheatToggle('countCopyAsCheat', this.checked)">
+                          <span class="t3d-ios-slider"></span>
+                        </label>
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  <!-- Pantalla Completa Obligatoria -->
+                  <div class="t3d-rand-setting-box ${ac.requireFullscreen ? '' : 'is-off'}" style="padding: 0.85rem 1.1rem; border-radius: 16px;">
+                    <div class="t3d-rand-setting-info">
+                      <div class="t3d-rand-setting-ico">🖥️</div>
+                      <div>
+                        <h4 class="t3d-rand-setting-title">
+                          Pantalla completa obligatoria
+                          <span class="t3d-func-pill ${ac.requireFullscreen ? 'on' : 'off'}">${ac.requireFullscreen ? 'ACTIVADO' : 'OPCIONAL'}</span>
+                        </h4>
+                        <p class="t3d-rand-setting-desc">Agranda automáticamente el examen a pantalla completa y detecta si el estudiante presiona ESC o sale.</p>
+                      </div>
+                    </div>
+                    <label class="t3d-ios-switch">
+                      <input type="checkbox" ${ac.requireFullscreen ? 'checked' : ''} onchange="window.CreatorView.onAntiCheatToggle('requireFullscreen', this.checked)">
+                      <span class="t3d-ios-slider"></span>
+                    </label>
+                  </div>
+
+                  <!-- Detectar Cambio de Pestaña / Ventana -->
+                  <div class="t3d-rand-setting-box ${ac.detectTabSwitch ? '' : 'is-off'}" style="padding: 0.85rem 1.1rem; border-radius: 16px;">
+                    <div class="t3d-rand-setting-info">
+                      <div class="t3d-rand-setting-ico">⚠️</div>
+                      <div>
+                        <h4 class="t3d-rand-setting-title">
+                          Detectar cambio de pestaña / ventana
+                          <span class="t3d-func-pill ${ac.detectTabSwitch ? 'on' : 'off'}">${ac.detectTabSwitch ? 'VIGILANCIA 100%' : 'APAGADO'}</span>
+                        </h4>
+                        <p class="t3d-rand-setting-desc">Detecta al instante si el estudiante abre otra pestaña, busca en Google o cambia de aplicación (Alt+Tab).</p>
+                      </div>
+                    </div>
+                    <label class="t3d-ios-switch">
+                      <input type="checkbox" ${ac.detectTabSwitch ? 'checked' : ''} onchange="window.CreatorView.onAntiCheatToggle('detectTabSwitch', this.checked)">
+                      <span class="t3d-ios-slider"></span>
+                    </label>
+                  </div>
+
+                  <!-- Anulación Automática y Tolerancia de Faltas -->
+                  <div class="t3d-rand-setting-box" style="flex-direction: column; align-items: stretch; padding: 0.95rem 1.1rem; border-radius: 16px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 1rem;">
+                      <div class="t3d-rand-setting-info">
+                        <div class="t3d-rand-setting-ico">🚫</div>
+                        <div>
+                          <h4 class="t3d-rand-setting-title">
+                            Anulación automática del examen
+                            <span class="t3d-func-pill ${ac.autoAnnul ? 'on' : 'off'}">${ac.autoAnnul ? 'ANULA AUTOMÁTICAMENTE' : 'SOLO ALERTA'}</span>
+                          </h4>
+                          <p class="t3d-rand-setting-desc">Bloquea y anula el intento del estudiante en cuanto supera el límite de faltas.</p>
+                        </div>
+                      </div>
+                      <label class="t3d-ios-switch">
+                        <input type="checkbox" ${ac.autoAnnul ? 'checked' : ''} onchange="window.CreatorView.onAntiCheatToggle('autoAnnul', this.checked)">
+                        <span class="t3d-ios-slider"></span>
+                      </label>
+                    </div>
+
+                    ${ac.autoAnnul ? `
+                      <div style="margin-top: 0.75rem; padding-top: 0.7rem; border-top: 1.5px dashed rgba(148,163,184,0.35); display: flex; flex-direction: column; gap: 0.6rem;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem;">
+                          <span style="font-size: 0.85rem; font-weight: 850;">¿Cuántas trampas permites antes de anular?</span>
+                          <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <input
+                              type="number"
+                              min="1"
+                              max="999"
+                              class="t3d-rand-input-sm"
+                              style="width: 88px; text-align: center; font-size: 0.95rem; font-weight: 900;"
+                              value="${ac.unlimitedViolations ? '' : (ac.maxViolations || 3)}"
+                              placeholder="∞"
+                              ${ac.unlimitedViolations ? 'disabled' : ''}
+                              onchange="window.CreatorView.onAntiCheatToggle('maxViolations', this.value)"
+                            />
+                            <span style="font-size: 0.8rem; font-weight: 800; opacity: 0.8;">${ac.unlimitedViolations ? 'Ilimitado (solo contar)' : 'trampas'}</span>
+                          </div>
+                        </div>
+                        <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center;">
+                          <span style="font-size: 0.75rem; font-weight: 800; color: #64748b;">Rápido:</span>
+                          ${[1, 3, 5, 10].map(num => `
+                            <button type="button" class="t3d-rand-btn-select-pill" style="padding: 0.22rem 0.6rem; font-size: 0.75rem; ${!ac.unlimitedViolations && ac.maxViolations === num ? 'background:#7c3aed; color:#fff; border-color:#7c3aed;' : ''}" onclick="window.CreatorView.onAntiCheatToggle('unlimitedViolations', false); window.CreatorView.onAntiCheatToggle('maxViolations', ${num})">${num}</button>
+                          `).join('')}
+                          <button type="button" class="t3d-rand-btn-select-pill" style="padding: 0.22rem 0.65rem; font-size: 0.75rem; ${ac.unlimitedViolations ? 'background:#0ea5e9; color:#fff; border-color:#0ea5e9;' : ''}" onclick="window.CreatorView.onAntiCheatToggle('unlimitedViolations', ${!ac.unlimitedViolations})">♾️ Ilimitado (solo contar)</button>
+                        </div>
+                        <div style="font-size: 0.75rem; color: var(--text-secondary); line-height: 1.35;">
+                          ${ac.unlimitedViolations
+                            ? '♾️ Modo contador ilimitado: nunca se anula el examen, pero cada trampa se suma y aparece en tu tabla en vivo.'
+                            : `🚫 Se contarán las faltas y al llegar a <strong>${ac.maxViolations || 3}</strong> se anula el examen (el estudiante podrá salir o quedar como espectador).`}
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  <!-- Bloquear DevTools y F12 -->
+                  <div class="t3d-rand-setting-box ${ac.blockDevTools ? '' : 'is-off'}" style="padding: 0.85rem 1.1rem; border-radius: 16px;">
+                    <div class="t3d-rand-setting-info">
+                      <div class="t3d-rand-setting-ico">🔧</div>
+                      <div>
+                        <h4 class="t3d-rand-setting-title">
+                          Bloquear consola y código fuente (F12)
+                          <span class="t3d-func-pill ${ac.blockDevTools ? 'on' : 'off'}">${ac.blockDevTools ? 'BLOQUEADO' : 'PERMITIDO'}</span>
+                        </h4>
+                        <p class="t3d-rand-setting-desc">Detecta intentos de abrir DevTools (F12, Ctrl+Shift+I/J) o inspeccionar la página.</p>
+                      </div>
+                    </div>
+                    <label class="t3d-ios-switch">
+                      <input type="checkbox" ${ac.blockDevTools ? 'checked' : ''} onchange="window.CreatorView.onAntiCheatToggle('blockDevTools', this.checked)">
+                      <span class="t3d-ios-slider"></span>
+                    </label>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        })()}
+
         <div class="cwiz-footer-nav">
           <button type="button" class="t3d-examhub-back-btn" onclick="window.CreatorView.prevWizardStep()">
             <span>← Anterior</span>
@@ -828,6 +1017,9 @@ window.CreatorView = {
         </div>
 
         <div style="display:flex; justify-content:center; gap:0.85rem; flex-wrap:wrap; margin-top:1.75rem; padding-top:1.25rem; border-top:2px dashed rgba(148,163,184,0.25);">
+          <button type="button" class="t3d-btn-details-badge" style="padding:0.55rem 1.1rem; font-size:0.86rem; background:linear-gradient(135deg,#7c3aed,#9333ea); border-color:#6d28d9; color:#fff;" onclick="window.CreatorView.finishActionOpenAntiCheat()">
+            <span>🛡️ Configurar Escudo Antitrampa</span>
+          </button>
           <button type="button" class="t3d-btn-details-badge" style="padding:0.55rem 1.1rem; font-size:0.86rem;" onclick="window.CreatorView.finishActionOpenRandomize()">
             <span>⚙️ Configurar Aleatorización Inteligente</span>
           </button>
@@ -2383,6 +2575,17 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
     c.updatedAt = new Date().toISOString();
     if (!c.createdAt) c.createdAt = new Date().toISOString();
 
+    // Garantizar que el Escudo Antitrampa esté activo y configurado en TODOS los exámenes
+    if (!c.antiCheatConfig || typeof c.antiCheatConfig !== 'object') {
+      c.antiCheatConfig = (window.AntiCheatEngine && typeof window.AntiCheatEngine.getDefaultConfig === 'function')
+        ? window.AntiCheatEngine.getDefaultConfig()
+        : { enabled: true, requireFullscreen: true, detectTabSwitch: true, blockCopyPaste: true, countCopyAsCheat: true, blockDevTools: true, autoAnnul: true, maxViolations: 3, unlimitedViolations: false, notifyAdmin: true, allowSpectatorOnAnnul: true };
+    } else {
+      if (typeof c.antiCheatConfig.blockCopyPaste !== 'boolean') c.antiCheatConfig.blockCopyPaste = true;
+      if (typeof c.antiCheatConfig.countCopyAsCheat !== 'boolean') c.antiCheatConfig.countCopyAsCheat = true;
+      if (typeof c.antiCheatConfig.enabled !== 'boolean') c.antiCheatConfig.enabled = true;
+    }
+
     // Normalizar símbolos canónicos en todas las opciones (✦, ⬢, ⚡, 🛡️)
     if (Array.isArray(c.questions)) {
       c.questions.forEach(q => {
@@ -2495,6 +2698,30 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
     if (window.ExamDetailsView && typeof window.ExamDetailsView.open === 'function') {
       window.ExamDetailsView.open(id, 'config');
     }
+  },
+
+  finishActionOpenAntiCheat() {
+    const id = this.lastPublishedChallenge?.id || this.currentChallenge?.id;
+    if (!id) return;
+    if (window.ExamDetailsView && typeof window.ExamDetailsView.open === 'function') {
+      window.ExamDetailsView.open(id, 'anticheat');
+    }
+  },
+
+  onAntiCheatToggle(key, val) {
+    if (!this.currentChallenge) return;
+    if (!this.currentChallenge.antiCheatConfig || typeof this.currentChallenge.antiCheatConfig !== 'object') {
+      this.currentChallenge.antiCheatConfig = (window.AntiCheatEngine && typeof window.AntiCheatEngine.getDefaultConfig === 'function')
+        ? window.AntiCheatEngine.getDefaultConfig()
+        : { enabled: true, requireFullscreen: true, detectTabSwitch: true, blockCopyPaste: true, countCopyAsCheat: true, blockDevTools: true, autoAnnul: true, maxViolations: 3, unlimitedViolations: false, notifyAdmin: true, allowSpectatorOnAnnul: true };
+    }
+    if (key === 'maxViolations') {
+      const parsed = parseInt(val, 10);
+      this.currentChallenge.antiCheatConfig.maxViolations = isNaN(parsed) ? 3 : Math.max(1, Math.min(999, parsed));
+    } else {
+      this.currentChallenge.antiCheatConfig[key] = val;
+    }
+    this.render();
   },
 
   deleteCurrentChallenge() {
