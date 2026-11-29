@@ -5731,7 +5731,7 @@
     "timePerQuestion": 20,
     "pointsStandard": 1000,
     "isPublic": false,
-    "accessMode": "private",
+    "accessMode": "public",
     "accessCode": "",
     "expiresAt": null,
     "temporalDuration": "24h",
@@ -5778,7 +5778,7 @@
     "authorRole": "admin",
     "plays": 0,
     "projectType": "quiz",
-    "updatedAt": "2026-11-29T15:52:27.913Z",
+    "updatedAt": "2026-11-29T15:53:18.006Z",
     "createdAt": "2026-11-24T20:27:48.144Z",
     "heroBanner": "",
     "mainImage": "",
@@ -5825,8 +5825,34 @@
       "distributionRules": [],
       "customTopics": []
     },
+    "customProjectCodes": [
+      {
+        "code": "804263",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:27:35 p.m."
+      },
+      {
+        "code": "371850",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:27:35 p.m."
+      },
+      {
+        "code": "926407",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:23:09 p.m."
+      },
+      {
+        "code": "583194",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:22:51 p.m."
+      }
+    ],
     "antiCheatConfig": {
-      "enabled": false,
+      "enabled": true,
       "requireFullscreen": true,
       "detectTabSwitch": true,
       "blockCopyPaste": true,
