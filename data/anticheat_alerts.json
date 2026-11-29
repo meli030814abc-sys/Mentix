@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1795924068225_hbty",
+    "examId": "reto_1794085588114",
+    "examTitle": "Casos Prácticos  Dian",
+    "studentName": "Invitado",
+    "studentId": "solo_player",
+    "reason": "Cambio de pestaña detectado (el estudiante salió del examen)",
+    "action": "WARNING",
+    "violationsCount": 2,
+    "maxViolations": 3,
+    "pin": "SOLO",
+    "timestamp": 1795924068225
+  },
+  {
     "id": "ac_1795924012085_5l6n",
     "examId": "reto_1794085588114",
     "examTitle": "Casos Prácticos  Dian",
