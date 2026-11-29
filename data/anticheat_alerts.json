@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1795968949865_6x1y",
+    "examId": "reto_1795552054552",
+    "examTitle": "j",
+    "studentName": "Melisa",
+    "studentId": "solo_player",
+    "reason": "Salida de pantalla completa durante el examen",
+    "action": "ANNULLED",
+    "violationsCount": 2,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1795968949865
+  },
+  {
     "id": "ac_1795968942950_19ii",
     "examId": "reto_1795552054552",
     "examTitle": "j",
