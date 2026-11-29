@@ -465,11 +465,12 @@ class AppRouter {
             }
           }
 
-          const uRole = String(window.appState?.currentUser?.role || '').toLowerCase().trim();
-          const isTeacherOrAdmin = ['teacher', 'profesor', 'docente', 'admin', 'administrador'].includes(uRole) || params.fromTeacher || params.fromAdmin;
+          const u = window.appState?.currentUser;
+          const uRole = String(u?.role || '').toLowerCase().trim();
+          const isAdmin = uRole === 'admin' || uRole === 'administrador' || u?.isAdmin === true || Boolean(window.AdminView && window.AdminView.isAdminAuditing);
 
-          if (challengeToEdit && !isTeacherOrAdmin && !this.isChallengeOwner(challengeToEdit)) {
-            alert('🚫 Solo el creador de este cuestionario tiene permiso para editarlo.');
+          if (challengeToEdit && !isAdmin && !this.isChallengeOwner(challengeToEdit)) {
+            alert('🚫 Solo el creador de este cuestionario o el administrador tienen permiso para editarlo.');
             this.navigate('home');
             return;
           }
@@ -2192,11 +2193,12 @@ class AppRouter {
     // 1. Melisa tiene permisos globales absolutos para editar todos los exámenes, retos y proyectos
     if (isMelisa) return true;
 
-    // 2. Administradores oficiales de la plataforma y Docentes
+    // 2. Administradores oficiales de la plataforma (tienen control total sobre todos los exámenes)
     const roleLower = String(u.role || '').toLowerCase().trim();
-    const isTeacher = roleLower === 'teacher' || roleLower === 'profesor' || roleLower === 'docente';
-    const isAdmin = roleLower === 'admin' || roleLower === 'administrador' || u.isAdmin === true || (window.AdminView && window.AdminView.isAdminAuditing);
-    if (isAdmin || isTeacher) return true;
+    const isAdmin = roleLower === 'admin' || roleLower === 'administrador' || u.isAdmin === true || Boolean(window.AdminView && window.AdminView.isAdminAuditing);
+    if (isAdmin) return true;
+
+    // NOTA: Los docentes y estudiantes creadores SOLO pueden editar y configurar los exámenes que ellos mismos crearon.
 
     // Si el reto de AGILE Y SCRUM es exclusivo de Melisa
     const cleanTitle = clean(challenge.title);
@@ -2205,13 +2207,13 @@ class AppRouter {
 
     // 3. Creador original del examen o proyecto (por id, correo, nombre o username)
     const currentId = String(u.id || '').trim();
-    const authorId = String(challenge.authorId || challenge.creatorId || '').trim();
-    const authorEmail = clean(challenge.authorEmail);
-    const authorName = clean(challenge.author || challenge.creatorName || challenge.teamLead);
+    const authorId = String(challenge.authorId || challenge.creatorId || challenge.teacherId || '').trim();
+    const authorEmail = clean(challenge.authorEmail || challenge.teacherEmail);
+    const authorName = clean(challenge.author || challenge.creatorName || challenge.teacherName || challenge.teamLead);
     const authorsConfigList = clean(challenge.authorsConfig?.authorsList);
     const authorsConfigEmails = clean(challenge.authorsConfig?.authorsEmails);
 
-    if (currentId && authorId && (authorId === currentId || authorId === 'usr_' + currentId)) return true;
+    if (currentId && authorId && (authorId === currentId || authorId === 'usr_' + currentId || authorId === 'user_' + currentId)) return true;
     if (cleanEmail && (authorEmail === cleanEmail || (authorsConfigEmails && authorsConfigEmails.includes(cleanEmail)))) return true;
     if (cleanName && authorName && (authorName === cleanName || (authorsConfigList && authorsConfigList.includes(cleanName)))) return true;
     if (cleanUsername && authorName && (authorName === cleanUsername || (authorsConfigList && authorsConfigList.includes(cleanUsername)))) return true;
@@ -2226,6 +2228,11 @@ class AppRouter {
         return true;
       }
     } catch(e) {}
+
+    // 5. Verificar a través de TeacherView si fue creado por el docente actual
+    if (window.TeacherView && typeof window.TeacherView.isOwnedByCurrentTeacher === 'function') {
+      if (window.TeacherView.isOwnedByCurrentTeacher(challenge)) return true;
+    }
 
     // 5. Verificar si el proyecto reside en la bóveda personal del usuario
     try {

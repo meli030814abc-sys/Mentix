@@ -411,9 +411,22 @@ window.HomeView = {
             ${window.fixMojibake ? window.fixMojibake(challenge.description || 'Contenido didáctico interactivo.') : (challenge.description || 'Contenido didáctico interactivo.')}
           </p>
 
-          <div style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-            <span>${challenge.authorAvatar || '👤'}</span>
-            <span style="font-weight: 600;">${challenge.author || 'Profesor'}</span>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.85rem; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              <span>${challenge.authorAvatar || '👤'}</span>
+              <span style="font-weight: 600;">${challenge.author || 'Profesor'}</span>
+            </div>
+            ${isOwner ? `
+              <button 
+                type="button" 
+                class="t3d-btn-details-badge" 
+                title="⚙️ Detalles, Aleatorización Inteligente y Escudo Antitrampa"
+                style="padding: 0.32rem 0.85rem; font-size: 0.8rem; cursor: pointer;"
+                onclick="event.stopPropagation(); window.TeacherView ? window.TeacherView.openExamDetailsModal('${challenge.id}') : (window.ExamDetailsView && window.ExamDetailsView.open('${challenge.id}'))"
+              >
+                <span>⚙️ Detalles</span>
+              </button>
+            ` : ''}
           </div>
 
           <div style="display: flex; align-items: center; justify-content: center; border-top: 1px solid var(--border-color); padding-top: 0.85rem;">
@@ -451,15 +464,6 @@ window.HomeView = {
                   🎬 Ver Video
                 </button>
               ` : `
-                ${(isOwner || (window.appState?.currentUser?.role === 'admin') || (window.appState?.currentUser?.isAdmin)) ? `
-                  <button 
-                    class="btn btn-outline" 
-                    title="⚙️ Configurar Detalles y Escudo Antitrampa del Examen"
-                    style="padding: 0.44rem 0.65rem; font-size: 0.84rem; border-color: rgba(167, 139, 250, 0.55); color: #c4b5fd;"
-                    onclick="event.stopPropagation(); window.TeacherView ? window.TeacherView.openExamDetailsModal('${challenge.id}') : (window.ExamDetailsView && window.ExamDetailsView.open('${challenge.id}'))">
-                    🛡️
-                  </button>
-                ` : ''}
                 <button 
                   class="btn btn-cyan" 
                   style="padding: 0.44rem 0.8rem; font-size: 0.84rem; font-weight: 800; white-space: nowrap;"

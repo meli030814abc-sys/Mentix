@@ -97,6 +97,10 @@ window.TeacherView = {
     if (!exam && typeof DEFAULT_CHALLENGES !== 'undefined') {
       exam = DEFAULT_CHALLENGES.find(c => c && String(c.id).trim() === String(examId).trim());
     }
+    if (!this.canConfigureExam(exam)) {
+      alert('🚫 Solo el administrador o el creador de este examen pueden editarlo.');
+      return;
+    }
     window.appRouter.navigate('creator', { editId: String(examId).trim(), challenge: exam, fromTeacher: true });
   },
 
@@ -491,7 +495,7 @@ window.TeacherView = {
               const isInProcess = c.approvalStatus === 'pending' || c.status === 'in_progress' || c.status === 'draft' || qCount === 0;
               const isMine = this.isOwnedByCurrentTeacher(c);
               const currentUser = window.appState?.currentUser;
-              const isCreatorOrAdmin = isMine || this.isOwnedByCurrentTeacher(c) || (window.appRouter && window.appRouter.isChallengeOwner && window.appRouter.isChallengeOwner(c)) || (currentUser && (['admin', 'administrador'].includes(String(currentUser.role).toLowerCase()) || currentUser.isAdmin === true));
+              const isCreatorOrAdmin = isMine || (window.appRouter && window.appRouter.isChallengeOwner && window.appRouter.isChallengeOwner(c));
 
               return `
                 <div 
@@ -522,12 +526,12 @@ window.TeacherView = {
                             title="⚙️ Detalles, Aleatorización Inteligente y Escudo Antitrampa"
                             onclick="window.TeacherView.openExamDetailsModal('${c.id}')"
                           >
-                            <span>🛡️ Detalles y Antitrampa</span>
+                            <span>⚙️ Detalles</span>
                           </button>
                         ` : ''}
                         ${isInProcess
                           ? `<span class="t3d-badge-myquiz" style="background: rgba(245, 158, 11, 0.18); color: #f59e0b; border-color: rgba(245, 158, 11, 0.4);">⏳ En Proceso</span>`
-                          : (isMine
+                          : (isCreatorOrAdmin
                             ? `<span class="t3d-badge-myquiz">⭐ Creado por ti</span>`
                             : `<span class="t3d-badge-myquiz" style="background: rgba(16, 185, 129, 0.16); color: #10b981; border-color: rgba(16, 185, 129, 0.35);">✅ Listo</span>`
                           )
@@ -561,14 +565,16 @@ window.TeacherView = {
                       <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Video%20game/3D/video_game_3d.png" class="t3d-ico-sm" alt="" />
                       <span>Móvil</span>
                     </button>
-                    <button 
-                      class="t3d-card-btn t3d-btn-amber" 
-                      title="Editar examen"
-                      style="max-width: 44px; padding: 0.55rem 0.4rem;"
-                      onclick="window.TeacherView.editExam('${c.id}')"
-                    >
-                      ✏️
-                    </button>
+                    ${isCreatorOrAdmin ? `
+                      <button 
+                        class="t3d-card-btn t3d-btn-amber" 
+                        title="Editar examen"
+                        style="max-width: 44px; padding: 0.55rem 0.4rem;"
+                        onclick="window.TeacherView.editExam('${c.id}')"
+                      >
+                        ✏️
+                      </button>
+                    ` : ''}
                   </div>
                 </div>
               `;
