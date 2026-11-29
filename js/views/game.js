@@ -340,14 +340,31 @@ window.GameView = {
     }
   },
 
+  hydrateChallengeConfig(ch) {
+    if (!ch) return ch;
+    const matched = ch.id ? (window.appState?.challenges || []).find(c => c && String(c.id).trim() === String(ch.id).trim()) : null;
+    if (matched) {
+      if (matched.randomizationConfig) ch.randomizationConfig = matched.randomizationConfig;
+      if (matched.antiCheatConfig) ch.antiCheatConfig = matched.antiCheatConfig;
+      if (matched.examStartDate !== undefined) ch.examStartDate = matched.examStartDate;
+      if (matched.examEndDate !== undefined) ch.examEndDate = matched.examEndDate;
+    }
+    if (this.room) {
+      if (!ch.randomizationConfig && this.room.randomizationConfig) ch.randomizationConfig = this.room.randomizationConfig;
+      if (!ch.antiCheatConfig && this.room.antiCheatConfig) ch.antiCheatConfig = this.room.antiCheatConfig;
+    }
+    return ch;
+  },
+
   generateStudentQuestionOrder() {
     const total = this.challenge?.questions?.length || 0;
     if (total <= 1) {
       this.studentQuestionOrder = [0];
       return;
     }
-    // Si el motor de Aleatorización Inteligente ya generó el subconjunto y orden definitivo, respetarlo 1 a 1
-    if (this.challenge?._isRandomized) {
+    // Si el motor de Aleatorización Inteligente ya generó el subconjunto y orden definitivo,
+    // o si el docente desactivó explícitamente el orden aleatorio de preguntas, respetar el orden 1 a 1
+    if (this.challenge?._isRandomized || (this.challenge?.randomizationConfig && this.challenge.randomizationConfig.shuffleQuestions === false)) {
       this.studentQuestionOrder = Array.from({ length: total }, (_, i) => i);
       return;
     }
@@ -429,7 +446,7 @@ window.GameView = {
     if (!resolved && window.LobbyView?.pendingChallenge) resolved = window.LobbyView.pendingChallenge;
     if (!resolved && window.appState?.challenges?.length > 0) resolved = window.appState.challenges[0];
 
-    this.challenge = resolved;
+    this.challenge = this.hydrateChallengeConfig(resolved);
     this.currentQuestionIndex = (options && typeof options.startIndex === 'number') ? options.startIndex : 0;
     this.applyRandomizationToCurrentSession('SOLO', window.appState?.currentUser?.id || 'solo_player');
     this.generateStudentQuestionOrder();
@@ -469,17 +486,19 @@ window.GameView = {
       window.ProfileView.recordQuizProgress(resolved, this.currentQuestionIndex, soloPlayer);
     }
 
-    // 🛡️ Activar Escudo Antitrampa (pantalla completa + detección de cambio de pestaña + anulación)
+    // 🛡️ Activar Escudo Antitrampa (espera a que el estudiante entre en Pantalla Completa antes de iniciar el conteo)
     if (window.AntiCheatEngine && typeof window.AntiCheatEngine.start === 'function') {
       window.AntiCheatEngine.start(this.challenge, {
         pin: 'SOLO',
         studentName: soloPlayer.nickname,
         studentId: soloPlayer.id,
         isSolo: true
+      }, () => {
+        this.startCountdownIntro();
       });
+    } else {
+      this.startCountdownIntro();
     }
-
-    this.startCountdownIntro();
   },
 
   isSelfPaced() {
@@ -589,6 +608,9 @@ window.GameView = {
 
     this.gameMode = detectedMode || 'clasico';
     this.currentQuestionIndex = this.isSelfPaced() ? 0 : (this.room?.currentQuestionIndex || 0);
+    this.challenge = this.hydrateChallengeConfig(this.challenge);
+    if (this.room) this.room.challenge = this.challenge;
+
     const plRandCfg = this.challenge?.randomizationConfig;
     if (plRandCfg && (plRandCfg.enabled || plRandCfg.shuffleQuestions || plRandCfg.shuffleOptions)) {
       this.applyRandomizationToCurrentSession(
@@ -610,20 +632,24 @@ window.GameView = {
 
     this.setupPlayerListeners();
 
-    // 🛡️ Activar Escudo Antitrampa para el estudiante en todos los exámenes
+    const launchPlayerView = () => {
+      if (this.room?.status === 'intro' || this.room?.status === 'self_paced' || this.currentQuestionIndex === 0) {
+        this.startCountdownIntro();
+      } else {
+        this.renderQuestionScreen();
+      }
+    };
+
+    // 🛡️ Activar Escudo Antitrampa para el estudiante en todos los exámenes (pausa el inicio hasta aceptar Pantalla Completa)
     if (window.AntiCheatEngine && typeof window.AntiCheatEngine.start === 'function') {
       window.AntiCheatEngine.start(this.challenge, {
         pin: this.room?.pin || 'SALA',
         studentName: window.realtimeEngine?.localPlayer?.nickname || window.appState?.currentUser?.name || 'Estudiante',
         studentId: window.realtimeEngine?.localPlayer?.id || window.appState?.currentUser?.id || 'player',
         isSolo: false
-      });
-    }
-
-    if (this.room?.status === 'intro' || this.room?.status === 'self_paced' || this.currentQuestionIndex === 0) {
-      this.startCountdownIntro();
+      }, launchPlayerView);
     } else {
-      this.renderQuestionScreen();
+      launchPlayerView();
     }
   },
 
@@ -1501,7 +1527,7 @@ window.GameView = {
     let displayOptions = rawOptions;
     this.playerOptionMapping = null;
 
-    const allowOptShuffle = !q._shuffledOptions && !(this.challenge?.randomizationConfig?.enabled && this.challenge.randomizationConfig.shuffleOptions === false);
+    const allowOptShuffle = !q._shuffledOptions && !(this.challenge?.randomizationConfig && this.challenge.randomizationConfig.shuffleOptions === false);
     if (isNormalRoom && rawOptions.length > 1 && !isTextOrOpen && allowOptShuffle) {
       const indices = rawOptions.map((_, i) => i);
       for (let i = indices.length - 1; i > 0; i--) {
@@ -1695,7 +1721,7 @@ window.GameView = {
     let displayOptions = rawOptions;
     this.playerOptionMapping = null;
 
-    const allowSoloOptShuffle = !q._shuffledOptions && !(this.challenge?.randomizationConfig?.enabled && this.challenge.randomizationConfig.shuffleOptions === false);
+    const allowSoloOptShuffle = !q._shuffledOptions && !(this.challenge?.randomizationConfig && this.challenge.randomizationConfig.shuffleOptions === false);
     if (rawOptions.length > 1 && !isTextOrOpen && allowSoloOptShuffle) {
       const indices = rawOptions.map((_, i) => i);
       for (let i = indices.length - 1; i > 0; i--) {

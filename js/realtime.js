@@ -1256,8 +1256,10 @@ class RealtimeEngine {
       players: [], // Solo contendrá los alumnos o bots que se unan (el profesor no se incluye)
       currentQuestionIndex: 0,
       questionStartTime: 0,
-      randomizeQuestions: true,
-      randomizeOptions: true,
+      randomizeQuestions: safeChallenge.randomizationConfig ? Boolean(safeChallenge.randomizationConfig.shuffleQuestions) : true,
+      randomizeOptions: safeChallenge.randomizationConfig ? Boolean(safeChallenge.randomizationConfig.shuffleOptions) : true,
+      randomizationConfig: safeChallenge.randomizationConfig || null,
+      antiCheatConfig: safeChallenge.antiCheatConfig || null,
       responses: {}
     };
 

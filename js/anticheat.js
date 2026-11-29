@@ -44,12 +44,19 @@ window.AntiCheatEngine = {
     };
   },
 
-  start(challenge, context = {}) {
+  start(challenge, context = {}, onReady = null) {
     this.stop();
-    if (!challenge) return;
+    this._onReadyCallback = typeof onReady === 'function' ? onReady : null;
+    if (!challenge) {
+      if (this._onReadyCallback) { const cb = this._onReadyCallback; this._onReadyCallback = null; cb(); }
+      return;
+    }
 
     const cfg = this.getConfigForChallenge(challenge);
-    if (!cfg.enabled) return;
+    if (!cfg.enabled) {
+      if (this._onReadyCallback) { const cb = this._onReadyCallback; this._onReadyCallback = null; cb(); }
+      return;
+    }
 
     this.active = true;
     this.isAnnulled = false;
@@ -76,6 +83,7 @@ window.AntiCheatEngine = {
     } else {
       setTimeout(() => { this.armed = true; }, 700);
       this.renderActiveShieldBadge();
+      if (this._onReadyCallback) { const cb = this._onReadyCallback; this._onReadyCallback = null; cb(); }
     }
   },
 
@@ -111,6 +119,11 @@ window.AntiCheatEngine = {
     this.removeOverlay('mentix-ac-warn');
     this.renderActiveShieldBadge();
     setTimeout(() => { this.armed = true; }, 650);
+    if (this._onReadyCallback) {
+      const cb = this._onReadyCallback;
+      this._onReadyCallback = null;
+      cb();
+    }
   },
 
   attachListeners() {

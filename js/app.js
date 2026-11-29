@@ -776,6 +776,17 @@ class AppRouter {
     const isOwner = this.isChallengeOwner(c);
     const mode = c.accessMode || (c.isPublic === false ? 'private' : 'public');
 
+    if (!isOwner) {
+      if (c.examStartDate && Date.now() < new Date(c.examStartDate).getTime()) {
+        alert(`📅 Este examen aún no está abierto.\n\nFecha de inicio: ${new Date(c.examStartDate).toLocaleString()}`);
+        return;
+      }
+      if (c.examEndDate && Date.now() > new Date(c.examEndDate).getTime()) {
+        alert(`⌛ El plazo de este examen ya finalizó.\n\nFecha de cierre: ${new Date(c.examEndDate).toLocaleString()}`);
+        return;
+      }
+    }
+
     if (!isOwner && !options.fromGroup) {
       if (mode === 'private') {
         alert('🔒 Este cuestionario es privado: solo el creador puede ver el cuestionario.');
@@ -888,6 +899,17 @@ class AppRouter {
 
     const isOwner = this.isChallengeOwner(c);
     const mode = c.accessMode || (c.isPublic === false ? 'private' : 'public');
+
+    if (!isOwner) {
+      if (c.examStartDate && Date.now() < new Date(c.examStartDate).getTime()) {
+        alert(`📅 Este examen aún no está abierto.\n\nFecha de inicio: ${new Date(c.examStartDate).toLocaleString()}`);
+        return;
+      }
+      if (c.examEndDate && Date.now() > new Date(c.examEndDate).getTime()) {
+        alert(`⌛ El plazo de este examen ya finalizó.\n\nFecha de cierre: ${new Date(c.examEndDate).toLocaleString()}`);
+        return;
+      }
+    }
 
     if (!isOwner && !options.fromGroup) {
       if (mode === 'private') {
