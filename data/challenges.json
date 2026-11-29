@@ -1,5 +1,397 @@
 [
   {
+    "id": "reto_1795920589164",
+    "title": "Casos Prácticos de RetoProfes",
+    "description": "Evaluación de análisis situacional y toma de decisiones sobre retoprofes",
+    "category": "cultura",
+    "difficulty": "Medio",
+    "banner": "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1200&q=80",
+    "timePerQuestion": 0,
+    "pointsStandard": 1000,
+    "isPublic": true,
+    "accessMode": "public",
+    "accessCode": "",
+    "examStartDate": "",
+    "examEndDate": "",
+    "expiresAt": null,
+    "temporalDuration": "24h",
+    "questions": [
+      {
+        "id": "q_1795920674706_clr1h",
+        "text": "¿Qué decisión permite elaborar una evaluación rigurosa y específicamente vinculada con RetoProfes?",
+        "type": "case",
+        "caseTitle": "Identificación de la referencia",
+        "caseContext": "Una coordinadora recibe la instrucción de preparar una evaluación sobre «RetoProfes». El equipo cuenta únicamente con ese nombre como referencia: no se le ha proporcionado una descripción del programa, sus materiales, sus responsables ni una fuente oficial.\n\nAntes de redactar preguntas, la coordinadora debe decidir cómo proceder. Un colega propone atribuir a RetoProfes un conjunto de competencias docentes que conoce de otro programa, pero no aporta evidencia de que pertenezcan a este.",
+        "explanation": "Sin una fuente que describa RetoProfes, atribuirle contenidos de otro programa o inferidos produciría información no verificada. La decisión rigurosa es obtener una referencia fiable antes de formular preguntas específicas.",
+        "referenceNorm": "Principios de validez de contenido y trazabilidad de la evidencia en evaluación educativa.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Evaluar principios generales de enseñanza y presentar el resultado como contenido de RetoProfes.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Redactar preguntas sobre el nombre RetoProfes y completar los contenidos con inferencias plausibles.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Usar las competencias del otro programa como equivalentes, porque ambos se dirigen a docentes.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Solicitar materiales o una referencia verificable de RetoProfes antes de evaluar contenidos específicos.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "_llm": true
+      },
+      {
+        "id": "q_1795920674706_pkv71",
+        "text": "¿Cuál es la acción más adecuada para preservar la calidad y la atribución correcta del examen?",
+        "type": "case",
+        "caseTitle": "Revisión de una pregunta atribuida al programa",
+        "caseContext": "Durante la revisión de un banco de preguntas, Marcos encuentra un ítem que afirma que RetoProfes exige aplicar una fórmula determinada para calificar la participación. La pregunta incluye cifras concretas, pero el autor no indica en qué guía, módulo o documento del programa se basa.\n\nLa coordinadora confirma que el banco sí contiene materiales de otros cursos docentes, aunque no puede comprobar que esa fórmula aparezca en recursos de RetoProfes. El equipo debe decidir si conserva el ítem, lo modifica o lo retira.",
+        "explanation": "La precisión numérica no demuestra que el contenido pertenezca a RetoProfes. El ítem debe contrastarse con una fuente del programa y no presentarse como propio mientras esa atribución no esté verificada.",
+        "referenceNorm": "Trazabilidad de fuentes, validez de contenido y control de calidad de ítems de evaluación.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Cambiar el nombre del programa por el del curso que probablemente originó la fórmula.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Conservar el ítem porque las cifras hacen que la pregunta parezca verificable y avanzada.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Retirar o suspender el ítem hasta comprobar la fórmula en una fuente propia de RetoProfes.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Mantener la fórmula y añadir una explicación que presente su uso como práctica habitual.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "_llm": true
+      },
+      {
+        "id": "q_1795920674706_ugfmt",
+        "text": "¿Qué estrategia de elaboración se ajusta mejor a ese objetivo?",
+        "type": "case",
+        "caseTitle": "Diseño de un caso aplicable y verificable",
+        "caseContext": "Un equipo recibe documentos oficiales de RetoProfes para preparar una evaluación de nivel intermedio-avanzado. Quiere diseñar una pregunta situacional que mida la capacidad de aplicar un procedimiento descrito en esos documentos, no solo recordar una definición.\n\nPara ello, el equipo debe seleccionar una situación y unos datos que puedan rastrearse hasta el material oficial. También debe construir distractores plausibles, pero incompatibles con el procedimiento documentado, y evitar añadir requisitos que no aparezcan en la fuente.",
+        "explanation": "Un caso de aplicación debe conservar la correspondencia entre la situación, el procedimiento que evalúa y la fuente de RetoProfes. Incorporar prácticas ajenas o condiciones no documentadas introduce constructos que el material no respalda.",
+        "referenceNorm": "Validez de contenido, alineación entre objetivos y preguntas, y uso de fuentes verificables.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Añadir condiciones no descritas en la fuente para distinguir a quienes tengan más experiencia docente.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Combinar el procedimiento con prácticas de otros programas para aumentar la dificultad del caso.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Preguntar por una definición literal y usar opciones sin relación con el procedimiento aplicado.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Plantear un caso basado en el procedimiento documentado y justificar la clave con la referencia correspondiente.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "_llm": true
+      },
+      {
+        "id": "q_1795920677562_844q9",
+        "text": "Teniendo en cuenta los fundamentos teóricos, normativos y procedimentales de RetoProfes, ¿cuál es la actuación más adecuada frente a los hechos identificados?",
+        "type": "case",
+        "caseTitle": "Caso práctico: Aplicación crítica y resolución situacional en RetoProfes (Escenario 1)",
+        "caseContext": "En una organización y equipo profesional especializado en RetoProfes, se presenta una situación crítica durante la fase de ejecución y control operativo. La disciplina de RetoProfes opera bajo principios teóricos y metodológicos rigurosos orientados a la optimización de procesos y la toma de decisiones basada en evidencia. Además, durante la última evaluación de desempeño, se detectaron discrepancias significativas entre los resultados proyectados y los datos reales obtenidos en la implementación.\n\nDurante la revisión técnica de evidencias, existen presiones operativas y limitaciones de tiempo que han llevado a miembros del equipo a proponer atajos procedimentales no validados, lo que revela vulnerabilidades metodológicas que podrían comprometer la validez y sostenibilidad de los resultados finales. Ante la solicitud de intervención inmediata antes del cierre formal, el equipo directivo y los especialistas deben definir la actuación técnica más rigurosa conforme a las mejores prácticas de la disciplina.",
+        "explanation": "En el ámbito de RetoProfes, las decisiones profesionales deben sustentarse en evidencia empírica contrastada y en el apego a los estándares metodológicos. Ante la presencia de inconsistencias, el deber técnico exige investigar la causa raíz, subsanar las desviaciones y aplicar controles proporcionales, descartando atajos negligentes o reacciones desmedidas.",
+        "referenceNorm": "Marco de referencia profesional, estándares metodológicos internacionales y mejores prácticas vigentes en RetoProfes.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Omitir las discrepancias detectadas y autorizar inmediatamente la continuidad del proyecto para evitar retrasos en los cronogramas comerciales.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Iniciar las actuaciones de verificación técnica correspondientes, contrastar las evidencias con los estándares de RetoProfes, subsanar las inconsistencias detectadas y adoptar las medidas correctivas pertinentes garantizando el rigor metodológico.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Suspender de forma permanente e irrevocable todas las operaciones de la entidad y descartar todo el trabajo previo sin realizar análisis causal.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Trasladar toda la responsabilidad de las fallas a factores externos imprevistos sin formular ningún plan de mitigación interno.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1
+      },
+      {
+        "id": "q_1795920677563_69vn7",
+        "text": "Teniendo en cuenta los fundamentos teóricos, normativos y procedimentales de RetoProfes, ¿cuál es la actuación más adecuada frente a los hechos identificados?",
+        "type": "case",
+        "caseTitle": "Caso práctico: Aplicación crítica y resolución situacional en RetoProfes (Escenario 2)",
+        "caseContext": "En una organización y equipo profesional especializado en RetoProfes, se presenta una situación crítica durante la fase de ejecución y control operativo. La disciplina de RetoProfes opera bajo principios teóricos y metodológicos rigurosos orientados a la optimización de procesos y la toma de decisiones basada en evidencia. Además, durante la última evaluación de desempeño, se detectaron discrepancias significativas entre los resultados proyectados y los datos reales obtenidos en la implementación.\n\nDurante la revisión técnica de evidencias, existen presiones operativas y limitaciones de tiempo que han llevado a miembros del equipo a proponer atajos procedimentales no validados, lo que revela vulnerabilidades metodológicas que podrían comprometer la validez y sostenibilidad de los resultados finales. Ante la solicitud de intervención inmediata antes del cierre formal, el equipo directivo y los especialistas deben definir la actuación técnica más rigurosa conforme a las mejores prácticas de la disciplina.",
+        "explanation": "En el ámbito de RetoProfes, las decisiones profesionales deben sustentarse en evidencia empírica contrastada y en el apego a los estándares metodológicos. Ante la presencia de inconsistencias, el deber técnico exige investigar la causa raíz, subsanar las desviaciones y aplicar controles proporcionales, descartando atajos negligentes o reacciones desmedidas.",
+        "referenceNorm": "Marco de referencia profesional, estándares metodológicos internacionales y mejores prácticas vigentes en RetoProfes.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Omitir las discrepancias detectadas y autorizar inmediatamente la continuidad del proyecto para evitar retrasos en los cronogramas comerciales.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Iniciar las actuaciones de verificación técnica correspondientes, contrastar las evidencias con los estándares de RetoProfes, subsanar las inconsistencias detectadas y adoptar las medidas correctivas pertinentes garantizando el rigor metodológico.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Suspender de forma permanente e irrevocable todas las operaciones de la entidad y descartar todo el trabajo previo sin realizar análisis causal.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Trasladar toda la responsabilidad de las fallas a factores externos imprevistos sin formular ningún plan de mitigación interno.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1
+      },
+      {
+        "id": "q_1795920677563_746m6",
+        "text": "Teniendo en cuenta los fundamentos teóricos, normativos y procedimentales de RetoProfes, ¿cuál es la actuación más adecuada frente a los hechos identificados?",
+        "type": "case",
+        "caseTitle": "Caso práctico: Aplicación crítica y resolución situacional en RetoProfes (Escenario 3)",
+        "caseContext": "En una organización y equipo profesional especializado en RetoProfes, se presenta una situación crítica durante la fase de ejecución y control operativo. La disciplina de RetoProfes opera bajo principios teóricos y metodológicos rigurosos orientados a la optimización de procesos y la toma de decisiones basada en evidencia. Además, durante la última evaluación de desempeño, se detectaron discrepancias significativas entre los resultados proyectados y los datos reales obtenidos en la implementación.\n\nDurante la revisión técnica de evidencias, existen presiones operativas y limitaciones de tiempo que han llevado a miembros del equipo a proponer atajos procedimentales no validados, lo que revela vulnerabilidades metodológicas que podrían comprometer la validez y sostenibilidad de los resultados finales. Ante la solicitud de intervención inmediata antes del cierre formal, el equipo directivo y los especialistas deben definir la actuación técnica más rigurosa conforme a las mejores prácticas de la disciplina.",
+        "explanation": "En el ámbito de RetoProfes, las decisiones profesionales deben sustentarse en evidencia empírica contrastada y en el apego a los estándares metodológicos. Ante la presencia de inconsistencias, el deber técnico exige investigar la causa raíz, subsanar las desviaciones y aplicar controles proporcionales, descartando atajos negligentes o reacciones desmedidas.",
+        "referenceNorm": "Marco de referencia profesional, estándares metodológicos internacionales y mejores prácticas vigentes en RetoProfes.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Omitir las discrepancias detectadas y autorizar inmediatamente la continuidad del proyecto para evitar retrasos en los cronogramas comerciales.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Iniciar las actuaciones de verificación técnica correspondientes, contrastar las evidencias con los estándares de RetoProfes, subsanar las inconsistencias detectadas y adoptar las medidas correctivas pertinentes garantizando el rigor metodológico.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Suspender de forma permanente e irrevocable todas las operaciones de la entidad y descartar todo el trabajo previo sin realizar análisis causal.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Trasladar toda la responsabilidad de las fallas a factores externos imprevistos sin formular ningún plan de mitigación interno.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1
+      },
+      {
+        "id": "q_1795920677563_19azz",
+        "text": "Teniendo en cuenta los fundamentos teóricos, normativos y procedimentales de RetoProfes, ¿cuál es la actuación más adecuada frente a los hechos identificados?",
+        "type": "case",
+        "caseTitle": "Caso práctico: Aplicación crítica y resolución situacional en RetoProfes (Escenario 4)",
+        "caseContext": "En una organización y equipo profesional especializado en RetoProfes, se presenta una situación crítica durante la fase de ejecución y control operativo. La disciplina de RetoProfes opera bajo principios teóricos y metodológicos rigurosos orientados a la optimización de procesos y la toma de decisiones basada en evidencia. Además, durante la última evaluación de desempeño, se detectaron discrepancias significativas entre los resultados proyectados y los datos reales obtenidos en la implementación.\n\nDurante la revisión técnica de evidencias, existen presiones operativas y limitaciones de tiempo que han llevado a miembros del equipo a proponer atajos procedimentales no validados, lo que revela vulnerabilidades metodológicas que podrían comprometer la validez y sostenibilidad de los resultados finales. Ante la solicitud de intervención inmediata antes del cierre formal, el equipo directivo y los especialistas deben definir la actuación técnica más rigurosa conforme a las mejores prácticas de la disciplina.",
+        "explanation": "En el ámbito de RetoProfes, las decisiones profesionales deben sustentarse en evidencia empírica contrastada y en el apego a los estándares metodológicos. Ante la presencia de inconsistencias, el deber técnico exige investigar la causa raíz, subsanar las desviaciones y aplicar controles proporcionales, descartando atajos negligentes o reacciones desmedidas.",
+        "referenceNorm": "Marco de referencia profesional, estándares metodológicos internacionales y mejores prácticas vigentes en RetoProfes.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Omitir las discrepancias detectadas y autorizar inmediatamente la continuidad del proyecto para evitar retrasos en los cronogramas comerciales.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Iniciar las actuaciones de verificación técnica correspondientes, contrastar las evidencias con los estándares de RetoProfes, subsanar las inconsistencias detectadas y adoptar las medidas correctivas pertinentes garantizando el rigor metodológico.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Suspender de forma permanente e irrevocable todas las operaciones de la entidad y descartar todo el trabajo previo sin realizar análisis causal.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Trasladar toda la responsabilidad de las fallas a factores externos imprevistos sin formular ningún plan de mitigación interno.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1
+      },
+      {
+        "id": "q_1795920677563_bjc0g",
+        "text": "Teniendo en cuenta los fundamentos teóricos, normativos y procedimentales de RetoProfes, ¿cuál es la actuación más adecuada frente a los hechos identificados?",
+        "type": "case",
+        "caseTitle": "Caso práctico: Aplicación crítica y resolución situacional en RetoProfes (Escenario 5)",
+        "caseContext": "En una organización y equipo profesional especializado en RetoProfes, se presenta una situación crítica durante la fase de ejecución y control operativo. La disciplina de RetoProfes opera bajo principios teóricos y metodológicos rigurosos orientados a la optimización de procesos y la toma de decisiones basada en evidencia. Además, durante la última evaluación de desempeño, se detectaron discrepancias significativas entre los resultados proyectados y los datos reales obtenidos en la implementación.\n\nDurante la revisión técnica de evidencias, existen presiones operativas y limitaciones de tiempo que han llevado a miembros del equipo a proponer atajos procedimentales no validados, lo que revela vulnerabilidades metodológicas que podrían comprometer la validez y sostenibilidad de los resultados finales. Ante la solicitud de intervención inmediata antes del cierre formal, el equipo directivo y los especialistas deben definir la actuación técnica más rigurosa conforme a las mejores prácticas de la disciplina.",
+        "explanation": "En el ámbito de RetoProfes, las decisiones profesionales deben sustentarse en evidencia empírica contrastada y en el apego a los estándares metodológicos. Ante la presencia de inconsistencias, el deber técnico exige investigar la causa raíz, subsanar las desviaciones y aplicar controles proporcionales, descartando atajos negligentes o reacciones desmedidas.",
+        "referenceNorm": "Marco de referencia profesional, estándares metodológicos internacionales y mejores prácticas vigentes en RetoProfes.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Omitir las discrepancias detectadas y autorizar inmediatamente la continuidad del proyecto para evitar retrasos en los cronogramas comerciales.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Iniciar las actuaciones de verificación técnica correspondientes, contrastar las evidencias con los estándares de RetoProfes, subsanar las inconsistencias detectadas y adoptar las medidas correctivas pertinentes garantizando el rigor metodológico.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Suspender de forma permanente e irrevocable todas las operaciones de la entidad y descartar todo el trabajo previo sin realizar análisis causal.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Trasladar toda la responsabilidad de las fallas a factores externos imprevistos sin formular ningún plan de mitigación interno.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1
+      },
+      {
+        "id": "q_1795920677563_8mfdc",
+        "text": "Teniendo en cuenta los fundamentos teóricos, normativos y procedimentales de RetoProfes, ¿cuál es la actuación más adecuada frente a los hechos identificados?",
+        "type": "case",
+        "caseTitle": "Caso práctico: Aplicación crítica y resolución situacional en RetoProfes (Escenario 6)",
+        "caseContext": "En una organización y equipo profesional especializado en RetoProfes, se presenta una situación crítica durante la fase de ejecución y control operativo. La disciplina de RetoProfes opera bajo principios teóricos y metodológicos rigurosos orientados a la optimización de procesos y la toma de decisiones basada en evidencia. Además, durante la última evaluación de desempeño, se detectaron discrepancias significativas entre los resultados proyectados y los datos reales obtenidos en la implementación.\n\nDurante la revisión técnica de evidencias, existen presiones operativas y limitaciones de tiempo que han llevado a miembros del equipo a proponer atajos procedimentales no validados, lo que revela vulnerabilidades metodológicas que podrían comprometer la validez y sostenibilidad de los resultados finales. Ante la solicitud de intervención inmediata antes del cierre formal, el equipo directivo y los especialistas deben definir la actuación técnica más rigurosa conforme a las mejores prácticas de la disciplina.",
+        "explanation": "En el ámbito de RetoProfes, las decisiones profesionales deben sustentarse en evidencia empírica contrastada y en el apego a los estándares metodológicos. Ante la presencia de inconsistencias, el deber técnico exige investigar la causa raíz, subsanar las desviaciones y aplicar controles proporcionales, descartando atajos negligentes o reacciones desmedidas.",
+        "referenceNorm": "Marco de referencia profesional, estándares metodológicos internacionales y mejores prácticas vigentes en RetoProfes.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Omitir las discrepancias detectadas y autorizar inmediatamente la continuidad del proyecto para evitar retrasos en los cronogramas comerciales.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Iniciar las actuaciones de verificación técnica correspondientes, contrastar las evidencias con los estándares de RetoProfes, subsanar las inconsistencias detectadas y adoptar las medidas correctivas pertinentes garantizando el rigor metodológico.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Suspender de forma permanente e irrevocable todas las operaciones de la entidad y descartar todo el trabajo previo sin realizar análisis causal.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Trasladar toda la responsabilidad de las fallas a factores externos imprevistos sin formular ningún plan de mitigación interno.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1
+      },
+      {
+        "id": "q_1795920677563_3t5ci",
+        "text": "Teniendo en cuenta los fundamentos teóricos, normativos y procedimentales de RetoProfes, ¿cuál es la actuación más adecuada frente a los hechos identificados?",
+        "type": "case",
+        "caseTitle": "Caso práctico: Aplicación crítica y resolución situacional en RetoProfes (Escenario 7)",
+        "caseContext": "En una organización y equipo profesional especializado en RetoProfes, se presenta una situación crítica durante la fase de ejecución y control operativo. La disciplina de RetoProfes opera bajo principios teóricos y metodológicos rigurosos orientados a la optimización de procesos y la toma de decisiones basada en evidencia. Además, durante la última evaluación de desempeño, se detectaron discrepancias significativas entre los resultados proyectados y los datos reales obtenidos en la implementación.\n\nDurante la revisión técnica de evidencias, existen presiones operativas y limitaciones de tiempo que han llevado a miembros del equipo a proponer atajos procedimentales no validados, lo que revela vulnerabilidades metodológicas que podrían comprometer la validez y sostenibilidad de los resultados finales. Ante la solicitud de intervención inmediata antes del cierre formal, el equipo directivo y los especialistas deben definir la actuación técnica más rigurosa conforme a las mejores prácticas de la disciplina.",
+        "explanation": "En el ámbito de RetoProfes, las decisiones profesionales deben sustentarse en evidencia empírica contrastada y en el apego a los estándares metodológicos. Ante la presencia de inconsistencias, el deber técnico exige investigar la causa raíz, subsanar las desviaciones y aplicar controles proporcionales, descartando atajos negligentes o reacciones desmedidas.",
+        "referenceNorm": "Marco de referencia profesional, estándares metodológicos internacionales y mejores prácticas vigentes en RetoProfes.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Omitir las discrepancias detectadas y autorizar inmediatamente la continuidad del proyecto para evitar retrasos en los cronogramas comerciales.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Iniciar las actuaciones de verificación técnica correspondientes, contrastar las evidencias con los estándares de RetoProfes, subsanar las inconsistencias detectadas y adoptar las medidas correctivas pertinentes garantizando el rigor metodológico.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Suspender de forma permanente e irrevocable todas las operaciones de la entidad y descartar todo el trabajo previo sin realizar análisis causal.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Trasladar toda la responsabilidad de las fallas a factores externos imprevistos sin formular ningún plan de mitigación interno.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1
+      }
+    ],
+    "categoryName": "Cultura General",
+    "author": "Carlos Canon",
+    "authorAvatar": "👨‍🏫",
+    "authorId": "user_1793449738905",
+    "authorEmail": "vivianacastanedam@gmail.com",
+    "authorRole": "admin",
+    "plays": 0,
+    "projectType": "quiz",
+    "updatedAt": "2026-11-29T02:52:42.088Z",
+    "createdAt": "2026-11-29T02:52:39.625Z"
+  },
+  {
     "id": "reto_1792180343870",
     "title": "AGILE  Y SCRUM",
     "description": "",
