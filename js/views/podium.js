@@ -116,6 +116,186 @@ window.PodiumView = {
     document.body.appendChild(overlay);
   },
 
+  getPodiumCheatMap(room, playersList) {
+    const map = {};
+    const pin = String(room?.pin || '').trim();
+    const examId = String(room?.challenge?.id || '').trim();
+
+    // 1. Desde el objeto en vivo de la sala
+    const liveMap = room?.antiCheatByStudent || {};
+    Object.values(liveMap).forEach(rec => {
+      if (!rec) return;
+      const k = String(rec.studentName || 'Estudiante').trim().toLowerCase();
+      map[k] = {
+        name: rec.studentName || 'Estudiante',
+        count: Number(rec.count) || 0,
+        annulled: Boolean(rec.annulled),
+        spectator: Boolean(rec.spectator),
+        lastReason: rec.reasons?.[0] || 'Infracción registrada'
+      };
+    });
+
+    // 2. Desde propiedades en cada jugador
+    (playersList || []).forEach(p => {
+      if (!p) return;
+      const k = String(p.nickname || 'Estudiante').trim().toLowerCase();
+      const cnt = Number(p.cheatCount) || 0;
+      if (cnt > 0 || p.annulled || p.isSpectator) {
+        const prev = map[k] || { name: p.nickname || 'Estudiante', count: 0, annulled: false, spectator: false, lastReason: 'Infracción registrada' };
+        prev.count = Math.max(prev.count, cnt);
+        if (p.annulled) prev.annulled = true;
+        if (p.isSpectator) prev.spectator = true;
+        map[k] = prev;
+      }
+    });
+
+    // 3. Desde alertas persistidas en localStorage para este examen/PIN
+    try {
+      const saved = JSON.parse(localStorage.getItem('mentix_anticheat_alerts') || '[]');
+      if (Array.isArray(saved)) {
+        const recentCutoff = Date.now() - 4 * 60 * 60 * 1000; // últimas 4 horas
+        saved.forEach(a => {
+          if (!a || (a.timestamp && a.timestamp < recentCutoff)) return;
+          const matchPin = pin && pin !== 'SOLO' && String(a.pin || '').trim() === pin;
+          const matchExam = examId && String(a.examId || '').trim() === examId;
+          if (!matchPin && !matchExam) return;
+          const k = String(a.studentName || 'Estudiante').trim().toLowerCase();
+          const prev = map[k] || { name: a.studentName || 'Estudiante', count: 0, annulled: false, spectator: false, lastReason: '' };
+          prev.count = Math.max(prev.count, Number(a.violationsCount) || 0) || (prev.count + 1);
+          if (a.action === 'ANNULLED') prev.annulled = true;
+          if (a.action === 'SPECTATOR') prev.spectator = true;
+          if (!prev.lastReason && a.reason) prev.lastReason = a.reason;
+          map[k] = prev;
+        });
+      }
+    } catch (e) {}
+
+    return map;
+  },
+
+  renderPodiumCheatTable(room, playersList, cheatMap) {
+    const acCfg = window.AntiCheatEngine ? window.AntiCheatEngine.getConfigForChallenge(room?.challenge) : { maxViolations: 3, unlimitedViolations: false };
+    const maxNum = (!acCfg.unlimitedViolations && acCfg.maxViolations) ? acCfg.maxViolations : 0;
+    const limitLabel = maxNum > 0 ? `Máx. ${maxNum}` : '♾️ Ilimitado';
+
+    const byName = new Map();
+    (playersList || []).forEach(p => {
+      const k = String(p.nickname || 'Estudiante').trim().toLowerCase();
+      const rec = cheatMap[k];
+      byName.set(k, {
+        name: p.nickname || 'Estudiante',
+        avatar: p.avatar || '👤',
+        count: rec?.count || 0,
+        annulled: Boolean(rec?.annulled),
+        spectator: Boolean(rec?.spectator),
+        lastReason: rec?.lastReason || 'Sin infracciones'
+      });
+    });
+    Object.entries(cheatMap).forEach(([k, rec]) => {
+      if (!byName.has(k) && rec.count > 0) {
+        byName.set(k, {
+          name: rec.name || 'Estudiante',
+          avatar: '👤',
+          count: rec.count || 0,
+          annulled: Boolean(rec.annulled),
+          spectator: Boolean(rec.spectator),
+          lastReason: rec.lastReason || 'Infracción registrada'
+        });
+      }
+    });
+
+    const allRows = Array.from(byName.values()).sort((a, b) => b.count - a.count);
+    const cheaters = allRows.filter(r => r.count > 0 || r.annulled);
+    const rowsToShow = this.isRoomCreator() ? allRows : cheaters;
+    if (rowsToShow.length === 0) return '';
+
+    const totalWithCheats = cheaters.length;
+    const totalAnnulled = cheaters.filter(r => r.annulled).length;
+
+    return `
+      <div class="t3d-live-cheat-panel" style="text-align:left; margin-top: 2rem;">
+        <div class="t3d-live-cheat-header">
+          <div style="display:flex; align-items:center; gap:0.8rem;">
+            <div class="t3d-live-cheat-ico-box">
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Police%20car%20light/3D/police_car_light_3d.png" style="width:30px; height:30px; object-fit:contain;" alt="" />
+            </div>
+            <div>
+              <h3 class="t3d-live-cheat-title">Reporte de Trampas del Examen</h3>
+              <div class="t3d-live-cheat-sub">Resumen de integridad académica del encuentro</div>
+            </div>
+          </div>
+
+          <div class="t3d-live-cheat-kpis">
+            <span class="t3d-live-cheat-pill is-limit">
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Shield/3D/shield_3d.png" style="width:16px; height:16px;" alt="" />
+              <span>Límite: <strong>${limitLabel}</strong></span>
+            </span>
+            <span class="t3d-live-cheat-pill is-warn">
+              <span>⚠️ Con faltas: <strong>${totalWithCheats}</strong></span>
+            </span>
+            <span class="t3d-live-cheat-pill is-danger">
+              <span>🚫 Anulados: <strong>${totalAnnulled}</strong></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="t3d-live-cheat-table-wrap">
+          <table class="t3d-live-cheat-table">
+            <thead>
+              <tr>
+                <th>Estudiante</th>
+                <th style="text-align:center;">Trampas Detectadas</th>
+                <th>Última Infracción</th>
+                <th style="text-align:right;">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsToShow.map(r => {
+                const pct = maxNum > 0 ? Math.min(100, Math.round((r.count / maxNum) * 100)) : (r.count > 0 ? 100 : 0);
+                const rowCls = r.annulled ? 'is-annulled' : (r.count > 0 ? 'is-warned' : 'is-clean');
+                return `
+                  <tr class="t3d-live-cheat-row ${rowCls}">
+                    <td>
+                      <div style="display:flex; align-items:center; gap:0.7rem;">
+                        <span class="t3d-live-cheat-avatar">${r.avatar}</span>
+                        <div>
+                          <div class="t3d-live-cheat-name">${this.esc(r.name)}</div>
+                          <div class="t3d-live-cheat-role">${r.annulled ? 'Examen anulado' : (r.count > 0 ? 'Con alertas registradas' : 'Sin infracciones')}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td style="text-align:center;">
+                      <div style="display:inline-flex; flex-direction:column; align-items:center; gap:0.3rem; min-width:165px;">
+                        <span class="t3d-live-cheat-count-badge ${rowCls}">
+                          ${r.count === 0
+                            ? '✅ 0 trampas'
+                            : `🚨 Hizo trampa ${r.count} ${r.count === 1 ? 'vez' : 'veces'}${maxNum > 0 ? ` (${r.count}/${maxNum})` : ''}`}
+                        </span>
+                        ${maxNum > 0 ? `
+                          <div class="t3d-live-cheat-bar">
+                            <div class="t3d-live-cheat-bar-fill ${rowCls}" style="width:${pct}%;"></div>
+                          </div>
+                        ` : ''}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="t3d-live-cheat-reason">${this.esc(r.lastReason)}</div>
+                    </td>
+                    <td style="text-align:right;">
+                      <span class="t3d-live-cheat-status ${r.spectator ? 'is-spec' : rowCls}">
+                        ${r.spectator ? '👁️ Espectador' : (r.annulled ? '🚫 ANULADO' : (r.count > 0 ? '⚠️ Con faltas' : '✅ Limpio'))}
+                      </span>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
   render(room) {
     this.currentRoom = room;
     const container = document.getElementById('view-podium');
@@ -172,6 +352,9 @@ window.PodiumView = {
     if (window.ProfileView && typeof window.ProfileView.recordQuizCompletion === 'function') {
       window.ProfileView.recordQuizCompletion(room?.challenge, sorted.find(p => p.id === (window.realtimeEngine?.localPlayer?.id || 'solo_player')));
     }
+
+    // Mapa consolidado de trampas para mostrar en el podio
+    const podiumCheatMap = this.getPodiumCheatMap(room, sorted);
 
     container.innerHTML = `
       <div style="max-width: 900px; margin: 0 auto; padding: 2rem 1.25rem 5rem; text-align: center;">
@@ -332,6 +515,13 @@ window.PodiumView = {
                         <div style="display: flex; align-items: center; gap: 0.65rem;">
                           <span style="display: inline-flex; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(p, 36) : p.avatar}</span>
                           <span style="color: #ffffff; text-shadow: 0 2px 6px rgba(0,0,0,0.8);">${p.nickname}</span>
+                          ${(() => {
+                            const rec = podiumCheatMap[String(p.nickname || '').trim().toLowerCase()];
+                            if (!rec || (rec.count <= 0 && !rec.annulled)) return '';
+                            return rec.annulled
+                              ? `<span style="padding:0.15rem 0.5rem; border-radius:999px; font-size:0.7rem; font-weight:950; background:#dc2626; color:#fff;">🚫 ANULADO (${rec.count})</span>`
+                              : `<span style="padding:0.15rem 0.5rem; border-radius:999px; font-size:0.7rem; font-weight:950; background:#d97706; color:#fff;">🚨 ${rec.count} ${rec.count === 1 ? 'trampa' : 'trampas'}</span>`;
+                          })()}
                         </div>
                       </td>
                       <td style="text-align: center; font-weight: 900; font-size: 1.15rem; color: #00f5d4; text-shadow: 0 0 12px rgba(0, 245, 212, 0.6);">
@@ -353,6 +543,9 @@ window.PodiumView = {
             </table>
           </div>
         </div>
+
+        <!-- 🚨 Reporte 3D de Trampas en el Podio -->
+        ${this.renderPodiumCheatTable(room, sorted, podiumCheatMap)}
 
       </div>
     `;
