@@ -439,7 +439,8 @@
       "autoAnnul": true,
       "maxViolations": 1,
       "notifyAdmin": true
-    }
+    },
+    "_globalHeroBanner": "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1600&q=80"
   },
   {
     "id": "reto_1792180343870",
@@ -5729,8 +5730,8 @@
     "banner": "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800",
     "timePerQuestion": 20,
     "pointsStandard": 1000,
-    "isPublic": true,
-    "accessMode": "public",
+    "isPublic": false,
+    "accessMode": "private",
     "accessCode": "",
     "expiresAt": null,
     "temporalDuration": "24h",
@@ -5777,13 +5778,66 @@
     "authorRole": "admin",
     "plays": 0,
     "projectType": "quiz",
-    "updatedAt": "2026-11-24T20:27:47.133Z",
+    "updatedAt": "2026-11-29T15:52:27.913Z",
     "createdAt": "2026-11-24T20:27:48.144Z",
     "heroBanner": "",
     "mainImage": "",
     "thumbnailImage": "",
     "image": "",
-    "_globalHeroBanner": "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1600&q=80"
+    "_globalHeroBanner": "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1600&q=80",
+    "hub": {
+      "joinRequests": [],
+      "members": [
+        {
+          "name": "Melisa",
+          "email": "gatitaxd6f79@gmail.com",
+          "role": "owner",
+          "leader": true
+        }
+      ],
+      "views": [],
+      "ratings": []
+    },
+    "slides": [],
+    "presentations": [],
+    "resources": [],
+    "externalLinks": [],
+    "visualAssets": [],
+    "completedSteps": [],
+    "videoConfig": {
+      "thumbnailUrl": "",
+      "url": ""
+    },
+    "videoUrl": "",
+    "approvalStatus": "pending",
+    "publicationStatus": "completed",
+    "status": "completed",
+    "visibility": "private",
+    "rejectedAt": "",
+    "rejectionReason": "",
+    "randomizationConfig": {
+      "enabled": true,
+      "questionsPerStudent": 1,
+      "shuffleQuestions": true,
+      "shuffleOptions": true,
+      "mandatoryQuestionIds": [],
+      "distributionEnabled": false,
+      "distributionRules": [],
+      "customTopics": []
+    },
+    "antiCheatConfig": {
+      "enabled": false,
+      "requireFullscreen": true,
+      "detectTabSwitch": true,
+      "blockCopyPaste": true,
+      "countCopyAsCheat": true,
+      "blockDevTools": true,
+      "autoAnnul": true,
+      "unlimitedViolations": false,
+      "maxViolations": 2,
+      "notifyAdmin": true,
+      "allowSpectatorOnAnnul": true
+    }
   },
   {
     "id": "proj_pres_1791658288964",
