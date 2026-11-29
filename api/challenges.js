@@ -31,6 +31,8 @@ const DELETED_USERS_PATH = 'data/deleted_users.json';
 let inMemoryDeletedUsers = null;
 const TEACHER_GROUPS_PATH = 'data/teacher_groups.json';
 let inMemoryTeacherGroups = null;
+const ANTICHEAT_PATH = 'data/anticheat_alerts.json';
+let inMemoryAntiCheatAlerts = null;
 const nodeCrypto = { createHmac: (...a) => nodeCryptoMod.createHmac(...a) };
 // La contraseña (ya hasheada en el cliente) se vuelve a firmar con un secreto del servidor antes de guardarse; nunca se devuelve por la API
 function sealPwd(clientHash) {
@@ -496,6 +498,18 @@ export default async function handler(req, res) {
     return res.status(200).json(inMemoryHeroBanner || { bannerUrl: '', style: null, updatedAt: 0 });
   }
 
+  if (req.method === 'GET' && req.query && req.query.anticheat) {
+    const { data } = await readGitHubJsonFile(ANTICHEAT_PATH, inMemoryAntiCheatAlerts || []);
+    if (Array.isArray(data)) inMemoryAntiCheatAlerts = data;
+    const all = Array.isArray(inMemoryAntiCheatAlerts) ? inMemoryAntiCheatAlerts : [];
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.query.examId) {
+      const targetId = String(req.query.examId).trim();
+      return res.status(200).json(all.filter(a => a && String(a.examId).trim() === targetId));
+    }
+    return res.status(200).json(all);
+  }
+
   if (req.method === 'GET' && req.query && req.query.users) {
     const { data } = await readGitHubJsonFile(USERS_PATH, inMemoryUsers || []);
     if (Array.isArray(data)) inMemoryUsers = data;
@@ -631,6 +645,41 @@ export default async function handler(req, res) {
   if (req.method === 'POST') {
     try {
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+
+      // A00. Gestión de Alertas Antitrampa (aviso inmediato al Admin y Docente)
+      if (body && body.type === 'ANTICHEAT_EVENT' && body.alert) {
+        const { data } = await readGitHubJsonFile(ANTICHEAT_PATH, inMemoryAntiCheatAlerts || []);
+        const list = Array.isArray(data) ? [...data] : (Array.isArray(inMemoryAntiCheatAlerts) ? [...inMemoryAntiCheatAlerts] : []);
+        const a = body.alert;
+        const entry = {
+          id: a.id || ('ac_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+          examId: String(a.examId || ''),
+          examTitle: String(a.examTitle || 'Examen'),
+          studentName: String(a.studentName || 'Estudiante'),
+          studentId: String(a.studentId || ''),
+          reason: String(a.reason || 'Cambio de pestaña / ventana detectado'),
+          action: String(a.action || 'ANNULLED'),
+          violationsCount: Number(a.violationsCount) || 1,
+          maxViolations: Number(a.maxViolations) || 1,
+          pin: String(a.pin || 'SOLO'),
+          timestamp: a.timestamp || Date.now()
+        };
+        list.unshift(entry);
+        const trimmed = list.slice(0, 250);
+        inMemoryAntiCheatAlerts = trimmed;
+        await writeGitHubJsonFile(ANTICHEAT_PATH, trimmed, `chore(anticheat): alerta en "${entry.examTitle.slice(0, 32)}" [skip ci]`);
+        return res.status(200).json({ success: true, alert: entry, total: trimmed.length });
+      }
+
+      if (body && body.type === 'CLEAR_ANTICHEAT') {
+        const { data } = await readGitHubJsonFile(ANTICHEAT_PATH, inMemoryAntiCheatAlerts || []);
+        const list = Array.isArray(data) ? [...data] : (Array.isArray(inMemoryAntiCheatAlerts) ? [...inMemoryAntiCheatAlerts] : []);
+        const targetExamId = body.examId ? String(body.examId).trim() : '';
+        const remaining = targetExamId ? list.filter(a => a && String(a.examId).trim() !== targetExamId) : [];
+        inMemoryAntiCheatAlerts = remaining;
+        await writeGitHubJsonFile(ANTICHEAT_PATH, remaining, `chore(anticheat): limpiar alertas [skip ci]`);
+        return res.status(200).json({ success: true, total: remaining.length });
+      }
 
       // A00. Gestión de Grupos Docentes 3D (creación, edición, borrado e inscripción por código)
       if (body && body.type === 'SAVE_TEACHER_GROUP' && body.group && body.group.id) {

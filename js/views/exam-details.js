@@ -7,6 +7,8 @@
 window.ExamDetailsView = {
   activeExam: null,
   draftConfig: null,
+  draftAntiCheat: null,
+  antiCheatAlerts: [],
   draftMeta: null,
   activeTab: 'config',
   isDirty: false,
@@ -55,6 +57,21 @@ window.ExamDetailsView = {
       distributionRules: Array.isArray(existingCfg.distributionRules) ? JSON.parse(JSON.stringify(existingCfg.distributionRules)) : [],
       customTopics: Array.isArray(existingCfg.customTopics) ? [...existingCfg.customTopics] : []
     };
+
+    this.draftAntiCheat = (window.AntiCheatEngine && typeof window.AntiCheatEngine.getConfigForChallenge === 'function')
+      ? window.AntiCheatEngine.getConfigForChallenge(exam)
+      : {
+          enabled: true,
+          requireFullscreen: true,
+          detectTabSwitch: true,
+          blockCopyPaste: true,
+          blockDevTools: true,
+          autoAnnul: true,
+          maxViolations: 1,
+          notifyAdmin: true
+        };
+    this.antiCheatAlerts = [];
+    this.loadAntiCheatAlerts();
 
     this.draftMeta = {
       title: exam.title || '',
@@ -235,6 +252,11 @@ window.ExamDetailsView = {
             <span>Aleatorización</span>
             <span class="t3d-examhub-nav-count">${cfg.enabled ? 'ON' : 'OFF'}</span>
           </button>
+          <button type="button" class="t3d-examhub-nav-btn ${this.activeTab === 'anticheat' ? 'active' : ''}" onclick="window.ExamDetailsView.switchTab('anticheat')">
+            ${this.ico3d('Shield/3D/shield_3d.png', 't3d-ex-ico-sm')}
+            <span>Antitrampa</span>
+            <span class="t3d-examhub-nav-count" style="${this.antiCheatAlerts.length > 0 ? 'background:#ef4444;color:#fff;' : ''}">${this.draftAntiCheat?.enabled !== false ? (this.antiCheatAlerts.length > 0 ? '🚨 ' + this.antiCheatAlerts.length : 'ON') : 'OFF'}</span>
+          </button>
           <button type="button" class="t3d-examhub-nav-btn ${this.activeTab === 'publish' ? 'active' : ''}" onclick="window.ExamDetailsView.switchTab('publish')">
             ${this.ico3d('Rocket/3D/rocket_3d.png', 't3d-ex-ico-sm')}
             <span>Publicación</span>
@@ -257,6 +279,7 @@ window.ExamDetailsView = {
           ${this.activeTab === 'general' ? this.renderGeneralTab() : ''}
           ${this.activeTab === 'questions' ? this.renderQuestionsTab() : ''}
           ${this.activeTab === 'config' ? this.renderConfigTab() : ''}
+          ${this.activeTab === 'anticheat' ? this.renderAntiCheatTab() : ''}
           ${this.activeTab === 'publish' ? this.renderPublishTab() : ''}
           ${this.activeTab === 'results' ? this.renderResultsTab(attempts) : ''}
         </main>
@@ -1338,6 +1361,9 @@ window.ExamDetailsView = {
       exam.timePerQuestion = typeof meta.timePerQuestion === 'number' ? meta.timePerQuestion : 20;
     }
     exam.randomizationConfig = JSON.parse(JSON.stringify(cfg));
+    if (this.draftAntiCheat) {
+      exam.antiCheatConfig = JSON.parse(JSON.stringify(this.draftAntiCheat));
+    }
     exam.updatedAt = new Date().toISOString();
 
     if (window.appState && Array.isArray(window.appState.challenges)) {
@@ -1426,5 +1452,243 @@ window.ExamDetailsView = {
     } catch (e) {}
     this.render();
     this.showToast('🗑️ Historial local limpiado.');
+  },
+
+  async loadAntiCheatAlerts() {
+    if (!this.activeExam || !window.AntiCheatEngine) return;
+    try {
+      const list = await window.AntiCheatEngine.fetchAlerts(this.activeExam.id);
+      this.antiCheatAlerts = Array.isArray(list) ? list : [];
+      if (this.activeTab === 'anticheat') this.render();
+    } catch (e) {}
+  },
+
+  async clearAntiCheatAlerts() {
+    if (!this.activeExam || !window.AntiCheatEngine) return;
+    await window.AntiCheatEngine.clearAlerts(this.activeExam.id);
+    this.antiCheatAlerts = [];
+    this.render();
+    this.showToast('🗑️ Alertas antitrampa limpiadas.');
+  },
+
+  onAntiCheatChange(field, value) {
+    if (!this.draftAntiCheat) return;
+    if (field === 'maxViolations') {
+      this.draftAntiCheat.maxViolations = Math.max(1, Math.min(5, parseInt(value, 10) || 1));
+    } else {
+      this.draftAntiCheat[field] = Boolean(value);
+    }
+    this.markDirty();
+    this.render();
+  },
+
+  renderAntiCheatTab() {
+    const ac = this.draftAntiCheat || (window.AntiCheatEngine ? window.AntiCheatEngine.getDefaultConfig() : {});
+    const alerts = Array.isArray(this.antiCheatAlerts) ? this.antiCheatAlerts : [];
+
+    return `
+      <div class="t3d-rand-layout">
+        <!-- COLUMNA IZQUIERDA: CONFIGURACIÓN ANTITRAMPA 3D -->
+        <div class="t3d-rand-main-card">
+          <div class="t3d-rand-header-row">
+            <div class="t3d-rand-header-ico">${this.ico3d('Shield/3D/shield_3d.png', 't3d-ex-ico-md')}</div>
+            <div>
+              <h2 class="t3d-rand-header-title">Sistema Antitrampa e Integridad Académica</h2>
+              <p class="t3d-rand-header-sub">Activo por defecto en todos los exámenes. Agranda la pantalla, detecta cambios de pestaña, avisa al Admin y anula automáticamente.</p>
+            </div>
+          </div>
+
+          <!-- 1. Activar Escudo Antitrampa -->
+          <div class="t3d-rand-setting-box ${ac.enabled ? '' : 'is-off'}">
+            <div class="t3d-rand-setting-info">
+              <div class="t3d-rand-setting-ico">${this.ico3d('Shield/3D/shield_3d.png', 't3d-ex-ico-sm')}</div>
+              <div>
+                <h4 class="t3d-rand-setting-title">
+                  Escudo Antitrampa Activo
+                  <span class="t3d-func-pill ${ac.enabled ? 'on' : 'off'}">${ac.enabled ? 'Protegido' : 'Desactivado'}</span>
+                </h4>
+                <p class="t3d-rand-setting-desc">Activa la protección integral de seguridad en este examen.</p>
+              </div>
+            </div>
+            <label class="t3d-ios-switch">
+              <input type="checkbox" ${ac.enabled ? 'checked' : ''} onchange="window.ExamDetailsView.onAntiCheatChange('enabled', this.checked)">
+              <span class="t3d-ios-slider"></span>
+            </label>
+          </div>
+
+          <!-- 2. Pantalla completa obligatoria -->
+          <div class="t3d-rand-setting-box ${ac.requireFullscreen ? '' : 'is-off'}">
+            <div class="t3d-rand-setting-info">
+              <div class="t3d-rand-setting-ico">${this.ico3d('Desktop%20computer/3D/desktop_computer_3d.png', 't3d-ex-ico-sm')}</div>
+              <div>
+                <h4 class="t3d-rand-setting-title">
+                  Pantalla completa obligatoria
+                  <span class="t3d-func-pill ${ac.requireFullscreen ? 'on' : 'off'}">${ac.requireFullscreen ? 'Activado' : 'Opcional'}</span>
+                </h4>
+                <p class="t3d-rand-setting-desc">Agranda automáticamente el examen a pantalla completa y detecta si el estudiante presiona ESC o sale.</p>
+              </div>
+            </div>
+            <label class="t3d-ios-switch">
+              <input type="checkbox" ${ac.requireFullscreen ? 'checked' : ''} onchange="window.ExamDetailsView.onAntiCheatChange('requireFullscreen', this.checked)">
+              <span class="t3d-ios-slider"></span>
+            </label>
+          </div>
+
+          <!-- 3. Detectar cambio de pestaña o ventana -->
+          <div class="t3d-rand-setting-box ${ac.detectTabSwitch ? '' : 'is-off'}">
+            <div class="t3d-rand-setting-info">
+              <div class="t3d-rand-setting-ico">${this.ico3d('Warning/3D/warning_3d.png', 't3d-ex-ico-sm')}</div>
+              <div>
+                <h4 class="t3d-rand-setting-title">
+                  Detectar cambio de pestaña / ventana
+                  <span class="t3d-func-pill ${ac.detectTabSwitch ? 'on' : 'off'}">${ac.detectTabSwitch ? 'Vigilancia 100%' : 'Apagado'}</span>
+                </h4>
+                <p class="t3d-rand-setting-desc">Detecta al instante si el estudiante abre otra pestaña, busca en Google o cambia de aplicación (Alt+Tab).</p>
+              </div>
+            </div>
+            <label class="t3d-ios-switch">
+              <input type="checkbox" ${ac.detectTabSwitch ? 'checked' : ''} onchange="window.ExamDetailsView.onAntiCheatChange('detectTabSwitch', this.checked)">
+              <span class="t3d-ios-slider"></span>
+            </label>
+          </div>
+
+          <!-- 4. Anulación automática y tolerancia -->
+          <div class="t3d-rand-setting-box" style="flex-direction:column; align-items:stretch;">
+            <div style="display:flex; align-items:center; justify-content:space-between; width:100%; gap:1rem;">
+              <div class="t3d-rand-setting-info">
+                <div class="t3d-rand-setting-ico">${this.ico3d('Prohibited/3D/prohibited_3d.png', 't3d-ex-ico-sm')}</div>
+                <div>
+                  <h4 class="t3d-rand-setting-title">
+                    Anulación automática del examen
+                    <span class="t3d-func-pill ${ac.autoAnnul ? 'on' : 'off'}">${ac.autoAnnul ? 'Anula automáticamente' : 'Solo alerta'}</span>
+                  </h4>
+                  <p class="t3d-rand-setting-desc">Bloquea y anula el intento del estudiante en cuanto supera el límite de faltas.</p>
+                </div>
+              </div>
+              <label class="t3d-ios-switch">
+                <input type="checkbox" ${ac.autoAnnul ? 'checked' : ''} onchange="window.ExamDetailsView.onAntiCheatChange('autoAnnul', this.checked)">
+                <span class="t3d-ios-slider"></span>
+              </label>
+            </div>
+            ${ac.autoAnnul ? `
+              <div style="margin-top:0.85rem; padding-top:0.75rem; border-top:1px dashed rgba(148,163,184,0.35); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.65rem;">
+                <span style="font-size:0.84rem; font-weight:850;">¿Cuándo anular el examen?</span>
+                <select class="t3d-rand-input-sm" style="width:auto; min-width:240px;" onchange="window.ExamDetailsView.onAntiCheatChange('maxViolations', this.value)">
+                  <option value="1" ${(ac.maxViolations || 1) === 1 ? 'selected' : ''}>🚫 Inmediatamente al 1er intento (Estricto)</option>
+                  <option value="2" ${ac.maxViolations === 2 ? 'selected' : ''}>⚠️ 1 advertencia y anular al 2do intento</option>
+                  <option value="3" ${ac.maxViolations === 3 ? 'selected' : ''}>⚠️ 2 advertencias y anular al 3er intento</option>
+                </select>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- 5. Bloquear copiar, pegar y clic derecho -->
+          <div class="t3d-rand-setting-box ${ac.blockCopyPaste ? '' : 'is-off'}">
+            <div class="t3d-rand-setting-info">
+              <div class="t3d-rand-setting-ico">${this.ico3d('Locked/3D/locked_3d.png', 't3d-ex-ico-sm')}</div>
+              <div>
+                <h4 class="t3d-rand-setting-title">
+                  Bloquear copiar, pegar y clic derecho
+                  <span class="t3d-func-pill ${ac.blockCopyPaste ? 'on' : 'off'}">${ac.blockCopyPaste ? 'Bloqueado' : 'Permitido'}</span>
+                </h4>
+                <p class="t3d-rand-setting-desc">Impide copiar enunciados (Ctrl+C/V/X/P), seleccionar texto o abrir menú contextual.</p>
+              </div>
+            </div>
+            <label class="t3d-ios-switch">
+              <input type="checkbox" ${ac.blockCopyPaste ? 'checked' : ''} onchange="window.ExamDetailsView.onAntiCheatChange('blockCopyPaste', this.checked)">
+              <span class="t3d-ios-slider"></span>
+            </label>
+          </div>
+
+          <!-- 6. Bloquear DevTools / F12 -->
+          <div class="t3d-rand-setting-box ${ac.blockDevTools ? '' : 'is-off'}">
+            <div class="t3d-rand-setting-info">
+              <div class="t3d-rand-setting-ico">${this.ico3d('Wrench/3D/wrench_3d.png', 't3d-ex-ico-sm')}</div>
+              <div>
+                <h4 class="t3d-rand-setting-title">
+                  Bloquear consola y código fuente (F12)
+                  <span class="t3d-func-pill ${ac.blockDevTools ? 'on' : 'off'}">${ac.blockDevTools ? 'Bloqueado' : 'Permitido'}</span>
+                </h4>
+                <p class="t3d-rand-setting-desc">Detecta intentos de abrir DevTools (F12, Ctrl+Shift+I/J) o inspeccionar la página.</p>
+              </div>
+            </div>
+            <label class="t3d-ios-switch">
+              <input type="checkbox" ${ac.blockDevTools ? 'checked' : ''} onchange="window.ExamDetailsView.onAntiCheatChange('blockDevTools', this.checked)">
+              <span class="t3d-ios-slider"></span>
+            </label>
+          </div>
+
+          <!-- 7. Notificar al Admin y Docente -->
+          <div class="t3d-rand-setting-box ${ac.notifyAdmin ? '' : 'is-off'}">
+            <div class="t3d-rand-setting-info">
+              <div class="t3d-rand-setting-ico">${this.ico3d('Bell/3D/bell_3d.png', 't3d-ex-ico-sm')}</div>
+              <div>
+                <h4 class="t3d-rand-setting-title">
+                  Avisar al Admin y Docente en tiempo real
+                  <span class="t3d-func-pill ${ac.notifyAdmin ? 'on' : 'off'}">${ac.notifyAdmin ? 'Activo' : 'Silenciado'}</span>
+                </h4>
+                <p class="t3d-rand-setting-desc">Envía cada infracción y anulación al registro en la nube para revisión inmediata.</p>
+              </div>
+            </div>
+            <label class="t3d-ios-switch">
+              <input type="checkbox" ${ac.notifyAdmin ? 'checked' : ''} onchange="window.ExamDetailsView.onAntiCheatChange('notifyAdmin', this.checked)">
+              <span class="t3d-ios-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: CENTRO DE ALERTAS EN VIVO -->
+        <div class="t3d-rand-right-col">
+          <div class="t3d-rand-card-preview">
+            <div class="t3d-rand-card-prev-title">
+              <div style="display:flex; align-items:center; gap:0.5rem;">
+                ${this.ico3d('Police%20car%20light/3D/police_car_light_3d.png', 't3d-ex-ico-sm')}
+                <span>Alertas Antitrampa (${alerts.length})</span>
+              </div>
+              <div style="display:flex; gap:0.4rem;">
+                <button type="button" class="t3d-btn-details-badge" style="padding:0.24rem 0.65rem; font-size:0.74rem;" onclick="window.ExamDetailsView.loadAntiCheatAlerts()">🔄 Actualizar</button>
+                ${alerts.length > 0 ? `<button type="button" class="t3d-rand-btn-del-rule" title="Limpiar alertas" onclick="window.ExamDetailsView.clearAntiCheatAlerts()">🗑️</button>` : ''}
+              </div>
+            </div>
+
+            ${alerts.length === 0 ? `
+              <div style="text-align:center; padding:2rem 1rem; color:#64748b;">
+                <div style="font-size:2rem; margin-bottom:0.4rem;">✅</div>
+                <div style="font-weight:850; font-size:0.9rem;">Sin infracciones registradas</div>
+                <p style="font-size:0.8rem; margin-top:0.3rem;">Cuando algún estudiante cambie de pestaña o salga de pantalla completa, su alerta aparecerá aquí al instante.</p>
+              </div>
+            ` : `
+              <div style="display:flex; flex-direction:column; gap:0.6rem; max-height:460px; overflow-y:auto;">
+                ${alerts.map(a => `
+                  <div style="padding:0.8rem 0.95rem; border-radius:14px; border:2px solid ${a.action === 'ANNULLED' ? '#ef4444' : '#f59e0b'}; background:${a.action === 'ANNULLED' ? 'rgba(239,68,68,0.1)' : 'rgba(245,158,11,0.1)'};">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.3rem;">
+                      <strong style="font-size:0.88rem;">👤 ${String(a.studentName || 'Estudiante').replace(/</g, '&lt;')}</strong>
+                      <span style="padding:0.15rem 0.55rem; border-radius:999px; font-size:0.7rem; font-weight:950; background:${a.action === 'ANNULLED' ? '#dc2626' : '#d97706'}; color:#fff;">
+                        ${a.action === 'ANNULLED' ? '🚫 ANULADO' : `⚠️ FALTA ${a.violationsCount}/${a.maxViolations}`}
+                      </span>
+                    </div>
+                    <div style="font-size:0.8rem; font-weight:700; opacity:0.9; margin-bottom:0.25rem;">${String(a.reason || '').replace(/</g, '&lt;')}</div>
+                    <div style="font-size:0.72rem; opacity:0.75;">🕒 ${a.timestamp ? new Date(a.timestamp).toLocaleString() : '—'} • PIN: ${a.pin || 'SOLO'}</div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <div class="t3d-rand-card-benefits">
+            <h3 class="t3d-rand-card-ben-title">
+              ${this.ico3d('Check%20mark%20button/3D/check_mark_button_3d.png', 't3d-ex-ico-sm')}
+              <span>Cobertura Antitrampa</span>
+            </h3>
+            <ul class="t3d-rand-ben-list">
+              <li><span>✓</span> Pantalla completa automática al iniciar cualquier examen.</li>
+              <li><span>✓</span> Detección instantánea de cambio de pestaña o ventana.</li>
+              <li><span>✓</span> Bloqueo de copiar/pegar, clic derecho y F12.</li>
+              <li><span>✓</span> Anulación automática y aviso inmediato al Admin/Profe.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    `;
   }
 };

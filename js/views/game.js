@@ -469,6 +469,16 @@ window.GameView = {
       window.ProfileView.recordQuizProgress(resolved, this.currentQuestionIndex, soloPlayer);
     }
 
+    // 🛡️ Activar Escudo Antitrampa (pantalla completa + detección de cambio de pestaña + anulación)
+    if (window.AntiCheatEngine && typeof window.AntiCheatEngine.start === 'function') {
+      window.AntiCheatEngine.start(this.challenge, {
+        pin: 'SOLO',
+        studentName: soloPlayer.nickname,
+        studentId: soloPlayer.id,
+        isSolo: true
+      });
+    }
+
     this.startCountdownIntro();
   },
 
@@ -599,6 +609,16 @@ window.GameView = {
     }
 
     this.setupPlayerListeners();
+
+    // 🛡️ Activar Escudo Antitrampa para el estudiante en todos los exámenes
+    if (window.AntiCheatEngine && typeof window.AntiCheatEngine.start === 'function') {
+      window.AntiCheatEngine.start(this.challenge, {
+        pin: this.room?.pin || 'SALA',
+        studentName: window.realtimeEngine?.localPlayer?.nickname || window.appState?.currentUser?.name || 'Estudiante',
+        studentId: window.realtimeEngine?.localPlayer?.id || window.appState?.currentUser?.id || 'player',
+        isSolo: false
+      });
+    }
 
     if (this.room?.status === 'intro' || this.room?.status === 'self_paced' || this.currentQuestionIndex === 0) {
       this.startCountdownIntro();
@@ -3385,6 +3405,9 @@ window.GameView = {
   },
 
   finishSelfPacedStudentExam() {
+    if (window.AntiCheatEngine && typeof window.AntiCheatEngine.stop === 'function') {
+      window.AntiCheatEngine.stop();
+    }
     if (this.timerInterval) clearInterval(this.timerInterval);
     const p = window.realtimeEngine.localPlayer;
     const totalQuestions = this.challenge?.questions?.length || 1;
@@ -3956,6 +3979,9 @@ window.GameView = {
   },
 
   finishGame() {
+    if (window.AntiCheatEngine && typeof window.AntiCheatEngine.stop === 'function') {
+      window.AntiCheatEngine.stop();
+    }
     if (this.autoAdvanceInterval) clearInterval(this.autoAdvanceInterval);
     if (this.timerInterval) clearInterval(this.timerInterval);
     if (this.room) {
