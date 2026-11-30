@@ -69,23 +69,19 @@ body.light-theme #view-home {
   color: #0f172a;
 }
 
-/* --- 3. HERO BANNER EXACTO AL DISEÑO DE REFERENCIA (FULL-BLEED SIN RECORTAR LA CABEZA) --- */
+/* --- 3. HERO BANNER 50/50 EXACTO AL MOCKUP (TEXTO MITAD IZQUIERDA · CHICA 3D MITAD DERECHA) --- */
 .mx2-hero-wrap {
   position: relative;
   width: 100%;
-  min-height: 430px;
+  min-height: 410px;
   display: flex;
   align-items: center;
-  background-color: #10163d;
-  background-image:
-    linear-gradient(90deg, #0d1338 0%, #142057 42%, rgba(20, 32, 87, 0.85) 52%, rgba(20, 32, 87, 0.25) 64%, rgba(16, 22, 61, 0) 74%),
-    radial-gradient(circle at 22% 28%, rgba(56, 189, 248, 0.22) 0%, transparent 50%),
-    url('../assets/mentix_hero_character.jpg?v=20261130');
-  background-size: cover, cover, auto 100%;
-  background-position: center, center, right bottom;
-  background-repeat: no-repeat, no-repeat, no-repeat;
+  background:
+    radial-gradient(circle at 72% 45%, rgba(139, 92, 246, 0.36) 0%, rgba(56, 189, 248, 0.14) 38%, transparent 66%),
+    radial-gradient(circle at 15% 82%, rgba(59, 130, 246, 0.45) 0%, transparent 48%),
+    linear-gradient(135deg, #0b1138 0%, #152266 52%, #1d1a5e 100%);
   overflow: hidden;
-  padding: 2.35rem 1.25rem 3.4rem;
+  padding: 2rem 1.25rem 3.1rem;
   color: #ffffff !important;
 }
 
@@ -95,7 +91,7 @@ body.light-theme #view-home {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 52px;
+  height: 48px;
   background: linear-gradient(180deg, rgba(244, 247, 252, 0) 0%, rgba(244, 247, 252, 0.88) 78%, #f4f7fc 100%);
   pointer-events: none;
   z-index: 3;
@@ -110,66 +106,79 @@ body:not(.light-theme) .mx2-hero-wrap::after {
   max-width: 1220px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 620px) 1fr;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
   align-items: center;
-  gap: 1.5rem;
+  gap: 0.75rem;
   position: relative;
   z-index: 2;
+}
+
+.mx2-hero-left {
+  position: relative;
+  z-index: 3;
 }
 
 .mx2-hero-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.42rem 1.05rem;
+  padding: 0.44rem 1.1rem;
   border-radius: 999px;
-  background: rgba(16, 24, 68, 0.72) !important;
-  border: 1px solid rgba(147, 197, 253, 0.4) !important;
-  color: #e0f2fe !important;
-  font-size: 0.83rem;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.52) 0%, rgba(30, 58, 138, 0.56) 100%) !important;
+  border: 1.5px solid rgba(147, 197, 253, 0.55) !important;
+  color: #ffffff !important;
+  font-size: 0.86rem;
   font-weight: 700;
   letter-spacing: 0.01em;
-  margin-bottom: 1rem;
+  margin-bottom: 0.9rem;
   backdrop-filter: blur(8px);
 }
 
 .mx2-hero-badge span {
-  color: #e0f2fe !important;
+  color: #ffffff !important;
 }
 
 body.light-theme h1.mx2-hero-title,
 h1.mx2-hero-title {
-  font-family: 'Outfit', 'Poppins', sans-serif !important;
-  font-size: clamp(3.1rem, 6.4vw, 5.1rem) !important;
-  font-weight: 950 !important;
-  line-height: 0.95 !important;
-  margin: 0 0 0.85rem 0 !important;
-  letter-spacing: -0.02em !important;
-  background: linear-gradient(90deg, #5eead4 0%, #67e8f9 32%, #818cf8 66%, #f472b6 100%) !important;
+  display: inline-block !important;
+  font-family: 'Montserrat', 'Outfit', 'Poppins', sans-serif !important;
+  font-style: italic !important;
+  font-size: clamp(3.4rem, 6.5vw, 5.4rem) !important;
+  font-weight: 900 !important;
+  line-height: 0.94 !important;
+  margin: 0 0 0.75rem 0 !important;
+  padding-right: 0.14em !important;
+  letter-spacing: 0.01em !important;
+  background: linear-gradient(90deg, #5ce1e6 0%, #b5f3ff 24%, #ffffff 48%, #f8c6e8 72%, #ff5db1 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
-  filter: drop-shadow(0 6px 24px rgba(96, 165, 250, 0.32));
+  filter: drop-shadow(0 6px 22px rgba(96, 165, 250, 0.28));
 }
 
 body.light-theme p.mx2-hero-subtitle,
 p.mx2-hero-subtitle {
-  font-size: clamp(1.02rem, 1.8vw, 1.24rem) !important;
-  line-height: 1.48 !important;
-  color: #f1f5f9 !important;
-  max-width: 550px;
-  margin: 0 0 1.55rem 0 !important;
+  font-size: clamp(1.06rem, 1.9vw, 1.32rem) !important;
+  line-height: 1.42 !important;
+  color: #f8fafc !important;
+  max-width: 600px;
+  margin: 0 0 1.45rem 0 !important;
   font-weight: 500 !important;
   text-shadow: 0 2px 10px rgba(8, 12, 36, 0.45);
+}
+
+.mx2-hero-subtitle-accent {
+  color: #67e8f9 !important;
+  font-weight: 600 !important;
 }
 
 .mx2-pillars {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.9rem;
-  max-width: 560px;
-  margin-bottom: 1.75rem;
+  gap: 0.5rem;
+  max-width: 580px;
+  margin-bottom: 1.65rem;
 }
 
 .mx2-pillar {
@@ -178,10 +187,16 @@ p.mx2-hero-subtitle {
   align-items: center;
   text-align: center;
   gap: 0.45rem;
+  padding: 0 0.35rem;
   color: #f1f5f9 !important;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 600;
   line-height: 1.25;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mx2-pillar:last-child {
+  border-right: none;
 }
 
 .mx2-pillar span {
@@ -189,8 +204,8 @@ p.mx2-hero-subtitle {
 }
 
 .mx2-pillar-ico {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -200,11 +215,11 @@ p.mx2-hero-subtitle {
 }
 
 .mx2-pillar-ico svg {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   stroke: #e0f2fe;
   fill: none;
-  stroke-width: 1.75;
+  stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -215,8 +230,8 @@ p.mx2-hero-subtitle {
   gap: 0.65rem;
   background: #ffffff !important;
   border-radius: 999px !important;
-  padding: 0.42rem 0.65rem 0.42rem 1.2rem;
-  max-width: 590px;
+  padding: 0.44rem 0.65rem 0.44rem 1.25rem;
+  max-width: 620px;
   box-shadow: 0 16px 38px rgba(8, 12, 36, 0.36);
   border: 2px solid rgba(255, 255, 255, 0.95) !important;
 }
@@ -229,8 +244,8 @@ body.light-theme .mx2-search-box input,
   box-shadow: none !important;
   background: transparent !important;
   color: #0f172a !important;
-  font-size: 0.97rem !important;
-  font-weight: 600 !important;
+  font-size: 0.98rem !important;
+  font-weight: 500 !important;
   padding: 0.45rem 0.25rem !important;
   margin: 0 !important;
   min-width: 0;
@@ -252,8 +267,29 @@ body.light-theme .mx2-search-box input,
   white-space: nowrap;
 }
 
-.mx2-hero-art-spacer {
-  min-height: 280px;
+/* Mitad derecha: chica 3D completa, grande y fundida sin bordes ni recortes */
+.mx2-hero-right {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  min-height: 360px;
+  overflow: visible;
+}
+
+.mx2-hero-right img {
+  width: 118%;
+  max-width: 640px;
+  height: 390px;
+  object-fit: cover;
+  object-position: 86% top;
+  margin-bottom: -2.4rem;
+  margin-left: -2.5rem;
+  pointer-events: none;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.45) 14%, #000 32%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.45) 14%, #000 32%, #000 92%, transparent 100%);
 }
 
 /* --- 4. CONTENEDOR PRINCIPAL DE CONTENIDO --- */
@@ -527,10 +563,7 @@ body:not(.light-theme) .mx2-purpose-banner {
 @media (max-width: 960px) {
   .mx2-hero-wrap {
     min-height: auto;
-    background-image:
-      linear-gradient(180deg, rgba(13, 19, 56, 0.84) 0%, rgba(18, 28, 78, 0.88) 100%),
-      url('../assets/mentix_hero_character.jpg?v=20261130');
-    background-position: center, right top;
+    padding: 1.8rem 1rem 2.6rem;
   }
   .mx2-hero-inner {
     grid-template-columns: 1fr;
@@ -548,8 +581,18 @@ body:not(.light-theme) .mx2-purpose-banner {
     margin-left: auto;
     margin-right: auto;
   }
-  .mx2-hero-art-spacer {
-    display: none;
+  .mx2-hero-right {
+    min-height: 240px;
+    margin-top: 0.75rem;
+  }
+  .mx2-hero-right img {
+    width: 100%;
+    max-width: 420px;
+    height: 260px;
+    margin: 0 auto -1.8rem;
+    object-position: 82% top;
+    -webkit-mask-image: radial-gradient(ellipse 85% 92% at 55% 50%, #000 62%, transparent 100%);
+    mask-image: radial-gradient(ellipse 85% 92% at 55% 50%, #000 62%, transparent 100%);
   }
   .mx2-action-grid {
     grid-template-columns: 1fr;

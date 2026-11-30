@@ -169,19 +169,22 @@ window.HomeView = {
     if (navHome) navHome.classList.add('is-active');
 
     container.innerHTML = `
-      <!-- 1. HERO PRINCIPAL AZUL-ÍNDIGO CON ILUSTRACIÓN 3D -->
+      <!-- 1. HERO PRINCIPAL 50/50 (TEXTO MITAD IZQUIERDA · CHICA 3D MITAD DERECHA) -->
       <section class="mx2-hero-wrap">
         <div class="mx2-hero-inner">
-          <div>
+          <div class="mx2-hero-left">
             <div class="mx2-hero-badge">
-              <span>🛡️</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
               <span>Evaluación · Aprendizaje · Analítica · Gobernanza de Datos</span>
             </div>
 
-            <h1 class="mx2-hero-title">MENTIX</h1>
+            <div>
+              <h1 class="mx2-hero-title">MENTIX</h1>
+            </div>
 
             <p class="mx2-hero-subtitle">
-              Evalúa, aprende y demuestra tus competencias en un ecosistema inteligente, transparente y seguro.
+              <span class="mx2-hero-subtitle-accent">Evalúa</span>, aprende y demuestra tus competencias<br/>
+              en un ecosistema inteligente, transparente y seguro.
             </p>
 
             <div class="mx2-pillars">
@@ -225,7 +228,9 @@ window.HomeView = {
             </div>
           </div>
 
-          <div class="mx2-hero-art-spacer"></div>
+          <div class="mx2-hero-right">
+            <img src="assets/mentix_hero_character.jpg?v=20261130" alt="Estudiante Mentix 3D" loading="eager" />
+          </div>
         </div>
       </section>
 
