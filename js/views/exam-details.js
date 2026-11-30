@@ -311,8 +311,8 @@ window.ExamDetailsView = {
         </div>
 
         <div class="t3d-form-group">
-          <label class="t3d-form-label">Descripción</label>
-          <textarea class="t3d-form-input" rows="3" oninput="window.ExamDetailsView.onMetaChange('description', this.value)">${(m.description || '').replace(/</g, '&lt;')}</textarea>
+          <label class="t3d-form-label">Descripción Breve <span style="font-size:0.76rem; font-weight:700; color:#0f766e;">(máx. 2 renglones)</span></label>
+          <textarea class="t3d-form-input" rows="2" maxlength="160" style="resize:none; overflow:hidden; line-height:1.45;" onkeydown="if(event.key==='Enter' && (this.value||'').split('\n').length>=2) event.preventDefault();" oninput="var v=this.value.replace(/\r\n?/g,'\n').split('\n').slice(0,2).join('\n').slice(0,160); if(v!==this.value) this.value=v; var cs=window.getComputedStyle(this); var lh=parseFloat(cs.lineHeight)||22; var pv=(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0); var mh=Math.ceil(lh*2+pv+6); while(this.scrollHeight>mh && this.value.length>0){ this.value=this.value.slice(0,-1); } window.ExamDetailsView.onMetaChange('description', this.value)">${(m.description || '').replace(/\r\n?/g, '\n').split('\n').slice(0, 2).join('\n').slice(0, 160).replace(/</g, '&lt;')}</textarea>
         </div>
 
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1rem;">

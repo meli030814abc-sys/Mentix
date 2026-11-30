@@ -57,6 +57,49 @@ window.CreatorView = {
     return res;
   },
 
+  sanitizeBriefDescription(val, maxChars = 160) {
+    if (!val) return '';
+    let text = String(val).replace(/\r\n?/g, '\n');
+    const lines = text.split('\n').slice(0, 2);
+    text = lines.join('\n');
+    if (text.length > maxChars) {
+      text = text.slice(0, maxChars);
+    }
+    return text;
+  },
+
+  handleBriefDescInput(el) {
+    if (!el) return;
+    let val = this.sanitizeBriefDescription(el.value, 160);
+    if (val !== el.value) el.value = val;
+
+    // Verificar visualmente que no supere 2 renglones por ajuste automático de línea
+    const cs = window.getComputedStyle(el);
+    const lh = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.45) || 22;
+    const padV = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const maxH = Math.ceil(lh * 2 + padV + 6);
+    while (el.scrollHeight > maxH && el.value.length > 0) {
+      el.value = el.value.slice(0, -1);
+    }
+
+    this.currentChallenge.description = el.value;
+    const counter = document.getElementById('challenge-desc-counter');
+    if (counter) {
+      const len = el.value.length;
+      counter.textContent = `${len}/160 · Máx. 2 renglones`;
+      counter.style.color = len >= 150 ? '#f59e0b' : 'var(--text-secondary)';
+    }
+  },
+
+  handleBriefDescKeydown(e, el) {
+    if (e.key === 'Enter') {
+      const currentLines = (el?.value || '').split('\n').length;
+      if (currentLines >= 2) {
+        e.preventDefault();
+      }
+    }
+  },
+
   autoResizeTextarea(el) {
     if (!el) return;
     el.style.height = 'auto';
@@ -455,14 +498,20 @@ window.CreatorView = {
         </div>
 
         <div style="margin-bottom: 1.4rem;">
-          <label style="display: block; font-weight: 850; margin-bottom: 0.5rem; font-size: 0.94rem;">Descripción Breve</label>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap;">
+            <label style="font-weight: 850; font-size: 0.94rem; margin:0;">Descripción Breve <span style="font-weight:700; font-size:0.78rem; color:#0f766e; background:rgba(20,184,166,0.12); padding:0.15rem 0.55rem; border-radius:999px; margin-left:0.3rem;">Máx. 2 renglones</span></label>
+            <span id="challenge-desc-counter" style="font-size:0.78rem; font-weight:750; color:var(--text-secondary);">${(c.description || '').length}/160 · Máx. 2 renglones</span>
+          </div>
           <textarea
             id="challenge-desc"
             class="cwiz-textarea-3d"
-            rows="3"
-            placeholder="Explica brevemente los temas que evalúa este examen, instrucciones o consejos para los estudiantes..."
-            oninput="window.CreatorView.currentChallenge.description = this.value"
-          >${this.escapeHtml(c.description || '')}</textarea>
+            rows="2"
+            maxlength="160"
+            style="min-height: 62px; max-height: 76px; resize: none; overflow: hidden; line-height: 1.45;"
+            placeholder="Explica en máximo 2 renglones de qué trata este examen..."
+            onkeydown="window.CreatorView.handleBriefDescKeydown(event, this)"
+            oninput="window.CreatorView.handleBriefDescInput(this)"
+          >${this.escapeHtml(this.sanitizeBriefDescription(c.description || '', 160))}</textarea>
         </div>
 
         <details style="margin-top: 1rem; padding: 1rem 1.2rem; border-radius: 16px; border: 1.5px dashed rgba(20, 184, 166, 0.45); background: rgba(20, 184, 166, 0.06);">
@@ -1118,14 +1167,16 @@ window.CreatorView = {
           </div>
 
           <div style="margin-bottom: 1.25rem;">
-            <label style="display: block; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.9rem;">Descripción</label>
+            <label style="display: block; font-weight: 700; margin-bottom: 0.5rem; font-size: 0.9rem;">Descripción Breve (máx. 2 renglones)</label>
             <textarea 
               id="challenge-desc" 
               rows="2" 
-              placeholder="Explica de qué trata el reto y qué temas incluye..."
-              style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 0.95rem; outline: none; resize: vertical;"
-              onchange="window.CreatorView.currentChallenge.description = this.value"
-            >${c.description}</textarea>
+              maxlength="160"
+              placeholder="Explica en máximo 2 renglones de qué trata el reto..."
+              style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 0.95rem; line-height: 1.45; outline: none; resize: none; overflow: hidden;"
+              onkeydown="window.CreatorView.handleBriefDescKeydown(event, this)"
+              oninput="window.CreatorView.handleBriefDescInput(this)"
+            >${this.escapeHtml(this.sanitizeBriefDescription(c.description || '', 160))}</textarea>
           </div>
 
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;">
@@ -2513,7 +2564,8 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
     const globalMinEl = document.getElementById('challenge-global-minutes');
 
     if (titleEl && titleEl.value.trim()) this.currentChallenge.title = titleEl.value.trim();
-    if (descEl) this.currentChallenge.description = descEl.value.trim();
+    if (descEl) this.currentChallenge.description = this.sanitizeBriefDescription(descEl.value.trim(), 160);
+    else if (this.currentChallenge.description) this.currentChallenge.description = this.sanitizeBriefDescription(this.currentChallenge.description, 160);
     if (catEl) this.currentChallenge.category = catEl.value;
     if (diffEl) this.currentChallenge.difficulty = diffEl.value;
     if (startDateEl) this.currentChallenge.examStartDate = startDateEl.value || '';
@@ -3969,7 +4021,7 @@ d) Insulina`;
       const cleanTopicClean = this.cleanAIText(topic.trim());
       const cleanTitle = cleanTopicClean.charAt(0).toUpperCase() + cleanTopicClean.slice(1);
       this.currentChallenge.title = this.cleanAIText(type === 'case' ? `Casos Prácticos de ${cleanTitle}` : `Reto de ${cleanTitle}`);
-      this.currentChallenge.description = this.cleanAIText(type === 'case' ? `Evaluación de análisis situacional y toma de decisiones sobre ${cleanTopicClean.toLowerCase()}` : `Cuestionario interactivo de evaluación y destreza sobre ${cleanTopicClean.toLowerCase()}`);
+      this.currentChallenge.description = this.sanitizeBriefDescription(this.cleanAIText(type === 'case' ? `Evaluación de análisis situacional y toma de decisiones sobre ${cleanTopicClean.toLowerCase()}` : `Cuestionario interactivo de evaluación y destreza sobre ${cleanTopicClean.toLowerCase()}`), 160);
       this.currentChallenge.difficulty = difficulty;
       this.currentChallenge.timePerQuestion = timeLimit;
       this.currentChallenge.banner = this.getTopicBanner(topic);
