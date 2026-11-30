@@ -3978,7 +3978,7 @@ d) Insulina`;
       const lowerTopic = topic.toLowerCase();
       if (/colombia|historia|guerra|revoluci|\broma\b|independencia|imperio|sociales|pol[ií]tica/i.test(lowerTopic)) {
         this.currentChallenge.category = 'sociales';
-      } else if (/ciencia|biolog|qu[ií]mica|f[ií]sica|c[eé]lula|astro|solar|naturaleza|ecosistema/i.test(lowerTopic)) {
+      } else if (/ciencia|biolog|qu[ií]mica|f[ií]sica|c[eé]lula|astro|solar|naturaleza|ecosistema|animal|fauna|zoolog|mascota|vertebrad|invertebrad|mam[ií]fer|reptil|anfibio|\baves?\b|\bpez\b|peces|insecto|planta|bot[aá]nic|seres vivos/i.test(lowerTopic)) {
         this.currentChallenge.category = 'ciencias';
       } else if (/dama|dmbok|cdmp|gobierno de datos|data governance|gesti[oó]n de datos|data management|program|c[oó]digo|software|web|computa|tecnolog|hardware|javascript|python|\bia\b|inteligencia artificial/i.test(lowerTopic)) {
         this.currentChallenge.category = 'tecnologia';
@@ -4321,13 +4321,22 @@ d) Insulina`;
           const shuffled = this.shuffleOptions([concept, ...distractors.slice(0, 3)], 0);
           questions.push(this.buildQuestionItem(qText, shuffled.options, shuffled.correctAnswer, 'single', timeLimit));
         } else {
-          // 2. Pregunta de afirmación verdadera con 3 distractores REALMENTE FALSOS (contradicciones del mismo tema)
-          const qText = `Según los hechos y fundamentos documentados sobre ${cleanTopic}, ¿cuál de los siguientes enunciados es correcto?`;
+          // 2. Pregunta de afirmación verdadera con enunciados variados y 3 distractores falsos
+          const stems = [
+            `En relación con ${cleanTopic}, ¿cuál de los siguientes enunciados es correcto?`,
+            `De las siguientes afirmaciones sobre ${cleanTopic}, ¿cuál describe un hecho verdadero?`,
+            `Al estudiar ${cleanTopic}, ¿qué característica o dato resulta verídico?`,
+            `¿Cuál de estas opciones refleja información precisa sobre ${cleanTopic}?`,
+            `Respecto a las propiedades y detalles de ${cleanTopic}, ¿cuál enunciado es acertado?`,
+            `¿Qué planteamiento corresponde realmente a lo que caracteriza a ${cleanTopic}?`
+          ];
+          const qText = stems[questions.length % stems.length];
           const s1 = rankedSentences[(i + 1) % rankedSentences.length];
           const s2 = rankedSentences[(i + 2) % rankedSentences.length];
-          const d1 = (s1 && s1 !== sentence) ? invertSentenceToFalse(s1) : `No existe evidencia documentada que relacione este fenómeno con ${cleanTopic}.`;
-          const d2 = (s2 && s2 !== sentence && s2 !== s1) ? invertSentenceToFalse(s2) : `Los principios fundamentales de ${cleanTopic} contradicen totalmente esta característica.`;
-          const d3 = `En ${cleanTopic}, todos los procesos ocurren de manera inversa y sin relación con los factores descritos.`;
+          const s3 = rankedSentences[(i + 3) % rankedSentences.length];
+          const d1 = (s1 && s1 !== sentence) ? invertSentenceToFalse(s1) : `No existe relación comprobada entre este rasgo y ${cleanTopic}.`;
+          const d2 = (s2 && s2 !== sentence && s2 !== s1) ? invertSentenceToFalse(s2) : `Esta propiedad contradice por completo la naturaleza de ${cleanTopic}.`;
+          const d3 = (s3 && s3 !== sentence && s3 !== s1 && s3 !== s2) ? invertSentenceToFalse(s3) : `En ${cleanTopic} este fenómeno ocurre exactamente al revés de lo observado.`;
           const shuffled = this.shuffleOptions([sentence, d1, d2, d3], 0);
           questions.push(this.buildQuestionItem(qText, shuffled.options, shuffled.correctAnswer, 'single', timeLimit));
         }
@@ -4605,11 +4614,80 @@ El oficial de cumplimiento normativo advierte que omitir el reporte vulnera el p
           referenceNorm: 'Ley 1090 de 2006 (Código Deontológico y Bioético del Psicólogo en Colombia) y Criterio Jurisprudencial Tarasoff.'
         }
       ]
+      // --- ANIMALES, FAUNA, ZOOLOGÍA Y ECOSISTEMAS ---
+      animales: [
+        {
+          caseTitle: 'Rescate y rehabilitación de una rana arbórea en un bosque seco',
+          caseContext: `Durante una jornada de monitoreo ambiental tras una ola de calor prolongada, un grupo de biólogos encuentra varias ranas arbóreas deshidratadas cerca de una quebrada que se secó por completo. A diferencia de los reptiles de la zona, estos anfibios presentan piel muy delgada y húmeda sin escamas protectoras, lo que los hace extremadamente vulnerables a la pérdida de agua y a contaminantes disueltos.
+
+El equipo de rescate debe trasladar temporalmente a los individuos a un centro de conservación mientras regresan las lluvias. Uno de los voluntarios propone ubicarlas en un terrario seco con lámpara de calor intenso, mientras que la bióloga líder insiste en mantener humedad controlada, agua limpia sin cloro y refugios con vegetación.`,
+          text: 'Considerando las características fisiológicas de los anfibios, ¿por qué la propuesta de la bióloga líder es la correcta para salvar a las ranas?',
+          options: [
+            'Porque las ranas requieren calor seco extremo para endurecer sus escamas externas.',
+            'Porque los anfibios realizan parte esencial de su respiración a través de la piel húmeda (respiración cutánea) y el agua clorada o la sequedad les impide oxigenarse y les causa deshidratación fatal.',
+            'Porque los anfibios solo pueden respirar bajo el agua con branquias durante toda su vida adulta.',
+            'Porque la luz solar directa y el ambiente seco aceleran su metamorfosis de adulto a renacuajo.'
+          ],
+          correctAnswer: 1,
+          explanation: 'Los anfibios adultos combinan respiración pulmonar y cutánea; su piel permeable necesita humedad constante y agua libre de cloro para permitir el intercambio gaseoso.',
+          referenceNorm: 'Principios de fisiología animal y conservación de anfibios (UICN).'
+        },
+        {
+          caseTitle: 'Desequilibrio en la cadena trófica tras la desaparición de depredadores',
+          caseContext: `En una reserva natural de montaña, la caza ilegal eliminó casi por completo a los pumas y zorros que habitaban el valle. Durante los dos años siguientes, los guardaparques observaron que la población de venados y conejos se triplicó rápidamente, lo que al principio pareció una buena noticia para los visitantes.
+
+Sin embargo, al tercer año los brotes jóvenes de árboles nativos desaparecieron por sobrepastoreo, el suelo comenzó a erosionarse y varias especies de aves e insectos perdieron su refugio. Al agotarse el alimento vegetal, los propios herbívoros empezaron a sufrir desnutrición y enfermedades.`,
+          text: 'Desde la ecología animal, ¿qué fenómeno explica el deterioro progresivo de todo el ecosistema tras la ausencia de pumas y zorros?',
+          options: [
+            'Una cascada trófica causada por la pérdida de depredadores tope que regulaban de forma natural las poblaciones de herbívoros.',
+            'Un proceso de hibernación colectiva que impidió el crecimiento de las plantas nativas.',
+            'Una migración voluntaria de los árboles hacia zonas más altas de la montaña.',
+            'Un aumento excesivo de la polinización nocturna provocado por los conejos.'
+          ],
+          correctAnswer: 0,
+          explanation: 'Los depredadores regulan el tamaño poblacional de los herbívoros; sin ellos ocurre sobrepastoreo y una cascada trófica que degrada el hábitat completo.',
+          referenceNorm: 'Ecología de poblaciones y dinámica de cadenas tróficas.'
+        },
+        {
+          caseTitle: 'Identificación taxonómica de un cetáceo varado en la costa',
+          caseContext: `En una playa del Pacífico, una comunidad pesquera encuentra un delfín juvenil varado en la orilla con respiración acelerada. Algunos curiosos sugieren devolverlo de inmediato manteniéndolo sumergido por completo boca abajo para que "respire agua por sus branquias", mientras otros proponen cubrirlo con toallas húmedas, mantener libre su espiráculo superior y esperar a la red de rescate marino.
+
+El veterinario marino llega al lugar y explica que, aunque el delfín tiene cuerpo hidrodinámico y aletas similares a las de un tiburón, pertenece a un grupo biológico distinto que comparte características esenciales con los seres humanos.`,
+          text: 'De acuerdo con la clasificación zoológica de los vertebrados, ¿cuál es el manejo adecuado y el fundamento biológico correcto?',
+          options: [
+            'Sumergirle la cabeza bajo el agua porque los delfines son peces cartilaginosos con branquias internas.',
+            'Mantener libre su espiráculo para que respire aire atmosférico y refrescar su piel con paños húmedos, pues es un mamífero marino de sangre caliente con respiración pulmonar.',
+            'Dejarlo expuesto al sol directo sin agua para que sus plumas impermeables se sequen rápido.',
+            'Alimentarlo inmediatamente con algas secas porque todos los cetáceos son estrictamente herbívoros.'
+          ],
+          correctAnswer: 1,
+          explanation: 'Los delfines y ballenas son mamíferos acuáticos: respiran aire mediante pulmones a través del espiráculo, son endotermos y amamantan a sus crías.',
+          referenceNorm: 'Zoología de vertebrados y protocolo de atención a varamientos de mamíferos marinos.'
+        },
+        {
+          caseTitle: 'Adaptaciones de aves migratorias frente a la pérdida de humedales',
+          caseContext: `Cada otoño, miles de aves playeras recorren más de 8.000 kilómetros desde el norte del continente hasta zonas tropicales para pasar el invierno. En su ruta dependen de tres humedales costeros estratégicos donde descansan y acumulan reservas de grasa alimentándose de pequeños invertebrados.
+
+Recientemente, el humedal intermedio fue drenado para construir una carretera. En la temporada siguiente, los ornitólogos registraron una caída del 45% en las aves que lograron llegar a su destino final, además de ejemplares exhaustos desviados hacia zonas urbanas.`,
+          text: '¿Qué conclusión biológica explica mejor el impacto observado en las aves migratorias?',
+          options: [
+            'Las aves migratorias no necesitan alimentarse durante el viaje porque almacenan agua en sus huesos sólidos.',
+            'La pérdida de sitios de parada y alimentación rompe el equilibrio energético de la migración, impidiendo que las aves repongan grasa para completar el vuelo de larga distancia.',
+            'Las carreteras atraen magnéticamente a las aves y las convierten en especies terrestres no voladoras.',
+            'Las aves cambiaron su metabolismo para entrar en metamorfosis durante el invierno.'
+          ],
+          correctAnswer: 1,
+          explanation: 'Los humedales de paso funcionan como estaciones energéticas indispensables; sin ellos, las aves agotan sus reservas lipídicas antes de completar la ruta migratoria.',
+          referenceNorm: 'Ornitología aplicada y Convención Ramsar sobre conservación de humedales.'
+        }
+      ]
     };
 
     // 2. Determinar si el tema coincide con alguno de los dominios estructurados
     let matchedBank = null;
-    if (/aduana|tributari|dian|arancel|comercio\s+exterior|importac|exportac|impuesto/i.test(t)) {
+    if (/animal|fauna|zoolog|mascota|vertebrad|invertebrad|mam[ií]fer|reptil|anfibio|\baves?\b|\bpez\b|peces|insecto|ecosistema|selva|biolog/i.test(t)) {
+      matchedBank = domainBanks.animales;
+    } else if (/aduana|tributari|dian|arancel|comercio\s+exterior|importac|exportac|impuesto/i.test(t)) {
       matchedBank = domainBanks.aduanas;
     } else if (/salud|m[eé]dic|medicina|enferm|farmac|hospital|quir|urgencia|paciente|cl[ií]nic/i.test(t)) {
       matchedBank = domainBanks.salud;
@@ -4627,14 +4705,17 @@ El oficial de cumplimiento normativo advierte que omitir el reporte vulnera el p
       matchedBank = domainBanks.psicologia;
     }
 
-    // 3. Si coincide con un banco temático, tomar preguntas de dicho banco
+    // 3. Tomar del banco temático SIN REPETIR (cada caso del banco se usa máximo una vez)
     if (matchedBank && matchedBank.length > 0) {
-      for (let i = 0; i < count; i++) {
-        const item = matchedBank[i % matchedBank.length];
+      const shuffledBank = [...matchedBank].sort(() => Math.random() - 0.5);
+      const takeCount = Math.min(count, shuffledBank.length);
+      for (let i = 0; i < takeCount; i++) {
+        const item = shuffledBank[i];
+        const shuf = this.shuffleOptions(item.options, item.correctAnswer);
         list.push(this.buildQuestionItem(
           item.text,
-          item.options,
-          item.correctAnswer,
+          shuf.options,
+          shuf.correctAnswer,
           'case',
           (timeLimit !== undefined && timeLimit !== null) ? timeLimit : 90,
           1500,
@@ -4646,56 +4727,100 @@ El oficial de cumplimiento normativo advierte que omitir el reporte vulnera el p
           }
         ));
       }
-      return list;
+      if (list.length >= count) return list;
     }
 
-    // 4. SINTETIZADOR DINÁMICO UNIVERSAL: Para cualquier otro tema específico que escriba el usuario
-    // Extrae conceptos del tema, de webKnowledge (Wikipedia / DuckDuckGo) o de notas
-    const contentCorpus = (webKnowledge?.content || notes || '').trim();
+    // 4. SINTETIZADOR DINÁMICO UNIVERSAL: Escenarios variados y adaptados al tema real (sin plantillas repetidas ni jerga empresarial forzada)
+    const contentCorpus = (webKnowledge?.content || notes || '').trim()
+      .replace(/==\s*(Véase también|Referencias|Bibliografía|Enlaces externos|Notas)\s*==[\s\S]*$/i, '')
+      .replace(/==+[^=]+==+/g, '. ')
+      .replace(/\[\d+\]/g, '');
     const sentences = contentCorpus
-      .split(/[.\n;]+/)
+      .split(/(?<=[.!?])\s+/)
       .map(s => s.trim())
-      .filter(s => s.length > 30 && !/^(categoría|ver también|referencias|enlaces externos)/i.test(s));
+      .filter(s => s.length >= 38 && s.length <= 240 && !/^(categoría|véase|referencias|enlaces externos|archivo|portal)/i.test(s));
 
-    for (let i = 0; i < count; i++) {
-      const caseNumber = i + 1;
-      const fact1 = sentences[i * 3] || `La disciplina de ${cleanTopic} opera bajo principios teóricos y metodológicos rigurosos orientados a la optimización de procesos y la toma de decisiones basada en evidencia.`;
-      const fact2 = sentences[i * 3 + 1] || `Durante la última evaluación de desempeño, se detectaron discrepancias significativas entre los resultados proyectados y los datos reales obtenidos en la implementación.`;
-      const fact3 = sentences[i * 3 + 2] || `Existen presiones operativas y limitaciones de tiempo que han llevado a miembros del equipo a proponer atajos procedimentales no validados.`;
+    const scenarioFrames = [
+      {
+        titlePrefix: 'Observación de campo y análisis en',
+        intro: (topicName, f1, f2) => `Durante una práctica de observación directa sobre ${topicName}, un grupo de estudiantes registra un fenómeno particular: ${f1}. Al comparar sus apuntes con fuentes verificadas, comprueban que ${f2}.`,
+        second: (topicName, f3) => `Uno de los participantes plantea una hipótesis contraria a la evidencia observada, señalando que ${f3} no tendría relación con el fenómeno. El docente les pide resolver la discrepancia usando argumentos sólidos propios de ${topicName}.`,
+        question: (topicName) => `Con base en las observaciones registradas sobre ${topicName}, ¿cuál interpretación explica correctamente lo sucedido?`,
+        correct: (f1) => `La evidencia respalda que ${f1.charAt(0).toLowerCase() + f1.slice(1)}.`,
+        distractors: (topicName) => [
+          `El fenómeno observado contradice completamente los principios básicos de ${topicName}.`,
+          `Los datos registrados carecen de relación alguna con el comportamiento real de ${topicName}.`,
+          `Se trata de un efecto aislado que invalida todo conocimiento previo sobre ${topicName}.`
+        ]
+      },
+      {
+        titlePrefix: 'Resolución de problema práctico sobre',
+        intro: (topicName, f1, f2) => `En un taller interactivo dedicado a ${topicName}, el equipo debe explicar un caso real donde ${f1}. Además, las mediciones iniciales muestran que ${f2}.`,
+        second: (topicName, f3) => `Al momento de sacar conclusiones, surge un debate sobre el papel que cumple este dato clave: ${f3}. Para aprobar la actividad, deben identificar la explicación coherente y descartar mitos frecuentes.`,
+        question: (topicName) => `Al analizar los hechos de este taller sobre ${topicName}, ¿qué conclusión es científicamente y conceptualmente acertada?`,
+        correct: (f2) => `El resultado se explica porque ${f2.charAt(0).toLowerCase() + f2.slice(1)}.`,
+        distractors: (topicName) => [
+          `No existe ningún vínculo comprobable entre estos hechos y ${topicName}.`,
+          `La conclusión correcta consiste en ignorar las evidencias y asumir lo opuesto en ${topicName}.`,
+          `Ninguna de las propiedades características de ${topicName} interviene en la situación descrita.`
+        ]
+      },
+      {
+        titlePrefix: 'Comparación de casos y criterios en',
+        intro: (topicName, f1, f2) => `Dos grupos de investigación comparan ejemplos concretos relacionados con ${topicName}. El primer grupo documenta que ${f1}, mientras que el segundo grupo aporta un hallazgo complementario: ${f2}.`,
+        second: (topicName, f3) => `Para integrar ambos hallazgos en una sola guía de estudio sobre ${topicName}, deben verificar también que ${f3}, evitando confundir causas con efectos.`,
+        question: (topicName) => `A partir de la comparación realizada entre ambos grupos sobre ${topicName}, ¿cuál afirmación integra correctamente los hechos?`,
+        correct: (f3) => `Ambos hallazgos se complementan y confirman que ${f3.charAt(0).toLowerCase() + f3.slice(1)}.`,
+        distractors: (topicName) => [
+          `Los hallazgos de ambos grupos se anulan mutuamente y demuestran que ${topicName} no sigue patrones.`,
+          `Solo deben conservarse opiniones sin comprobar y descartar los registros sobre ${topicName}.`,
+          `El segundo hallazgo pertenece a un fenómeno completamente ajeno a ${topicName}.`
+        ]
+      },
+      {
+        titlePrefix: 'Diagnóstico y toma de decisiones en',
+        intro: (topicName, f1, f2) => `Ante una situación inesperada vinculada con ${topicName}, un equipo educativo revisa los antecedentes disponibles y constata que ${f1}. Asimismo, se verifica que ${f2}.`,
+        second: (topicName, f3) => `Antes de proponer una solución definitiva, es indispensable considerar que ${f3}. Una decisión apresurada sin respetar este principio generaría un resultado erróneo.`,
+        question: (topicName) => `¿Qué decisión responde con mayor acierto y fundamento a la situación planteada sobre ${topicName}?`,
+        correct: (f1) => `Actuar de forma coherente con el hecho comprobado de que ${f1.charAt(0).toLowerCase() + f1.slice(1)}.`,
+        distractors: (topicName) => [
+          `Descartar por completo los fundamentos documentados de ${topicName} para improvisar una salida.`,
+          `Aplicar una medida contraria a lo que demuestran las características de ${topicName}.`,
+          `Asumir que los factores involucrados en ${topicName} actúan siempre al azar sin causa identificable.`
+        ]
+      }
+    ];
 
-      const cleanF1 = fact1.replace(/^[•\-\s]+/, '').replace(/\.+$/, '');
-      const cleanF2 = fact2.replace(/^[•\-\s]+/, '').replace(/\.+$/, '');
-      const cleanF3 = fact3.replace(/^[•\-\s]+/, '').replace(/\.+$/, '');
-      const dynamicTitle = `Caso práctico: Aplicación crítica y resolución situacional en ${cleanTopic} (Escenario ${caseNumber})`;
-      const dynamicContext = `En una organización y equipo profesional especializado en ${cleanTopic}, se presenta una situación crítica durante la fase de ejecución y control operativo. ${cleanF1}. Además, ${cleanF2.charAt(0).toLowerCase() + cleanF2.slice(1)}.
+    const needed = count - list.length;
+    for (let i = 0; i < needed; i++) {
+      const frame = scenarioFrames[i % scenarioFrames.length];
+      const baseIdx = i * 3;
+      const rawF1 = sentences[baseIdx % Math.max(1, sentences.length)] || `${cleanTopic} presenta características propias que permiten diferenciar sus elementos y comprender su comportamiento`;
+      const rawF2 = sentences[(baseIdx + 1) % Math.max(1, sentences.length)] || `los factores del entorno influyen directamente en el desarrollo y equilibrio de ${cleanTopic}`;
+      const rawF3 = sentences[(baseIdx + 2) % Math.max(1, sentences.length)] || `comprender las relaciones internas de ${cleanTopic} evita interpretaciones erróneas`;
 
-Durante la revisión técnica de evidencias, ${cleanF3.charAt(0).toLowerCase() + cleanF3.slice(1)}, lo que revela vulnerabilidades metodológicas que podrían comprometer la validez y sostenibilidad de los resultados finales. Ante la solicitud de intervención inmediata antes del cierre formal, el equipo directivo y los especialistas deben definir la actuación técnica más rigurosa conforme a las mejores prácticas de la disciplina.`;
+      const cleanF1 = rawF1.replace(/^[•\-\s]+/, '').replace(/\.+$/, '');
+      const cleanF2 = rawF2.replace(/^[•\-\s]+/, '').replace(/\.+$/, '');
+      const cleanF3 = rawF3.replace(/^[•\-\s]+/, '').replace(/\.+$/, '');
 
-      const dynamicText = `Teniendo en cuenta los fundamentos teóricos, normativos y procedimentales de ${cleanTopic}, ¿cuál es la actuación más adecuada frente a los hechos identificados?`;
-
-      const dynamicOptions = [
-        `Omitir las discrepancias detectadas y autorizar inmediatamente la continuidad del proyecto para evitar retrasos en los cronogramas comerciales.`,
-        `Iniciar las actuaciones de verificación técnica correspondientes, contrastar las evidencias con los estándares de ${cleanTopic}, subsanar las inconsistencias detectadas y adoptar las medidas correctivas pertinentes garantizando el rigor metodológico.`,
-        `Suspender de forma permanente e irrevocable todas las operaciones de la entidad y descartar todo el trabajo previo sin realizar análisis causal.`,
-        `Trasladar toda la responsabilidad de las fallas a factores externos imprevistos sin formular ningún plan de mitigación interno.`
-      ];
-
-      const dynamicExplanation = `En el ámbito de ${cleanTopic}, las decisiones profesionales deben sustentarse en evidencia empírica contrastada y en el apego a los estándares metodológicos. Ante la presencia de inconsistencias, el deber técnico exige investigar la causa raíz, subsanar las desviaciones y aplicar controles proporcionales, descartando atajos negligentes o reacciones desmedidas.`;
-
-      const dynamicNorm = `Marco de referencia profesional, estándares metodológicos internacionales y mejores prácticas vigentes en ${cleanTopic}.`;
+      const dynamicTitle = `${frame.titlePrefix} ${cleanTopic} (${list.length + 1})`;
+      const dynamicContext = `${frame.intro(cleanTopic, cleanF1, cleanF2)}\n\n${frame.second(cleanTopic, cleanF3)}`;
+      const dynamicText = frame.question(cleanTopic);
+      const opts = [frame.correct(cleanF1, cleanF2, cleanF3), ...frame.distractors(cleanTopic)];
+      const shuf = this.shuffleOptions(opts, 0);
 
       list.push(this.buildQuestionItem(
         dynamicText,
-        dynamicOptions,
-        1,
+        shuf.options,
+        shuf.correctAnswer,
         'case',
         (timeLimit !== undefined && timeLimit !== null) ? timeLimit : 90,
         1500,
         {
           caseTitle: dynamicTitle,
           caseContext: dynamicContext,
-          explanation: dynamicExplanation,
-          referenceNorm: dynamicNorm
+          explanation: `En ${cleanTopic}, el análisis riguroso de los hechos descritos confirma la respuesta seleccionada y descarta interpretaciones contradictorias.`,
+          referenceNorm: `Fundamentos y fuentes verificadas sobre ${cleanTopic}.`
         }
       ));
     }
@@ -4705,13 +4830,14 @@ Durante la revisión técnica de evidencias, ${cleanF3.charAt(0).toLowerCase() +
 
   // =========================================================================
   // 🤖 MOTOR DE IA REAL (LLM gratuito sin clave) PARA PREGUNTAS PROFUNDAS DEL TEMA EXACTO
-  // Si la IA no responde, el sistema cae automáticamente al generador local anterior.
+  // Si la IA no responde, el sistema cae automáticamente al generador local mejorado.
   // =========================================================================
-  async callFreeLLM(messages, { temperature = 0.55, timeoutMs = 75000 } = {}) {
+  async callFreeLLM(messages, { temperature = 0.65, timeoutMs = 45000 } = {}) {
+    const randSeed = () => Math.floor(Math.random() * 1000000) + 1;
     const attempts = [
       { url: 'https://text.pollinations.ai/openai', model: 'openai' },
-      { url: 'https://text.pollinations.ai/openai', model: 'openai-large' },
-      { url: 'https://text.pollinations.ai/openai', model: 'openai' }
+      { url: 'https://text.pollinations.ai/openai', model: 'openai-fast' },
+      { url: 'https://text.pollinations.ai/openai', model: 'mistral' }
     ];
     for (const ep of attempts) {
       let tid = null;
@@ -4721,31 +4847,46 @@ Durante la revisión técnica de evidencias, ${cleanF3.charAt(0).toLowerCase() +
         const r = await fetch(ep.url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: ep.model, messages, temperature, stream: false }),
+          body: JSON.stringify({
+            model: ep.model,
+            messages,
+            temperature,
+            seed: randSeed(),
+            stream: false
+          }),
           signal: ctrl ? ctrl.signal : undefined
         });
         if (tid) clearTimeout(tid);
-        if (!r.ok) continue;
+        if (!r.ok) {
+          await new Promise(res => setTimeout(res, r.status === 429 ? 1500 : 500));
+          continue;
+        }
         const data = await r.json();
         const content = data?.choices?.[0]?.message?.content;
         if (content && String(content).length > 30) return String(content);
       } catch (e) {
         if (tid) clearTimeout(tid);
       }
-      await new Promise(res => setTimeout(res, 600));
+      await new Promise(res => setTimeout(res, 650));
     }
     return '';
   },
 
   _parseLLMJson(raw) {
     if (!raw) return [];
-    const s = String(raw).replace(/```json/gi, '').replace(/```/g, '').trim();
+    const s = String(raw)
+      .replace(/```json/gi, '')
+      .replace(/```/g, '')
+      .replace(/,\s*([}\]])/g, '$1')
+      .trim();
     const tryParse = (txt) => {
       try {
         const v = JSON.parse(txt);
         if (Array.isArray(v)) return v;
         if (v && Array.isArray(v.preguntas)) return v.preguntas;
         if (v && Array.isArray(v.questions)) return v.questions;
+        if (v && Array.isArray(v.casos)) return v.casos;
+        if (v && Array.isArray(v.items)) return v.items;
       } catch (e) {}
       return null;
     };
@@ -4759,82 +4900,185 @@ Durante la revisión técnica de evidencias, ${cleanF3.charAt(0).toLowerCase() +
     return arr || [];
   },
 
+  _isTextTooSimilar(textA, existingTokenSets, threshold = 0.62) {
+    const stop = new Set([
+      'el','la','los','las','un','una','unos','unas','de','del','al','a','en','con','por','para','sin','sobre',
+      'entre','que','cual','cuales','como','cuando','donde','quien','su','sus','se','es','son','fue','fueron',
+      'esta','este','estos','estas','ese','esa','y','o','u','pero','mas','muy','todo','todos','siguiente','siguientes',
+      'opcion','opciones','correcta','correcto','verdadero','falso','caso','practico','pregunta','respuesta'
+    ]);
+    const tokenize = (str) => new Set(
+      String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length >= 3 && !stop.has(w))
+    );
+    const tokens = tokenize(textA);
+    if (tokens.size < 3) return false;
+    for (const prev of existingTokenSets) {
+      if (prev.size < 3) continue;
+      let inter = 0;
+      tokens.forEach(w => { if (prev.has(w)) inter++; });
+      const union = tokens.size + prev.size - inter;
+      if (union > 0 && (inter / union) >= threshold) return true;
+    }
+    return false;
+  },
+
+  _tokenizeForDedup(str) {
+    const stop = new Set([
+      'el','la','los','las','un','una','unos','unas','de','del','al','a','en','con','por','para','sin','sobre',
+      'entre','que','cual','cuales','como','cuando','donde','quien','su','sus','se','es','son','fue','fueron',
+      'esta','este','estos','estas','ese','esa','y','o','u','pero','mas','muy','todo','todos','siguiente','siguientes',
+      'opcion','opciones','correcta','correcto','verdadero','falso','caso','practico','pregunta','respuesta'
+    ]);
+    return new Set(
+      String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length >= 3 && !stop.has(w))
+    );
+  },
+
   async generateQuestionsViaLLM({ topic, notes, webKnowledge, count, difficulty, type, timeLimit, onProgress }) {
     const cleanTopic = (this._cleanTopicForSearch ? this._cleanTopicForSearch(topic) : '') || String(topic || '').trim();
     if (!cleanTopic) return [];
     const isCase = type === 'case';
-    const maxTotal = isCase ? 12 : 60;
+    const maxTotal = isCase ? 30 : 80;
     const total = Math.max(1, Math.min(count, maxTotal));
     const perBatch = isCase ? 3 : 8;
     const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
     const diffStr = String(difficulty || '').toLowerCase();
     const diffLabel = /hard|dif[ií]cil|avanz|experto|dificil/.test(diffStr)
-      ? 'AVANZADO (nivel universitario/profesional: análisis, aplicación y casos complejos, con matices técnicos)'
+      ? 'AVANZADO (análisis profundo, detalles técnicos precisos y situaciones complejas)'
       : /easy|f[aá]cil|b[aá]sic|facil/.test(diffStr)
-        ? 'BÁSICO-INTERMEDIO (conceptos claves con precisión, sin ser triviales)'
-        : 'INTERMEDIO-AVANZADO (comprensión profunda, relaciones entre conceptos y aplicación práctica)';
+        ? 'BÁSICO-INTERMEDIO (conceptos claros, accesibles, educativos y entretenidos)'
+        : 'INTERMEDIO (comprensión sólida, ejemplos concretos y aplicación práctica)';
 
-    const refMaterial = (notes && notes.trim().length > 30 ? notes : (webKnowledge?.content || '')).trim().slice(0, 4500);
+    const refMaterial = (notes && notes.trim().length > 30 ? notes : (webKnowledge?.content || '')).trim().slice(0, 4200);
     const angles = [
-      'fundamentos, definiciones precisas y conceptos clave',
-      'procesos, mecanismos o procedimientos paso a paso',
-      'aplicación práctica y resolución de situaciones reales',
-      'datos concretos: nombres, fechas, cifras, fórmulas, autores, normas o estándares',
-      'comparaciones, diferencias y relaciones entre conceptos',
-      'causas, consecuencias e impacto',
-      'errores comunes, malentendidos y casos límite',
-      'historia, evolución y contexto del tema',
-      'análisis crítico, razonamiento y detalles avanzados',
-      'clasificaciones, componentes, partes y estructura interna'
+      'clasificación, tipos principales y características distintivas',
+      'ejemplos concretos, curiosidades reales y datos específicos',
+      'procesos, ciclos, mecanismos o cómo funciona en la práctica',
+      'comparaciones, diferencias clave y relaciones entre elementos',
+      'hábitat, entorno, contexto real o escenarios cotidianos',
+      'causas, consecuencias, adaptaciones e impacto',
+      'errores comunes, mitos vs realidad y casos especiales',
+      'historia, origen, descubrimiento y evolución',
+      'partes, anatomía, componentes y estructura interna',
+      'problemas reales, resolución de situaciones y toma de decisiones',
+      'conservación, cuidado, buenas prácticas y desafíos actuales',
+      'récords, extremos, casos excepcionales y comparativas'
     ];
 
-    const systemPrompt = 'Eres un docente experto y riguroso que diseña exámenes de alta calidad. Respondes ÚNICAMENTE con JSON válido, sin texto adicional, sin markdown, en español.';
+    const systemPrompt = 'Eres un profesor creativo, claro y riguroso que diseña exámenes 100% fieles al tema pedido por el usuario. NUNCA mezcles temas ajenos (por ejemplo, NUNCA hables de "Gobierno de Datos", "Resumen ejecutivo", "empresa" o "auditoría" si el tema es sobre animales, ciencia, historia, deportes, arte o cualquier otra materia). Respondes ÚNICAMENTE con un arreglo JSON válido en español, sin texto adicional ni markdown.';
 
-    const buildUserPrompt = (n, angle, avoid) => {
-      const typeRule = isCase
-        ? `Genera ${n} CASOS PRÁCTICOS situacionales. Formato de cada elemento: {"titulo":"","contexto":"(2 a 3 párrafos con una situación realista, datos y hechos concretos del tema)","pregunta":"","opciones":["","","",""],"correcta":0,"explicacion":"","norma":"(marco, estándar o referencia aplicable)"}`
-        : type === 'boolean'
-          ? `Genera ${n} afirmaciones de VERDADERO/FALSO profundas y no triviales (mitad verdaderas, mitad falsas, con falsedades sutiles y plausibles). Formato: {"tipo":"vf","pregunta":"(afirmación completa)","correcta":true,"explicacion":""}`
-          : type === 'mixed'
-            ? `Genera ${n} preguntas: aproximadamente 70% de opción múltiple y 30% de verdadero/falso. Formato opción múltiple: {"tipo":"opcion","pregunta":"","opciones":["","","",""],"correcta":0,"explicacion":""}. Formato V/F: {"tipo":"vf","pregunta":"(afirmación)","correcta":true,"explicacion":""}`
-            : `Genera ${n} preguntas de opción múltiple. Formato: {"tipo":"opcion","pregunta":"","opciones":["","","",""],"correcta":0,"explicacion":""}`;
+    const buildUserPrompt = (n, angle, avoidList) => {
+      let typeRule = '';
+      if (isCase) {
+        typeRule = `Genera ${n} CASOS PRÁCTICOS SITUACIONALES COMPLETAMENTE DISTINTOS ENTRE SÍ sobre "${cleanTopic}".
+Formato JSON de cada elemento:
+{"titulo":"Título específico y diferente para este caso","contexto":"2 párrafos narrativos realistas, naturales y 100% ambientados en el mundo real de '${cleanTopic}' (ej. si el tema es animales: un rescate veterinario, una reserva natural, un ecosistema, un zoológico o comportamiento animal; NUNCA un caso empresarial genérico salvo que el tema sea de negocios). Cada caso debe tener protagonistas, lugar y problema completamente distintos.","pregunta":"Pregunta específica que solo pueda responderse analizando este caso","opciones":["opción A","opción B","opción C","opción D"],"correcta":0,"explicacion":"Explicación clara de por qué es la respuesta correcta","norma":"Principio científico, ecológico, histórico o marco aplicable al tema"}`;
+      } else if (type === 'boolean') {
+        typeRule = `Genera ${n} afirmaciones distintas de VERDADERO/FALSO sobre "${cleanTopic}" (mitad verdaderas, mitad falsas). Formato: {"tipo":"vf","pregunta":"(afirmación completa y clara)","correcta":true,"explicacion":""}`;
+      } else if (type === 'multi') {
+        typeRule = `Genera ${n} preguntas de MÚLTIPLE RESPUESTA (donde exactamente 2 opciones son correctas y 2 son incorrectas) sobre "${cleanTopic}". Formato: {"tipo":"multi","pregunta":"","opciones":["","","",""],"correctas":[0,2],"explicacion":""}`;
+      } else if (type === 'text') {
+        typeRule = `Genera ${n} preguntas de RESPUESTA CORTA (respuesta de 1 a 3 palabras clave exactas) sobre "${cleanTopic}". Formato: {"tipo":"text","pregunta":"","respuesta":"palabra o frase corta correcta","explicacion":""}`;
+      } else if (type === 'open') {
+        typeRule = `Genera ${n} preguntas ABIERTAS reflexivas y estimulantes sobre "${cleanTopic}". Formato: {"tipo":"open","pregunta":"","explicacion":"Puntos clave esperados en una buena respuesta"}`;
+      } else if (type === 'poll') {
+        typeRule = `Genera ${n} preguntas de ENCUESTA / VOTACIÓN interesantes y sin respuesta única obligatoria sobre "${cleanTopic}". Formato: {"tipo":"poll","pregunta":"","opciones":["","","",""]}`;
+      } else if (type === 'mixed') {
+        typeRule = `Genera ${n} preguntas variadas sobre "${cleanTopic}": combina opción múltiple (~65%) y verdadero/falso (~35%). Formato opción múltiple: {"tipo":"opcion","pregunta":"","opciones":["","","",""],"correcta":0,"explicacion":""}. Formato V/F: {"tipo":"vf","pregunta":"(afirmación)","correcta":true,"explicacion":""}`;
+      } else {
+        typeRule = `Genera ${n} preguntas distintas de OPCIÓN MÚLTIPLE sobre "${cleanTopic}". Formato: {"tipo":"opcion","pregunta":"","opciones":["","","",""],"correcta":0,"explicacion":""}`;
+      }
 
       return `TEMA EXACTO DEL EXAMEN: "${cleanTopic}"
 Nivel de dificultad: ${diffLabel}.
 
 ${typeRule}
 
-REGLAS OBLIGATORIAS:
-- TODAS las preguntas deben tratar específicamente sobre "${cleanTopic}" y su contenido real. Prohibido desviarse a otros temas o hacer preguntas genéricas.
-- Preguntas PROFUNDAS: evalúan comprensión, análisis y aplicación; incluyen datos concretos (nombres, fechas, cifras, fórmulas, autores, normas, componentes, ejemplos reales). Nada de preguntas superficiales tipo "¿qué es X?" salvo que pidan precisión técnica.
-- Opción múltiple: exactamente 4 opciones plausibles y de longitud similar, solo UNA correcta, distractores basados en errores conceptuales reales (nunca absurdos), sin "todas las anteriores" ni "ninguna". "correcta" es el índice 0-3 de la opción correcta y varía de posición entre preguntas.
-- Si no estás seguro de un dato, formula la pregunta sobre un hecho que sí conozcas con certeza. No inventes información.
-- "explicacion": 1 a 2 frases que justifican la respuesta correcta.
-- Enfoque de este lote: ${angle}.${avoid.length ? `\n- NO repitas ni parafrasees estas preguntas ya generadas: ${avoid.slice(-14).map(a => '"' + a.slice(0, 90) + '"').join(' | ')}` : ''}
-${refMaterial ? `\nMATERIAL DE APOYO (úsalo como base y complétalo con tu conocimiento experto del tema):\n"""${refMaterial}"""\n` : ''}
-Devuelve SOLO el arreglo JSON de ${n} elementos.`;
+REGLAS ESTRICTAS:
+1. 100% SOBRE "${cleanTopic}": Todas las preguntas, casos, ejemplos y opciones deben tener total sentido y coherencia con "${cleanTopic}". PROHIBIDO hablar de "Gobierno de Datos", "Resumen ejecutivo" ni usar plantillas empresariales si el tema no es ese.
+2. CERO REPETICIONES: Cada pregunta o caso práctico debe abordar un subtema, ejemplo, especie, personaje, evento o situación COMPLETAMENTE DIFERENTE. No repitas ni el título, ni el contexto, ni la estructura de la pregunta.
+3. CALIDAD REAL: Incluye datos reales, nombres concretos y opciones plausibles de longitud similar (sin "todas las anteriores" ni "ninguna"). Varía la posición del índice "correcta" (0, 1, 2 o 3).
+4. ENFOQUE DE ESTE LOTE: ${angle}.${avoidList.length ? `\n5. YA GENERADAS (PROHIBIDO repetir, parafrasear o usar el mismo ejemplo/escenario):\n- ${avoidList.slice(-18).map(a => a.slice(0, 100)).join('\n- ')}` : ''}
+${refMaterial ? `\nMATERIAL DE APOYO VERIFICADO:\n"""${refMaterial}"""\n` : ''}
+Devuelve ÚNICAMENTE el arreglo JSON válido con exactamente ${n} elementos distintos.`;
     };
 
     const accepted = [];
-    const seen = new Set();
+    const seenKeys = new Set();
+    const seenTitles = new Set();
+    const seenTokenSets = [];
+    const seenContextTokenSets = [];
     const avoid = [];
 
     const convert = (it) => {
       if (!it || typeof it !== 'object') return null;
       const qText = String(it.pregunta || it.question || it.enunciado || '').trim();
-      if (qText.length < 15) return null;
-      const key = norm(qText).slice(0, 70);
-      if (!key || seen.has(key)) return null;
+      if (qText.length < 12) return null;
+
+      // Rechazar contaminaciones de otros temas si el tema pedido no es de datos/negocios
+      const topicIsData = /dama|dmbok|gobierno de datos|data governance|datos maestros|resumen ejecutivo/i.test(cleanTopic);
+      const combinedCheck = `${qText} ${it.titulo || ''} ${it.contexto || ''}`;
+      if (!topicIsData && /\b(gobierno de datos|dama-dmbok|resumen ejecutivo|data governance)\b/i.test(combinedCheck)) {
+        return null;
+      }
+
+      const key = norm(qText).slice(0, 80);
+      if (!key || seenKeys.has(key)) return null;
+      if (!isCase && this._isTextTooSimilar(qText, seenTokenSets, 0.62)) return null;
 
       const tipo = String(it.tipo || '').toLowerCase();
       const explanation = String(it.explicacion || it.explanation || '').trim();
+
+      if (!isCase && (tipo === 'open' || type === 'open')) {
+        seenKeys.add(key);
+        seenTokenSets.push(this._tokenizeForDedup(qText));
+        const q = this.buildQuestionItem(qText, [], '', 'open', timeLimit, 0);
+        q.explanation = explanation;
+        q._llm = true;
+        return q;
+      }
+
+      if (!isCase && (tipo === 'text' || type === 'text')) {
+        const ans = String(it.respuesta || it.answer || it.correcta || '').trim();
+        if (!ans) return null;
+        seenKeys.add(key);
+        seenTokenSets.push(this._tokenizeForDedup(qText));
+        const q = this.buildQuestionItem(qText, [], ans, 'text', timeLimit);
+        q.explanation = explanation;
+        q._llm = true;
+        return q;
+      }
+
+      if (!isCase && (tipo === 'poll' || type === 'poll')) {
+        let opts = Array.isArray(it.opciones) ? it.opciones : (Array.isArray(it.options) ? it.options : []);
+        opts = opts.map(o => String(typeof o === 'string' ? o : (o?.text || '')).replace(/^\s*[A-Da-d][\)\.\-:]\s+/, '').trim()).filter(Boolean);
+        if (opts.length < 2) return null;
+        seenKeys.add(key);
+        seenTokenSets.push(this._tokenizeForDedup(qText));
+        const q = this.buildQuestionItem(qText, opts.slice(0, 4), null, 'poll', timeLimit, 0);
+        q._llm = true;
+        return q;
+      }
 
       if (!isCase && (tipo === 'vf' || typeof it.correcta === 'boolean' || type === 'boolean')) {
         let val = it.correcta;
         if (typeof val === 'string') val = /^(true|verdadero|v|si|sí)$/i.test(val.trim());
         if (typeof val !== 'boolean') return null;
-        seen.add(key);
+        seenKeys.add(key);
+        seenTokenSets.push(this._tokenizeForDedup(qText));
         const q = this.buildQuestionItem(qText, ['Verdadero', 'Falso'], val ? 0 : 1, 'boolean', timeLimit);
         q.explanation = explanation;
         q._llm = true;
@@ -4846,7 +5090,20 @@ Devuelve SOLO el arreglo JSON de ${n} elementos.`;
       const uniq = new Set(opts.map(o => norm(o)));
       if (opts.length < 3 || uniq.size !== opts.length) return null;
       opts = opts.slice(0, 4);
-      let ci = parseInt(it.correcta !== undefined ? it.correcta : it.correctIndex);
+
+      if (!isCase && (tipo === 'multi' || type === 'multi')) {
+        let correctArr = Array.isArray(it.correctas) ? it.correctas : (Array.isArray(it.correctAnswers) ? it.correctAnswers : [0, 1]);
+        correctArr = correctArr.map(x => parseInt(x, 10)).filter(x => !isNaN(x) && x >= 0 && x < opts.length);
+        if (correctArr.length < 2) correctArr = [0, 1];
+        seenKeys.add(key);
+        seenTokenSets.push(this._tokenizeForDedup(qText));
+        const q = this.buildQuestionItem(qText, opts, [...new Set(correctArr)], 'multi', timeLimit);
+        q.explanation = explanation;
+        q._llm = true;
+        return q;
+      }
+
+      let ci = parseInt(it.correcta !== undefined ? it.correcta : it.correctIndex, 10);
       if (isNaN(ci) && typeof it.correcta === 'string') {
         const li = 'abcd'.indexOf(it.correcta.trim().toLowerCase());
         if (li >= 0) ci = li;
@@ -4854,20 +5111,30 @@ Devuelve SOLO el arreglo JSON de ${n} elementos.`;
       if (isNaN(ci) || ci < 0 || ci >= opts.length) return null;
 
       const shuffled = this.shuffleOptions(opts, ci);
-      seen.add(key);
       if (isCase) {
         const ctx = String(it.contexto || it.context || '').trim();
-        if (ctx.length < 60) { seen.delete(key); return null; }
+        const cTitle = String(it.titulo || it.title || `Caso práctico sobre ${cleanTopic}`).trim();
+        const titleKey = norm(cTitle).slice(0, 70);
+        if (ctx.length < 55) return null;
+        if (seenTitles.has(titleKey)) return null;
+        if (this._isTextTooSimilar(ctx, seenContextTokenSets, 0.55)) return null;
+        seenKeys.add(key);
+        seenTitles.add(titleKey);
+        seenTokenSets.push(this._tokenizeForDedup(qText));
+        seenContextTokenSets.push(this._tokenizeForDedup(ctx));
         const q = this.buildQuestionItem(qText, shuffled.options, shuffled.correctAnswer, 'case',
           (timeLimit !== undefined && timeLimit !== null) ? timeLimit : 90, 1500, {
-            caseTitle: String(it.titulo || it.title || 'Caso práctico').trim(),
+            caseTitle: cTitle,
             caseContext: ctx,
             explanation,
-            referenceNorm: String(it.norma || it.referenceNorm || '').trim()
+            referenceNorm: String(it.norma || it.referenceNorm || `Fundamentos de ${cleanTopic}`).trim()
           });
         q._llm = true;
         return q;
       }
+
+      seenKeys.add(key);
+      seenTokenSets.push(this._tokenizeForDedup(qText));
       const q = this.buildQuestionItem(qText, shuffled.options, shuffled.correctAnswer, 'single', timeLimit);
       q.explanation = explanation;
       q._llm = true;
@@ -4888,7 +5155,7 @@ Devuelve SOLO el arreglo JSON de ${n} elementos.`;
       const raw = await this.callFreeLLM([
         { role: 'system', content: systemPrompt },
         { role: 'user', content: buildUserPrompt(job.n, job.angle, avoid) }
-      ], { temperature: 0.6 });
+      ], { temperature: 0.72 });
       const items = this._parseLLMJson(raw);
       let got = 0;
       items.forEach(it => {
@@ -4896,7 +5163,7 @@ Devuelve SOLO el arreglo JSON de ${n} elementos.`;
         const q = convert(it);
         if (q) {
           accepted.push(q);
-          avoid.push(q.text);
+          avoid.push(isCase ? `${q.caseTitle}: ${q.text}` : q.text);
           got++;
         }
       });
@@ -4904,23 +5171,23 @@ Devuelve SOLO el arreglo JSON de ${n} elementos.`;
       return got;
     };
 
-    // Ejecutar en olas de 3 lotes en paralelo
-    const CONCURRENCY = 3;
-    for (let i = 0; i < batchJobs.length; i += CONCURRENCY) {
-      await Promise.all(batchJobs.slice(i, i + CONCURRENCY).map(j => runJob(j).catch(() => 0)));
+    // Ejecutar secuencialmente de 1 en 1 para evitar rate-limit (429) y garantizar que cada lote conozca lo ya generado (cero duplicados)
+    let consecutiveFailures = 0;
+    for (let i = 0; i < batchJobs.length && accepted.length < total; i++) {
+      const got = await runJob(batchJobs[i]).catch(() => 0);
+      if (got === 0) {
+        consecutiveFailures++;
+        if (consecutiveFailures >= 2) break; // Caer rápido al respaldo local si el servicio está caído
+      } else {
+        consecutiveFailures = 0;
+      }
     }
 
-    // Reintento: completar las preguntas faltantes con enfoques distintos
-    for (let round = 0; round < 2 && accepted.length < total; round++) {
-      const missing = total - accepted.length;
-      const jobs = [];
-      let m = missing;
-      while (m > 0) {
-        const n = Math.min(perBatch, m);
-        jobs.push({ n: n + 1, angle: angles[(angleIdx++) % angles.length] });
-        m -= n;
-      }
-      await Promise.all(jobs.slice(0, 3).map(j => runJob(j).catch(() => 0)));
+    // Reintento para completar faltantes si la IA está respondiendo bien
+    for (let round = 0; round < 2 && accepted.length < total && consecutiveFailures < 2; round++) {
+      const missing = Math.min(perBatch, total - accepted.length);
+      const got = await runJob({ n: missing + 1, angle: angles[(angleIdx++) % angles.length] }).catch(() => 0);
+      if (got === 0) break;
     }
 
     return accepted.slice(0, total);
@@ -6072,6 +6339,101 @@ Devuelve SOLO el arreglo JSON de ${n} elementos.`;
         },
         {
           text: `¿Las palabras esdrújulas son aquellas cuya mayor fuerza de voz o acento prosódico recae en la antepenúltima sílaba y, según la regla ortográfica de la RAE, siempre llevan tilde gráfica?`,
+          opts: ['Verdadero', 'Falso'],
+          correct: 0,
+          isBool: true
+        }
+      ];
+    }
+    // 13B. Animales / Fauna / Zoología / Seres Vivos
+    else if (/animal|fauna|zoolog|mascota|vertebrad|invertebrad|mam[ií]fer|reptil|anfibio|\baves?\b|\bpez\b|peces|insecto|selva|biodiversidad/i.test(t)) {
+      candidates = [
+        {
+          text: `¿Cuál de las siguientes características distingue a todos los mamíferos de los demás grupos de animales vertebrados?`,
+          opts: ['Poseen glándulas mamarias para alimentar a sus crías con leche y pelo en alguna etapa de su vida', 'Respiran exclusivamente mediante branquias externas durante toda su vida', 'Tienen el cuerpo cubierto de plumas impermeables y ponen huevos con cáscara dura', 'Carecen de columna vertebral y presentan exoesqueleto de quitina'],
+          correct: 0,
+          isBool: false
+        },
+        {
+          text: `¿Qué animal marino es en realidad un mamífero que respira aire por pulmones y no un pez?`,
+          opts: ['La ballena azul', 'El tiburón blanco', 'La mantarraya gigante', 'El pez espada'],
+          correct: 0,
+          isBool: false
+        },
+        {
+          text: `¿Cómo se denomina el proceso biológico de transformación física mediante el cual una oruga se convierte en mariposa o un renacuajo en rana?`,
+          opts: ['Metamorfosis', 'Fotosíntesis', 'Hibernación', 'Polinización'],
+          correct: 0,
+          isBool: false
+        },
+        {
+          text: `¿Cuál de estos animales pertenece al grupo de los artrópodos (invertebrados con patas articuladas y exoesqueleto)?`,
+          opts: ['La araña y la hormiga', 'La lombriz de tierra', 'La estrella de mar', 'El pulpo común'],
+          correct: 0,
+          isBool: false
+        },
+        {
+          text: `¿Por qué las ranas, sapos y salamandras dependen tanto de ambientes húmedos para sobrevivir?`,
+          opts: ['Porque realizan gran parte de su respiración a través de su piel fina y húmeda (respiración cutánea)', 'Porque sus escamas secas se agrietan si no nadan cada hora', 'Porque solo pueden comer algas sumergidas en ríos profundos', 'Porque necesitan agua salada para mantener sus plumas limpias'],
+          correct: 0,
+          isBool: false
+        },
+        {
+          text: `¿Cuál es el mamífero terrestre más rápido del planeta, capaz de superar los 100 km/h en carreras cortas?`,
+          opts: ['El guepardo (chita)', 'El león africano', 'El galgo europeo', 'El antílope americano'],
+          correct: 0,
+          isBool: false
+        },
+        {
+          text: `Según su tipo de alimentación, ¿cómo se clasifican los animales como el oso pardo y el cerdo que consumen tanto plantas como carne?`,
+          opts: ['Omnívoros', 'Herbívoros estrictos', 'Carnívoros obligados', 'Insectívoros'],
+          correct: 0,
+          isBool: false
+        },
+        {
+          text: `¿Qué mamífero australiano es famoso por ser uno de los pocos monotremas que pone huevos en lugar de parir crías vivas?`,
+          opts: ['El ornitorrinco', 'El canguro rojo', 'El koala', 'El demonio de Tasmania'],
+          correct: 0,
+          isBool: false
+        },
+        {
+          text: `¿Qué estructura ósea especial poseen las aves voladoras que reduce su peso corporal y les facilita el vuelo?`,
+          opts: ['Huesos huecos o neumáticos con cámaras de aire', 'Huesos macizos rellenos de calcio denso', 'Cartílago blando sin columna vertebral', 'Caparazón dorsal articulado'],
+          correct: 0,
+          isBool: false
+        },
+        {
+          text: `¿Qué papel ecológico fundamental cumplen las abejas y los colibríes en los ecosistemas terrestres?`,
+          opts: ['Son polinizadores clave que permiten la reproducción de miles de especies de plantas con flores', 'Son depredadores tope que controlan las poblaciones de grandes mamíferos', 'Son descomponedores que transforman rocas en suelo mineral', 'Son parásitos exclusivos de los bosques polares'],
+          correct: 0,
+          isBool: false
+        },
+        {
+          text: `¿Cuál de los siguientes animales es un reptil de sangre fría (ectotermo) con el cuerpo cubierto de escamas?`,
+          opts: ['La iguana verde', 'La salamandra tigre', 'El pingüino emperador', 'El murciélago frugívoro'],
+          correct: 0,
+          isBool: false
+        },
+        {
+          text: `¿Qué mecanismo de supervivencia utilizan animales como el oso negro o las marmotas para reducir su metabolismo y temperatura corporal durante el invierno?`,
+          opts: ['La hibernación', 'La ecolocalización', 'El mimetismo batesiano', 'La bioluminiscencia'],
+          correct: 0,
+          isBool: false
+        },
+        {
+          text: `¿Los murciélagos son los únicos mamíferos capaces de realizar un vuelo activo y sostenido?`,
+          opts: ['Verdadero', 'Falso'],
+          correct: 0,
+          isBool: true
+        },
+        {
+          text: `¿Los tiburones pertenecen al grupo de los mamíferos marinos porque viven en el océano?`,
+          opts: ['Falso', 'Verdadero'],
+          correct: 0,
+          isBool: true
+        },
+        {
+          text: `¿Los animales invertebrados representan más del 95% de todas las especies animales conocidas en la Tierra?`,
           opts: ['Verdadero', 'Falso'],
           correct: 0,
           isBool: true

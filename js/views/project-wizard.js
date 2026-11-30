@@ -7081,22 +7081,31 @@ collectCurrentStepInputs() {
     const cleanTopic = topic.charAt(0).toUpperCase() + topic.slice(1);
     const topicLower = topic.toLowerCase();
 
-    // 1. Detectar categoría idónea
-    let chosenCat = 'tecnologia';
-    let chosenSubtype = 'Gobierno de Datos e IA';
+    // 1. Detectar categoría y enfoque idóneo para CUALQUIER tema (sin forzar "Gobierno de Datos")
+    let chosenCat = 'cultura';
+    let chosenSubtype = 'Proyecto Educativo / Investigación';
 
-    if (/robot|programaci[oó]n|software|ia\b|inteligencia artificial|app|web|comput|tecnol/i.test(topicLower)) {
+    if (/gobierno de datos|data governance|dama|dmbok|datos maestros/i.test(topicLower)) {
       chosenCat = 'tecnologia';
       chosenSubtype = 'Gobierno de Datos e IA';
-    } else if (/recicl|ambient|planeta|ecolog|agua|clima|solar|energ[ií]|naturaleza|verde/i.test(topicLower)) {
-      chosenCat = 'sostenibilidad' || 'ciencia';
-      chosenSubtype = 'Investigación Aplicada';
-    } else if (/salud|medic|nutrici[oó]n|enfermedad|bienestar|mental/i.test(topicLower)) {
-      chosenCat = 'salud' || 'ciencia';
-      chosenSubtype = 'Simulador / Laboratorio Interactivo';
+    } else if (/robot|programaci[oó]n|software|\bia\b|inteligencia artificial|app|web|comput|tecnol/i.test(topicLower)) {
+      chosenCat = 'tecnologia';
+      chosenSubtype = 'Innovación Tecnológica';
+    } else if (/animal|fauna|zoolog|mascota|biolog|naturaleza|ecosistema|planta|selva|recicl|ambient|planeta|ecolog|agua|clima|solar|energ[ií]|verde/i.test(topicLower)) {
+      chosenCat = 'ciencias';
+      chosenSubtype = 'Ciencias Naturales e Investigación';
+    } else if (/salud|medic|nutrici[oó]n|enfermedad|bienestar|mental|cuerpo humano/i.test(topicLower)) {
+      chosenCat = 'ciencias';
+      chosenSubtype = 'Salud y Bienestar';
     } else if (/educaci[oó]n|colegio|escuela|aprendizaje|aula|did[aá]ct/i.test(topicLower)) {
-      chosenCat = 'educacion';
+      chosenCat = 'cultura';
       chosenSubtype = 'Plataforma Educativa / EdTech';
+    } else if (/historia|geograf|social|colombia|cultura|arte|m[uú]sica|literatura|deporte/i.test(topicLower)) {
+      chosenCat = 'sociales';
+      chosenSubtype = 'Cultura, Sociedad e Investigación';
+    } else if (/matem[aá]tic|f[ií]sica|qu[ií]mica|astronom|universo|espacio/i.test(topicLower)) {
+      chosenCat = 'ciencias';
+      chosenSubtype = 'Ciencia y Experimentación';
     }
 
     const catObj = (window.appState?.categories || []).find(c => c.id === chosenCat) || (window.appState?.categories || [])[0];
@@ -7241,6 +7250,9 @@ collectCurrentStepInputs() {
     d.landingConfig.publicName = generatedTitle;
     d.landingConfig.landingTitle = generatedTitle;
     d.landingConfig.publicDescription = generatedShortDesc;
+    d.landingConfig.visibleCategory = catObj?.name || chosenSubtype;
+    d.landingConfig.tags = [cleanTopic, chosenSubtype, catObj?.name || 'Educación'];
+    d.tags = [cleanTopic, chosenSubtype, catObj?.name || 'Educación'];
     d.landingConfig.slug = this.slugify(generatedTitle);
 
     // Guardar en almacenamiento
