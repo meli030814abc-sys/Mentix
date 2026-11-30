@@ -161,167 +161,214 @@ window.HomeView = {
       return matchCat && matchSearch;
     });
 
-    const popularChallenges = [...quizChallenges].sort((a, b) => (b.plays || 0) - (a.plays || 0)).slice(0, 4);
+    const popularChallenges = [...quizChallenges].sort((a, b) => (b.plays || 0) - (a.plays || 0)).slice(0, 3);
+    const pastelPalette = ['#ede9fe', '#fef3c7', '#dcfce7', '#e0f2fe', '#cffafe', '#ffedd5', '#fce7f3'];
+
+    // Resaltar pestaña Inicio activa en el navbar
+    const navHome = document.getElementById('nav-home-link');
+    if (navHome) navHome.classList.add('is-active');
 
     container.innerHTML = `
-      <!-- Hero Principal Juvenil y Gamer -->
-      <section style="text-align: center; padding: 3rem 1rem 2.5rem; max-width: 900px; margin: 0 auto; position: relative;">
-        <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(0, 245, 212, 0.12); border: 1px solid var(--neon-cyan); padding: 0.4rem 1.1rem; border-radius: 9999px; margin-bottom: 1.25rem;">
-          <span style="animation: timer-pulse 1s infinite alternate;">⚡</span>
-          <span style="font-weight: 800; font-size: 0.85rem; color: var(--neon-cyan); letter-spacing: 0.05em; text-transform: uppercase;">¡Temporada de Retos 2026 Activa!</span>
-        </div>
+      <!-- 1. HERO PRINCIPAL AZUL-ÍNDIGO CON ILUSTRACIÓN 3D -->
+      <section class="mx2-hero-wrap">
+        <div class="mx2-hero-inner">
+          <div>
+            <div class="mx2-hero-badge">
+              <span>🛡️</span>
+              <span>Evaluación · Aprendizaje · Analítica · Gobernanza de Datos</span>
+            </div>
 
-        <h1 style="font-size: clamp(2.5rem, 6vw, 4.2rem); line-height: 1.08; margin-bottom: 1rem;">
-          <span class="gradient-title">🧠 MENTIX</span>
-        </h1>
-        
-        <p style="font-size: clamp(1.1rem, 2.2vw, 1.4rem); color: var(--text-secondary); max-width: 650px; margin: 0 auto 2.2rem; font-weight: 500;">
-          ¿Tienes lo necesario para llegar al primer lugar?
-        </p>
+            <h1 class="mx2-hero-title">MENTIX</h1>
 
-        <!-- Botones de Acción Principales Estilo Cápsula 3D Gaming -->
-        <div class="hero-capsule-group">
-          <button class="hero-capsule-btn hero-capsule-join" onclick="window.appRouter.navigate('lobby-join')">
-            <span class="hero-capsule-gloss"></span>
-            <span class="hero-capsule-streaks"></span>
-            <span class="hero-capsule-icon">🎮</span>
-            <span class="hero-capsule-divider"></span>
-            <span class="hero-capsule-label">Unirse a un código</span>
-          </button>
-          ${currentUser && currentUser.isGuest ? '' : `<button class="hero-capsule-btn hero-capsule-create" onclick="window.appRouter.navigate('creator')">
-            <span class="hero-capsule-gloss"></span>
-            <span class="hero-capsule-streaks"></span>
-            <span class="hero-capsule-icon">🚀</span>
-            <span class="hero-capsule-divider"></span>
-            <span class="hero-capsule-label">Crear un reto</span>
-          </button>`}
-          ${!currentUser ? `
-            <button class="hero-capsule-btn hero-capsule-profile" onclick="window.appRouter.openAuthModal('login')">
-              <span class="hero-capsule-gloss"></span>
-              <span class="hero-capsule-streaks"></span>
-              <span class="hero-capsule-icon">👤</span>
-              <span class="hero-capsule-divider"></span>
-              <span class="hero-capsule-label">Iniciar sesión</span>
-            </button>
-            <button class="hero-capsule-btn hero-capsule-create" onclick="window.appRouter.openAuthModal('register')">
-              <span class="hero-capsule-gloss"></span>
-              <span class="hero-capsule-streaks"></span>
-              <span class="hero-capsule-icon">✨</span>
-              <span class="hero-capsule-divider"></span>
-              <span class="hero-capsule-label">Registrarse</span>
-            </button>
-          ` : `
-            <button class="hero-capsule-btn hero-capsule-profile" onclick="window.appRouter.navigate('profile')">
-              <span class="hero-capsule-gloss"></span>
-              <span class="hero-capsule-streaks"></span>
-              <span class="hero-capsule-icon">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(currentUser, 28) : (currentUser.avatar || '🦊')}</span>
-              <span class="hero-capsule-divider"></span>
-              <span class="hero-capsule-label">Mi Perfil (${currentUser.levelName || 'Principiante'})</span>
-            </button>
-          `}
-        </div>
+            <p class="mx2-hero-subtitle">
+              Evalúa, aprende y demuestra tus competencias en un ecosistema inteligente, transparente y seguro.
+            </p>
 
-        <!-- Buscador Inteligente -->
-        <div style="max-width: 550px; margin: 0 auto; position: relative;">
-          <input 
-            type="text" 
-            id="home-search-input" 
-            placeholder="🔍 Buscar por tema, materia o creador..."
-            value="${this.searchQuery}"
-            oninput="window.HomeView.handleSearch(this.value)"
-            style="width: 100%; padding: 0.9rem 1.25rem; border-radius: var(--border-radius-lg); background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 1rem; outline: none; transition: var(--transition-normal);"
-            onfocus="this.style.borderColor='var(--neon-cyan)'"
-            onblur="this.style.borderColor='var(--border-color)'"
-          />
+            <div class="mx2-pillars">
+              <div class="mx2-pillar">
+                <div class="mx2-pillar-ico">🛡️</div>
+                <span>Confiable y trazable</span>
+              </div>
+              <div class="mx2-pillar">
+                <div class="mx2-pillar-ico">🔗</div>
+                <span>Con gobernanza de datos</span>
+              </div>
+              <div class="mx2-pillar">
+                <div class="mx2-pillar-ico">👥</div>
+                <span>Inclusivo y equitativo</span>
+              </div>
+              <div class="mx2-pillar">
+                <div class="mx2-pillar-ico">✨</div>
+                <span>Con inteligencia artificial</span>
+              </div>
+            </div>
+
+            <!-- Buscador Blanco Redondeado con atajo Ctrl + K -->
+            <div class="mx2-search-box">
+              <span style="font-size: 1.05rem; color: #64748b;">🔍</span>
+              <input 
+                type="text" 
+                id="home-search-input" 
+                placeholder="Buscar retos, exámenes, temas o creadores..."
+                value="${this.searchQuery}"
+                oninput="window.HomeView.handleSearch(this.value)"
+              />
+              <span class="mx2-search-kbd">Ctrl + K</span>
+            </div>
+          </div>
+
+          <div class="mx2-hero-art">
+            <img src="assets/mentix_hero_character.jpg?v=20261130" alt="Estudiante Mentix 3D" loading="eager" />
+          </div>
         </div>
       </section>
 
-      <!-- Carrusel / Filtros de Categorías -->
-      <section style="max-width: 1200px; margin: 0 auto 2.5rem; padding: 0 1.25rem;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
-          <h2 style="font-size: 1.4rem; display: flex; align-items: center; gap: 0.5rem;">
-            <span>📚</span> Explorar Categorías
-          </h2>
-          <button class="btn btn-outline" style="font-size: 0.85rem; padding: 0.4rem 0.8rem;" onclick="window.appRouter.openCategoryModal()">
-            <span>➕</span> Nueva Categoría
+      <!-- 2. CONTENIDO PRINCIPAL (ANCHO COMPLETO, SIN PANEL DE PROGRESO) -->
+      <div class="mx2-container">
+        <!-- Tres Tarjetas de Acción Vibrantes -->
+        <div class="mx2-action-grid">
+          <button type="button" class="mx2-action-card mx2-action-blue" onclick="window.appRouter.navigate('lobby-join')">
+            <div class="mx2-action-left">
+              <div class="mx2-action-icon">📋</div>
+              <div>
+                <div class="mx2-action-title">Presentar Examen</div>
+                <div class="mx2-action-sub">Evaluaciones formales con seguimiento</div>
+              </div>
+            </div>
+            <span class="mx2-action-arrow">→</span>
+          </button>
+
+          <button type="button" class="mx2-action-card mx2-action-violet" onclick="${currentUser && currentUser.isGuest ? "document.getElementById('mentix-all-retos')?.scrollIntoView({behavior:'smooth'})" : "window.appRouter.navigate('creator')"}">
+            <div class="mx2-action-left">
+              <div class="mx2-action-icon">🎮</div>
+              <div>
+                <div class="mx2-action-title">${currentUser && currentUser.isGuest ? 'Resolver Quiz' : 'Crear un Reto'}</div>
+                <div class="mx2-action-sub">${currentUser && currentUser.isGuest ? 'Evaluaciones rápidas y dinámicas' : 'Crea exámenes y quizzes con IA'}</div>
+              </div>
+            </div>
+            <span class="mx2-action-arrow">→</span>
+          </button>
+
+          <button type="button" class="mx2-action-card mx2-action-pink" onclick="document.getElementById('mentix-all-retos')?.scrollIntoView({behavior:'smooth'})">
+            <div class="mx2-action-left">
+              <div class="mx2-action-icon">🚩</div>
+              <div>
+                <div class="mx2-action-title">Explorar Retos</div>
+                <div class="mx2-action-sub">Pon a prueba tus competencias</div>
+              </div>
+            </div>
+            <span class="mx2-action-arrow">→</span>
           </button>
         </div>
 
-        <div class="exam-cat-strip">
-          <button
-            type="button"
-            class="exam-cat-pill ${this.activeCategory === 'all' ? 'is-active' : ''}"
-            style="--cat-accent: #0284c7; --cat-accent-2: #06b6d4;"
-            onclick="window.HomeView.filterCategory('all')">
-            <span class="exam-cat-icon">🌟</span>
-            <span class="exam-cat-label">Todos</span>
-            <span class="exam-cat-count">${quizChallenges.length}</span>
-          </button>
-          ${categories.map(cat => {
-            const catAccent = cat.color || '#6366f1';
-            const catCount = quizChallenges.filter(c => c.category === cat.id).length;
-            const isActive = this.activeCategory === cat.id;
-            return `
+        <!-- Explorar por Categorías (Píldoras Pastel) -->
+        <section style="margin-bottom: 2.3rem;">
+          <div class="mx2-section-head">
+            <h2 class="mx2-section-title">
+              <span style="color:#6366f1;">⊞</span>
+              <span>Explorar por categorías</span>
+            </h2>
+            <button class="btn btn-outline" style="font-size: 0.84rem; padding: 0.42rem 0.9rem; border-radius: 999px;" onclick="window.appRouter.openCategoryModal()">
+              <span>➕</span> Nueva Categoría
+            </button>
+          </div>
+
+          <div class="mx2-cat-strip">
             <button
               type="button"
-              class="exam-cat-pill ${isActive ? 'is-active' : ''}"
-              style="--cat-accent: ${catAccent};"
-              onclick="window.HomeView.filterCategory('${cat.id}')">
-              <span class="exam-cat-icon">${cat.icon}</span>
-              <span class="exam-cat-label">${cat.name}</span>
-              ${catCount > 0 ? `<span class="exam-cat-count">${catCount}</span>` : ''}
+              class="mx2-cat-pill ${this.activeCategory === 'all' ? 'is-active' : ''}"
+              onclick="window.HomeView.filterCategory('all')">
+              <span>★</span>
+              <span>Todas</span>
+              <span class="mx2-cat-count">${quizChallenges.length}</span>
             </button>
-          `;
-          }).join('')}
-        </div>
-      </section>
-
-      <!-- Retos Populares / Destacados -->
-      <section style="max-width: 1200px; margin: 0 auto 3.5rem; padding: 0 1.25rem;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
-          <div>
-            <h2 style="font-size: 1.6rem; display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.25rem;">
-              <span class="glow-text-cyan">🔥</span> Retos Populares
-            </h2>
-            <p style="color: var(--text-secondary); font-size: 0.95rem; margin: 0;">Los desafíos más jugados por la comunidad de MENTIX</p>
+            ${categories.map((cat, idx) => {
+              const pastelBg = pastelPalette[idx % pastelPalette.length];
+              const catCount = quizChallenges.filter(c => c.category === cat.id).length;
+              const isActive = this.activeCategory === cat.id;
+              return `
+                <button
+                  type="button"
+                  class="mx2-cat-pill ${isActive ? 'is-active' : ''}"
+                  style="--mx-pill-bg: ${pastelBg};"
+                  onclick="window.HomeView.filterCategory('${cat.id}')">
+                  <span>${cat.icon || '📚'}</span>
+                  <span>${cat.name}</span>
+                  ${catCount > 0 ? `<span class="mx2-cat-count">${catCount}</span>` : ''}
+                </button>
+              `;
+            }).join('')}
           </div>
-        </div>
+        </section>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
-          ${popularChallenges.length === 0 ? `
-            <div class="glass-panel" style="grid-column: 1 / -1; text-align: center; padding: 2.5rem; border: 1.5px dashed var(--border-color); border-radius: 16px;">
-              <span style="font-size: 2.2rem; display: block; margin-bottom: 0.5rem;">🚀</span>
-              <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem;">Aún no hay retos creados</h3>
-              <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">Crea tu primer cuestionario interactivo para que aparezca aquí.</p>
-              ${currentUser && currentUser.isGuest ? '' : `<button class="btn btn-cyan" onclick="window.appRouter.navigate('creator')" style="font-weight: 800;">🚀 Crear Reto</button>`}
+        <!-- Retos Destacados (Ancho completo, sin Mi Progreso) -->
+        ${!this.searchQuery && this.activeCategory === 'all' && popularChallenges.length > 0 ? `
+          <section style="margin-bottom: 2.6rem;">
+            <div class="mx2-section-head">
+              <div>
+                <h2 class="mx2-section-title">
+                  <span>👑</span>
+                  <span>Retos destacados</span>
+                </h2>
+                <p class="mx2-section-sub">Desafíos seleccionados por la comunidad de MENTIX</p>
+              </div>
+              <a href="javascript:void(0)" onclick="document.getElementById('mentix-all-retos')?.scrollIntoView({behavior:'smooth'})" style="font-size:0.88rem; font-weight:800; color:#6366f1; text-decoration:none;">
+                Ver más retos →
+              </a>
             </div>
-          ` : popularChallenges.map(c => this.renderCard(c)).join('')}
-        </div>
-      </section>
 
+            <div class="mx2-cards-grid">
+              ${popularChallenges.map(c => this.renderCard(c)).join('')}
+            </div>
+          </section>
+        ` : ''}
 
-      <!-- Todos los Retos / Resultados de Búsqueda -->
-      <section style="max-width: 1200px; margin: 0 auto 4rem; padding: 0 1.25rem;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
-          <div>
-            <h2 style="font-size: 1.6rem; display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.25rem;">
-              <span class="glow-text-cyan">⚡</span> Todos los Retos
-            </h2>
-            <p style="color: var(--text-secondary); font-size: 0.95rem; margin: 0;">Explora y demuestra tus habilidades en cualquier área</p>
+        <!-- Todos los Retos / Resultados de Búsqueda -->
+        <section id="mentix-all-retos" style="margin-bottom: 2.5rem;">
+          <div class="mx2-section-head">
+            <div>
+              <h2 class="mx2-section-title">
+                <span>⚡</span>
+                <span>${this.searchQuery ? 'Resultados de búsqueda' : (this.activeCategory === 'all' ? 'Todos los Retos' : 'Retos de la categoría')}</span>
+              </h2>
+              <p class="mx2-section-sub">Explora y demuestra tus habilidades en cualquier área</p>
+            </div>
           </div>
-        </div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.5rem;">
-          ${filtered.length === 0 ? `
-            <div class="glass-panel" style="grid-column: 1 / -1; text-align: center; padding: 2.5rem; border: 1.5px dashed var(--border-color); border-radius: 16px;">
-              <span style="font-size: 2.2rem; display: block; margin-bottom: 0.5rem;">🎮</span>
-              <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem;">No hay retos disponibles</h3>
-              <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">Crea tu primer cuestionario interactivo para empezar a jugar con tus estudiantes.</p>
-              ${currentUser && currentUser.isGuest ? '' : `<button class="btn btn-cyan" onclick="window.appRouter.navigate('creator')" style="font-weight: 800;">🚀 Crear Reto</button>`}
+          <div class="mx2-cards-grid">
+            ${filtered.length === 0 ? `
+              <div class="glass-panel" style="grid-column: 1 / -1; text-align: center; padding: 2.5rem; border: 1.5px dashed var(--border-color); border-radius: 20px;">
+                <span style="font-size: 2.2rem; display: block; margin-bottom: 0.5rem;">🎮</span>
+                <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem;">No hay retos disponibles</h3>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">Crea tu primer cuestionario interactivo para empezar a jugar con tus estudiantes.</p>
+                ${currentUser && currentUser.isGuest ? '' : `<button class="btn btn-cyan" onclick="window.appRouter.navigate('creator')" style="font-weight: 800;">🚀 Crear Reto</button>`}
+              </div>
+            ` : filtered.map(c => this.renderCard(c)).join('')}
+          </div>
+        </section>
+
+        <!-- Banner Inferior: Una evaluación con propósito -->
+        <section class="mx2-purpose-banner">
+          <div class="mx2-purpose-left">
+            <div class="mx2-purpose-icon">🎯</div>
+            <div>
+              <h3 style="margin: 0 0 0.25rem 0; font-size: 1.15rem; font-weight: 900; color: var(--text-primary);">
+                Una evaluación con propósito
+              </h3>
+              <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.45; max-width: 560px;">
+                MENTIX integra tecnología, inteligencia artificial y gobernanza de datos para una evaluación más transparente, inclusiva y basada en evidencia.
+              </p>
             </div>
-          ` : filtered.map(c => this.renderCard(c)).join('')}
-        </div>
-      </section>
+          </div>
+          <div style="display: flex; align-items: center; gap: 1.25rem;">
+            <span style="font-size: 2.8rem; filter: drop-shadow(0 8px 16px rgba(99,102,241,0.28));">💻🛡️</span>
+            <button type="button" class="mx2-purpose-cta" onclick="window.appRouter.navigate('projects')">
+              <span>Conoce más</span>
+              <span>→</span>
+            </button>
+          </div>
+        </section>
+      </div>
     `;
   },
 
@@ -334,7 +381,7 @@ window.HomeView = {
       : (projectType === 'video' ? `window.appRouter.openVideo('${challenge.id}')` : `window.appRouter.startChallengePreview('${challenge.id}')`);
 
     return `
-      <div class="challenge-card" onclick="${cardAction}" style="cursor: pointer;">
+      <div class="challenge-card mx2-exam-card" onclick="${cardAction}" style="cursor: pointer;">
         <div class="challenge-banner" style="background-image: url('${challenge.banner || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600'}'); position: relative; height: 165px; border-radius: 16px 16px 0 0; overflow: hidden; display: flex; align-items: flex-end; padding: 1rem;">
           
           <!-- Insignia Superior Izquierda: Tipo de Proyecto o Dificultad -->
@@ -489,6 +536,11 @@ window.HomeView = {
   handleSearch(val) {
     this.searchQuery = val;
     this.render();
+    const inp = document.getElementById('home-search-input');
+    if (inp) {
+      inp.focus();
+      try { inp.setSelectionRange(val.length, val.length); } catch (e) {}
+    }
   },
 
   filterCategory(catId) {
@@ -506,3 +558,15 @@ window.HomeView = {
     window.appRouter.navigate('lobby-join', { pin: pin });
   }
 };
+
+// Atajo Ctrl+K para enfocar el buscador principal de MENTIX
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
+    const inp = document.getElementById('home-search-input');
+    if (inp && document.getElementById('view-home')?.classList.contains('active')) {
+      e.preventDefault();
+      inp.focus();
+      inp.select();
+    }
+  }
+});
