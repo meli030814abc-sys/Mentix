@@ -466,23 +466,17 @@ window.HomeView = {
               ` : `
                 <button 
                   class="btn btn-cyan" 
-                  style="padding: 0.44rem 0.8rem; font-size: 0.84rem; font-weight: 800; white-space: nowrap;"
+                  title="Practicar y responder este examen tú solo"
+                  style="padding: 0.46rem 0.9rem; font-size: 0.85rem; font-weight: 800; white-space: nowrap; flex: 1;"
                   onclick="event.stopPropagation(); window.appRouter.startSinglePlayer('${challenge.id}')">
-                  ▶️ Jugar
+                  ▶️ Jugar solo
                 </button>
                 <button 
                   class="btn btn-primary" 
-                  title="Crear Sala con Preguntas Presentadas (Proyector / Estilo Kahoot)"
-                  style="padding: 0.44rem 0.8rem; font-size: 0.84rem; font-weight: 800; white-space: nowrap;"
-                  onclick="event.stopPropagation(); window.appRouter.hostRoom('${challenge.id}', 'presented')">
-                  🚀 Sala
-                </button>
-                <button 
-                  class="btn btn-sala-normal" 
-                  title="Crear Sala Normal: Preguntas y respuestas en la pantalla de cada jugador"
-                  style="padding: 0.44rem 0.8rem; font-size: 0.84rem; font-weight: 800; display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap;"
-                  onclick="event.stopPropagation(); window.appRouter.hostRoom('${challenge.id}', 'normal')">
-                  <span>🎮</span> <span>Sala Normal</span>
+                  title="Presentar examen en vivo (elige con preguntas proyectadas o modo normal)"
+                  style="padding: 0.46rem 0.95rem; font-size: 0.85rem; font-weight: 800; white-space: nowrap; flex: 1; background: linear-gradient(135deg, #ec4899, #8b5cf6); border: none;"
+                  onclick="event.stopPropagation(); window.appRouter.openPresentExamModal('${challenge.id}')">
+                  📝 Presentar examen
                 </button>
               `)}
             </div>

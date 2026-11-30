@@ -198,13 +198,10 @@ window.ProfileView = {
                         🛡️ Antitrampa
                       </button>
                       <button class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="window.appRouter.startSinglePlayer('${c.id}')">
-                        ▶️ Jugar
+                        ▶️ Jugar solo
                       </button>
-                      <button class="btn btn-primary" title="Crear Sala con Preguntas Presentadas (Proyector)" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="window.appRouter.hostRoom('${c.id}', 'presented')">
-                        🚀 Sala
-                      </button>
-                      <button class="btn btn-sala-normal" title="Crear Sala Normal: Preguntas y respuestas en la pantalla de cada jugador" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="window.appRouter.hostRoom('${c.id}', 'normal')">
-                        🎮 Sala Normal
+                      <button class="btn btn-primary" title="Presentar examen en vivo" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; background: linear-gradient(135deg, #ec4899, #8b5cf6); border: none;" onclick="window.appRouter.openPresentExamModal('${c.id}')">
+                        📝 Presentar examen
                       </button>
                       <button class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="window.appRouter.navigate('creator', { editId: '${c.id}' })">
                         ✏️ Editar
@@ -339,13 +336,10 @@ window.ProfileView = {
                       <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
                         ${item.status === 'completed' ? `
                           <button class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="window.appRouter.startSinglePlayer('${item.challengeId}')">
-                            🔄 Reintentar
+                            🔄 Jugar solo
                           </button>
-                          <button class="btn btn-primary" title="Crear Sala con Preguntas Presentadas (Proyector)" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="window.appRouter.hostRoom('${item.challengeId}', 'presented')">
-                            🚀 Sala
-                          </button>
-                          <button class="btn btn-sala-normal" title="Crear Sala Normal: Preguntas y respuestas en la pantalla de cada jugador" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="window.appRouter.hostRoom('${item.challengeId}', 'normal')">
-                            🎮 Sala Normal
+                          <button class="btn btn-primary" title="Presentar examen en vivo" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; background: linear-gradient(135deg, #ec4899, #8b5cf6); border: none;" onclick="window.appRouter.openPresentExamModal('${item.challengeId}')">
+                            📝 Presentar examen
                           </button>
                           <button class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; border-color: rgba(0,245,212,0.4); color: var(--neon-cyan);" onclick="window.ProfileView.showAttemptResults('${item.id}')">
                             📊 Resultados

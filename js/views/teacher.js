@@ -543,27 +543,19 @@ window.TeacherView = {
                   <div class="t3d-quiz-actions">
                     <button 
                       class="t3d-card-btn t3d-card-btn-test" 
-                      title="Probar examen como estudiante"
+                      title="Practicar este examen tú solo"
                       onclick="window.appRouter.startSinglePlayer('${c.id}')"
                     >
                       <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Play%20button/3D/play_button_3d.png" class="t3d-ico-sm" alt="" />
-                      <span>Probar</span>
+                      <span>Jugar solo</span>
                     </button>
                     <button 
                       class="t3d-card-btn t3d-btn-primary" 
-                      title="Proyectar en pantalla grande (Estilo Kahoot)"
-                      onclick="window.appRouter.hostRoom('${c.id}', 'presented')"
+                      title="Presentar examen en vivo (con preguntas o modo normal)"
+                      onclick="window.appRouter.openPresentExamModal('${c.id}')"
                     >
-                      <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Television/3D/television_3d.png" class="t3d-ico-sm" alt="" />
-                      <span>Proyectar</span>
-                    </button>
-                    <button 
-                      class="t3d-card-btn t3d-btn-cyan" 
-                      title="Sala normal para celulares"
-                      onclick="window.appRouter.hostRoom('${c.id}', 'normal')"
-                    >
-                      <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Video%20game/3D/video_game_3d.png" class="t3d-ico-sm" alt="" />
-                      <span>Móvil</span>
+                      <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Memo/3D/memo_3d.png" class="t3d-ico-sm" alt="" />
+                      <span>Presentar examen</span>
                     </button>
                     ${isCreatorOrAdmin ? `
                       <button 

@@ -155,6 +155,12 @@ class AppRouter {
           }
           return true;
         }
+        if (viewPart === 'game' || viewPart === 'leaderboard' || viewPart === 'podium') {
+          if (!window.GameView || !window.GameView.challenge) {
+            this.showExamExitedScreen();
+            return true;
+          }
+        }
         this.navigate(viewPart, params, false);
         return true;
       }
@@ -171,6 +177,10 @@ class AppRouter {
       if (saved) {
         const route = JSON.parse(saved);
         if (route && route.view) {
+          if ((route.view === 'game' || route.view === 'leaderboard' || route.view === 'podium') && (!window.GameView || !window.GameView.challenge)) {
+            this.showExamExitedScreen();
+            return true;
+          }
           this.navigate(route.view, route.params || {}, false);
           return true;
         }
@@ -538,14 +548,32 @@ class AppRouter {
 
       case 'game':
         document.getElementById('view-game')?.classList.add('active');
+        setTimeout(() => {
+          const vg = document.getElementById('view-game');
+          if (this.currentView === 'game' && vg && vg.classList.contains('active') && (!window.GameView?.challenge || !vg.innerHTML.trim())) {
+            this.showExamExitedScreen();
+          }
+        }, 180);
         break;
 
       case 'leaderboard':
         document.getElementById('view-leaderboard')?.classList.add('active');
+        setTimeout(() => {
+          const vl = document.getElementById('view-leaderboard');
+          if (this.currentView === 'leaderboard' && vl && vl.classList.contains('active') && !vl.innerHTML.trim()) {
+            this.showExamExitedScreen();
+          }
+        }, 180);
         break;
 
       case 'podium':
         document.getElementById('view-podium')?.classList.add('active');
+        setTimeout(() => {
+          const vp = document.getElementById('view-podium');
+          if (this.currentView === 'podium' && vp && vp.classList.contains('active') && !vp.innerHTML.trim()) {
+            this.showExamExitedScreen();
+          }
+        }, 180);
         break;
 
       case 'profile':
@@ -823,6 +851,223 @@ class AppRouter {
     window.GameView.initSolo(c, options.gameMode || 'clasico', options);
   }
 
+  showExamExitedScreen() {
+    // Limpiar cualquier estado residual de antitrampa, pantalla completa o ruta rota
+    try {
+      if (window.AntiCheatEngine && typeof window.AntiCheatEngine.stop === 'function') {
+        window.AntiCheatEngine.stop();
+      }
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      sessionStorage.removeItem('mentix_last_route');
+    } catch (e) {}
+
+    this.currentView = 'game';
+    document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
+    const nav = document.getElementById('main-navbar');
+    if (nav) nav.style.display = 'flex';
+    document.body.classList.remove('projects-pure-white-theme');
+
+    const container = document.getElementById('view-game');
+    if (!container) {
+      this.navigate('home', {}, false);
+      return;
+    }
+    container.classList.add('active');
+    container.innerHTML = `
+      <div style="min-height: calc(100vh - 90px); display: flex; align-items: center; justify-content: center; padding: 1.5rem;">
+        <div style="width: 100%; max-width: 520px; background: #ffffff; border-radius: 28px; padding: 2.5rem 2rem; text-align: center; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16); border: 2px solid #e2e8f0; color: #0f172a;">
+          <div style="width: 92px; height: 92px; margin: 0 auto 1.25rem; border-radius: 26px; background: linear-gradient(135deg, #fef3c7, #fce7f3); display: flex; align-items: center; justify-content: center; font-size: 3.1rem; box-shadow: 0 12px 26px rgba(245, 158, 11, 0.22);">
+            😅
+          </div>
+          <h1 style="font-size: 1.85rem; font-weight: 950; margin: 0 0 0.65rem 0; color: #0f172a; line-height: 1.2;">
+            ¡Ups! Saliste del examen
+          </h1>
+          <p style="font-size: 0.98rem; color: #475569; line-height: 1.55; margin: 0 0 1.85rem 0;">
+            Al refrescar o recargar la página se cerró la sesión actual del examen para evitar bloqueos o errores. Puedes volver al inicio cuando quieras.
+          </p>
+          <button
+            type="button"
+            onclick="try { sessionStorage.removeItem('mentix_last_route'); } catch(e) {} window.appRouter.navigate('home');"
+            style="display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; padding: 0.9rem 2rem; border-radius: 999px; border: none; background: linear-gradient(135deg, #0d9488, #2563eb); color: #ffffff; font-size: 1rem; font-weight: 900; cursor: pointer; box-shadow: 0 10px 24px rgba(37, 99, 235, 0.32); transition: transform 0.18s ease;"
+            onmouseover="this.style.transform='translateY(-2px)'"
+            onmouseout="this.style.transform='none'"
+          >
+            <span>🏠</span>
+            <span>Volver a inicio</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  openPresentExamModal(challengeId) {
+    if (this.isGuest()) { this.guestBlocked(); return; }
+    let c = this.resolveChallenge(challengeId);
+    if (!c && Array.isArray(window.appState?.challenges) && window.appState.challenges.length > 0) {
+      c = window.appState.challenges[0];
+    }
+    if (!c) {
+      alert('⚠️ No se encontró el examen seleccionado.');
+      return;
+    }
+
+    const existing = document.getElementById('present-exam-mode-modal');
+    if (existing) existing.remove();
+
+    const safeTitle = String(window.fixMojibake ? window.fixMojibake(c.title || 'Examen') : (c.title || 'Examen'))
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const safeId = String(c.id).replace(/'/g, "\\'");
+
+    const overlay = document.createElement('div');
+    overlay.id = 'present-exam-mode-modal';
+    overlay.style.cssText = 'position:fixed; inset:0; z-index:10050; background:rgba(15,23,42,0.72); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:1rem; animation:fadeIn 0.2s ease;';
+    overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+
+    overlay.innerHTML = `
+      <style>
+        .pem-card {
+          width: 100%;
+          max-width: 780px;
+          background: #ffffff;
+          border-radius: 26px;
+          overflow: hidden;
+          box-shadow: 0 28px 70px rgba(15, 23, 42, 0.38);
+          border: 2px solid #e2e8f0;
+          color: #0f172a;
+        }
+        .pem-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 1rem;
+          padding: 1.15rem 1.5rem;
+          background: linear-gradient(135deg, #f0fdfa, #eff6ff, #fdf2f8);
+          border-bottom: 2px solid #e2e8f0;
+        }
+        .pem-split {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          position: relative;
+        }
+        .pem-panel {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          padding: 2.1rem 1.6rem 1.85rem;
+          cursor: pointer;
+          transition: transform 0.2s ease, background 0.2s ease;
+          border: none;
+          background: #ffffff;
+          font-family: inherit;
+          position: relative;
+        }
+        .pem-panel-left {
+          border-right: 2px solid #e2e8f0;
+        }
+        .pem-panel-left:hover {
+          background: linear-gradient(180deg, #fff1f2 0%, #ffffff 100%);
+        }
+        .pem-panel-right:hover {
+          background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+        }
+        .pem-icon-box {
+          width: 106px;
+          height: 106px;
+          border-radius: 28px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 3.4rem;
+          margin-bottom: 1.25rem;
+          transition: transform 0.22s ease;
+        }
+        .pem-panel:hover .pem-icon-box {
+          transform: translateY(-4px) scale(1.05);
+        }
+        .pem-divider-bar {
+          width: 100%;
+          height: 2px;
+          background: #e2e8f0;
+          margin: 1.15rem 0 1rem;
+        }
+        .pem-title {
+          font-size: 1.25rem;
+          font-weight: 900;
+          color: #0f172a;
+          margin: 0 0 0.55rem 0;
+          line-height: 1.25;
+        }
+        .pem-desc {
+          font-size: 0.88rem;
+          color: #475569;
+          line-height: 1.5;
+          margin: 0 0 1.25rem 0;
+          max-width: 300px;
+        }
+        .pem-cta {
+          padding: 0.65rem 1.3rem;
+          border-radius: 999px;
+          font-weight: 850;
+          font-size: 0.88rem;
+          color: #ffffff;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+        }
+        @media (max-width: 640px) {
+          .pem-split { grid-template-columns: 1fr; }
+          .pem-panel-left { border-right: none; border-bottom: 2px solid #e2e8f0; }
+          .pem-panel { padding: 1.4rem 1.2rem; }
+          .pem-icon-box { width: 80px; height: 80px; font-size: 2.5rem; margin-bottom: 0.85rem; }
+        }
+      </style>
+      <div class="pem-card" role="dialog" aria-modal="true" aria-label="Elegir modo de presentación del examen">
+        <div class="pem-header">
+          <div style="min-width:0;">
+            <div style="font-size:0.76rem; font-weight:800; text-transform:uppercase; letter-spacing:0.6px; color:#0f766e;">📝 Presentar examen en vivo</div>
+            <div style="font-size:1.08rem; font-weight:900; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${safeTitle}</div>
+          </div>
+          <button type="button" onclick="document.getElementById('present-exam-mode-modal')?.remove()" style="width:36px; height:36px; border-radius:50%; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-size:1.05rem; font-weight:900; cursor:pointer; flex-shrink:0;">✕</button>
+        </div>
+
+        <div class="pem-split">
+          <button type="button" class="pem-panel pem-panel-left" onclick="document.getElementById('present-exam-mode-modal')?.remove(); window.appRouter.hostRoom('${safeId}', 'presented')">
+            <div class="pem-icon-box" style="background:linear-gradient(135deg, #fce7f3, #ede9fe); box-shadow:0 12px 26px rgba(236,72,153,0.22);">
+              📺
+            </div>
+            <div class="pem-divider-bar"></div>
+            <h3 class="pem-title">Presentar examen con preguntas</h3>
+            <p class="pem-desc">
+              Tú proyectas y presentas las preguntas en pantalla mientras actúas como <strong>vigía</strong> viendo respuestas y trampas en vivo.
+            </p>
+            <span class="pem-cta" style="background:linear-gradient(135deg, #ec4899, #8b5cf6); box-shadow:0 6px 16px rgba(236,72,153,0.32);">
+              📺 Elegir con preguntas
+            </span>
+          </button>
+
+          <button type="button" class="pem-panel pem-panel-right" onclick="document.getElementById('present-exam-mode-modal')?.remove(); window.appRouter.hostRoom('${safeId}', 'normal')">
+            <div class="pem-icon-box" style="background:linear-gradient(135deg, #dbeafe, #ccfbf1); box-shadow:0 12px 26px rgba(37,99,235,0.22);">
+              📝
+            </div>
+            <div class="pem-divider-bar"></div>
+            <h3 class="pem-title">Presentar examen normal</h3>
+            <p class="pem-desc">
+              Cada estudiante hace el examen <strong>por su propia cuenta</strong> en su pantalla, y el profesor solo queda como <strong>vigía</strong> en vivo.
+            </p>
+            <span class="pem-cta" style="background:linear-gradient(135deg, #2563eb, #0d9488); box-shadow:0 6px 16px rgba(37,99,235,0.32);">
+              📝 Elegir examen normal
+            </span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+  }
+
   hostRoom(challengeId, roomType = 'presented') {
     if (this.isGuest()) { this.guestBlocked(); return; }
     let c = this.resolveChallenge(challengeId);
@@ -1040,22 +1285,15 @@ class AppRouter {
           <button class="btn btn-outline" style="border-width: 2px;" onclick="window.appRouter.closeModal('preview-modal'); window.appRouter.startSinglePlayer('${c.id}')">
             <span style="font-size: 1.6rem;">🎯</span>
             <div style="text-align: left;">
-              <div style="font-size: 1.1rem; font-weight: 800;">Jugar Solo (Práctica)</div>
-              <div style="font-size: 0.78rem; font-weight: 400; opacity: 0.85;">Entrena y supera tu puntuación personal</div>
+              <div style="font-size: 1.1rem; font-weight: 800;">Jugar solo</div>
+              <div style="font-size: 0.78rem; font-weight: 400; opacity: 0.85;">Practica y supera tu puntuación personal</div>
             </div>
           </button>
-          <button class="btn btn-primary btn-lg" style="box-shadow: 0 0 25px rgba(247, 37, 133, 0.45); background: linear-gradient(135deg, #7928ca, #f72585);" onclick="window.appRouter.closeModal('preview-modal'); window.appRouter.hostRoom('${c.id}', 'presented')">
-            <span style="font-size: 1.6rem;">📽️</span>
+          <button class="btn btn-primary btn-lg" style="box-shadow: 0 0 25px rgba(247, 37, 133, 0.45); background: linear-gradient(135deg, #7928ca, #f72585);" onclick="window.appRouter.closeModal('preview-modal'); window.appRouter.openPresentExamModal('${c.id}')">
+            <span style="font-size: 1.6rem;">📝</span>
             <div style="text-align: left;">
-              <div style="font-size: 1.1rem; font-weight: 900;">Crear Sala con Preguntas Presentadas</div>
-              <div style="font-size: 0.78rem; font-weight: 400; opacity: 0.9;">Proyecta en pantalla gigante (Estilo Kahoot / TV)</div>
-            </div>
-          </button>
-          <button class="btn btn-cyan btn-lg" style="box-shadow: 0 0 25px rgba(0, 245, 212, 0.45); background: linear-gradient(135deg, #00b4d8, #0077b6); color: #ffffff;" onclick="window.appRouter.closeModal('preview-modal'); window.appRouter.hostRoom('${c.id}', 'normal')">
-            <span style="font-size: 1.6rem;">🎮</span>
-            <div style="text-align: left;">
-              <div style="font-size: 1.1rem; font-weight: 900;">Crear Sala Normal</div>
-              <div style="font-size: 0.78rem; font-weight: 400; opacity: 0.9;">Preguntas y respuestas en la pantalla de cada jugador</div>
+              <div style="font-size: 1.1rem; font-weight: 900;">Presentar examen</div>
+              <div style="font-size: 0.78rem; font-weight: 400; opacity: 0.9;">Elige entre preguntas presentadas o examen normal (modo vigía)</div>
             </div>
           </button>
         </div>
