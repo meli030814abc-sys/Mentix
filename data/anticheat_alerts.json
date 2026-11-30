@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796067327536_f2qc",
+    "examId": "reto_1793469732116",
+    "examTitle": "Casos Prácticos de Funciones dian",
+    "studentName": "Melisa",
+    "studentId": "solo_player",
+    "reason": "Intento de salir del examen (cursor hacia las pestañas)",
+    "action": "WARNING",
+    "violationsCount": 2,
+    "maxViolations": 3,
+    "pin": "SOLO",
+    "timestamp": 1796067327536
+  },
+  {
     "id": "ac_1796066578870_xpsy",
     "examId": "reto_1793469732116",
     "examTitle": "Casos Prácticos de Funciones dian",
