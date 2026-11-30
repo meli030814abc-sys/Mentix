@@ -69,17 +69,17 @@ body.light-theme #view-home {
   color: #0f172a;
 }
 
-/* --- 3. HERO BANNER 50/50 EXACTO AL MOCKUP (TEXTO MITAD IZQUIERDA · CHICA 3D MITAD DERECHA) --- */
+/* --- 3. HERO BANNER 50/50 UNIFICADO (SIN DIVISIÓN OSCURA · PERSONAJE GRANDE SIN RECORTES) --- */
 .mx2-hero-wrap {
   position: relative;
   width: 100%;
-  min-height: 410px;
+  min-height: 430px;
   display: flex;
   align-items: center;
   background:
-    radial-gradient(circle at 72% 45%, rgba(139, 92, 246, 0.36) 0%, rgba(56, 189, 248, 0.14) 38%, transparent 66%),
-    radial-gradient(circle at 15% 82%, rgba(59, 130, 246, 0.45) 0%, transparent 48%),
-    linear-gradient(135deg, #0b1138 0%, #152266 52%, #1d1a5e 100%);
+    radial-gradient(circle at 74% 48%, rgba(124, 58, 237, 0.42) 0%, rgba(56, 189, 248, 0.2) 34%, transparent 62%),
+    radial-gradient(circle at 18% 82%, rgba(59, 130, 246, 0.48) 0%, transparent 50%),
+    linear-gradient(125deg, #0c123a 0%, #16256e 48%, #201c66 100%);
   overflow: hidden;
   padding: 2rem 1.25rem 3.1rem;
   color: #ffffff !important;
@@ -267,29 +267,32 @@ body.light-theme .mx2-search-box input,
   white-space: nowrap;
 }
 
-/* Mitad derecha: chica 3D completa, grande y fundida sin bordes ni recortes */
+/* Mitad derecha: chica 3D más grande, completa (sin cortar cabeza) y sin mancha oscura divisoria */
 .mx2-hero-right {
   position: relative;
   display: flex;
   align-items: flex-end;
-  justify-content: center;
+  justify-content: flex-end;
   height: 100%;
-  min-height: 360px;
+  min-height: 390px;
   overflow: visible;
 }
 
 .mx2-hero-right img {
-  width: 118%;
-  max-width: 640px;
-  height: 390px;
+  width: 145%;
+  max-width: 780px;
+  height: 455px;
   object-fit: cover;
-  object-position: 86% top;
-  margin-bottom: -2.4rem;
-  margin-left: -2.5rem;
+  object-position: 88% top;
+  margin-top: -1.75rem;
+  margin-bottom: -3.15rem;
+  margin-left: -6rem;
+  margin-right: -1.5rem;
   pointer-events: none;
   user-select: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.45) 14%, #000 32%, #000 92%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.45) 14%, #000 32%, #000 92%, transparent 100%);
+  mix-blend-mode: lighten;
+  -webkit-mask-image: radial-gradient(ellipse 46% 74% at 74% 52%, #000 58%, rgba(0, 0, 0, 0.55) 76%, transparent 96%);
+  mask-image: radial-gradient(ellipse 46% 74% at 74% 52%, #000 58%, rgba(0, 0, 0, 0.55) 76%, transparent 96%);
 }
 
 /* --- 4. CONTENEDOR PRINCIPAL DE CONTENIDO --- */
