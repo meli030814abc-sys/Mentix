@@ -87,6 +87,49 @@ window.HomeView = {
   activeCategory: 'all',
   searchQuery: '',
 
+  getCategory3DIconHtml(catOrId, fallbackEmoji = '📚') {
+    const base = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/';
+    const id = String(typeof catOrId === 'string' ? catOrId : (catOrId?.id || '')).toLowerCase().trim();
+    const name = String(typeof catOrId === 'object' ? (catOrId?.name || '') : '').toLowerCase().trim();
+    const key = `${id} ${name}`;
+
+    let file = 'Books/3D/books_3d.png';
+    if (id === 'all' || /todas|todos/.test(key)) {
+      file = 'Star/3D/star_3d.png';
+    } else if (/cultura|arte|general|m[uú]sic/.test(key)) {
+      file = 'Artist%20palette/3D/artist_palette_3d.png';
+    } else if (/tecnolog|program|c[oó]digo|inform[aá]t|software|\bia\b/.test(key)) {
+      file = 'Laptop/3D/laptop_3d.png';
+    } else if (/admin|p[uú]blic|estado|gesti[oó]n/.test(key)) {
+      file = 'Classical%20building/3D/classical_building_3d.png';
+    } else if (/matem[aá]t|[aá]lgebra|c[aá]lculo|geometr|n[uú]mer/.test(key)) {
+      file = 'Input%20numbers/3D/input_numbers_3d.png';
+    } else if (/lengua|literat|espa[nñ]ol|lectura|ortograf/.test(key)) {
+      file = 'Books/3D/books_3d.png';
+    } else if (/social|histor|geograf/.test(key)) {
+      file = 'Globe%20showing%20americas/3D/globe_showing_americas_3d.png';
+    } else if (/ciencia|biolog|qu[ií]m|f[ií]sic|natural|animal|ecolog/.test(key)) {
+      file = 'Microscope/3D/microscope_3d.png';
+    } else if (/derecho|legal|normat|ley|jur[ií]d/.test(key)) {
+      file = 'Balance%20scale/3D/balance_scale_3d.png';
+    } else if (/dato|anal[ií]t|gobierno|estad[ií]st|finanz|econom/.test(key)) {
+      file = 'Bar%20chart/3D/bar_chart_3d.png';
+    } else if (/ingl[eé]s|english|idioma/.test(key)) {
+      file = 'Speech%20balloon/3D/speech_balloon_3d.png';
+    } else if (/entreten|juego|gaming|cine/.test(key)) {
+      file = 'Video%20game/3D/video_game_3d.png';
+    } else if (/deport|f[uú]tbol/.test(key)) {
+      file = 'Trophy/3D/trophy_3d.png';
+    } else if (/salud|medic|enferm|psicol/.test(key)) {
+      file = 'Stethoscope/3D/stethoscope_3d.png';
+    } else {
+      file = 'Sparkles/3D/sparkles_3d.png';
+    }
+
+    const safeFallback = String(fallbackEmoji || '📚').replace(/'/g, '');
+    return `<img class="mx2-cat-ico-3d" src="${base}${file}" alt="" width="30" height="30" loading="lazy" onerror="this.outerHTML='<span class=\\'mx2-cat-ico\\'>${safeFallback}</span>'" />`;
+  },
+
   render() {
     const container = document.getElementById('view-home');
     if (!container) return;
@@ -303,11 +346,19 @@ window.HomeView = {
               type="button"
               class="mx2-cat-pill mx2-cat-pill-all ${this.activeCategory === 'all' ? 'is-active' : ''}"
               onclick="window.HomeView.filterCategory('all')">
-              <span class="mx2-cat-ico">★</span>
+              ${this.getCategory3DIconHtml('all', '⭐')}
               <span class="mx2-cat-name">Todas</span>
             </button>
             ${(() => {
               // Mostrar las 6 categorías principales (priorizando las que tienen exámenes y la activa si no está entre ellas)
+              const catThemes = [
+                { bg: '#fff4e6', accent: '#f97316' },
+                { bg: '#e8f4ff', accent: '#0ea5e9' },
+                { bg: '#e6fcf5', accent: '#10b981' },
+                { bg: '#e0f7ff', accent: '#06b6d4' },
+                { bg: '#f3efff', accent: '#8b5cf6' },
+                { bg: '#fff9db', accent: '#f59e0b' }
+              ];
               const sortedMain = [...categories].sort((a, b) => {
                 const ca = quizChallenges.filter(c => c.category === a.id).length;
                 const cb = quizChallenges.filter(c => c.category === b.id).length;
@@ -319,16 +370,16 @@ window.HomeView = {
                 if (activeObj) mainCats = [activeObj, ...mainCats.slice(0, 5)];
               }
               return mainCats.map((cat, idx) => {
-                const pastelBg = pastelPalette[idx % pastelPalette.length];
+                const theme = catThemes[idx % catThemes.length];
                 const isActive = this.activeCategory === cat.id;
                 return `
                   <button
                     type="button"
                     class="mx2-cat-pill ${isActive ? 'is-active' : ''}"
-                    style="--mx-pill-bg: ${pastelBg};"
+                    style="--mx-pill-bg: ${theme.bg}; --mx-pill-accent: ${theme.accent};"
                     title="${cat.name}"
                     onclick="window.HomeView.filterCategory('${cat.id}')">
-                    <span class="mx2-cat-ico">${cat.icon || '📚'}</span>
+                    ${this.getCategory3DIconHtml(cat, cat.icon || '📚')}
                     <span class="mx2-cat-name">${cat.name}</span>
                   </button>
                 `;
@@ -618,9 +669,9 @@ window.HomeView = {
           <button
             type="button"
             class="mx2-cat-pill ${this.activeCategory === 'all' ? 'is-active' : ''}"
-            style="--mx-pill-bg:#f3efff;"
+            style="--mx-pill-bg:#f3efff; --mx-pill-accent:#7c3aed;"
             onclick="document.getElementById('mx2-all-categories-modal')?.remove(); window.HomeView.filterCategory('all')">
-            <span class="mx2-cat-ico">★</span>
+            ${this.getCategory3DIconHtml('all', '⭐')}
             <span class="mx2-cat-name">Todas (${quizChallenges.length})</span>
           </button>
           ${categories.map((cat, idx) => {
@@ -633,7 +684,7 @@ window.HomeView = {
                 class="mx2-cat-pill ${isActive ? 'is-active' : ''}"
                 style="--mx-pill-bg: ${pastelBg};"
                 onclick="document.getElementById('mx2-all-categories-modal')?.remove(); window.HomeView.filterCategory('${cat.id}')">
-                <span class="mx2-cat-ico">${cat.icon || '📚'}</span>
+                ${this.getCategory3DIconHtml(cat, cat.icon || '📚')}
                 <span class="mx2-cat-name">${cat.name}${catCount > 0 ? ` (${catCount})` : ''}</span>
               </button>
             `;

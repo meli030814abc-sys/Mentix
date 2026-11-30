@@ -555,41 +555,55 @@ body.light-theme .mx2-search-box input,
 }
 
 .mx2-cat-pill {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.55rem;
+  gap: 0.58rem;
   height: 62px;
   width: 100%;
-  padding: 0.5rem 0.85rem;
+  padding: 0.5rem 0.8rem;
   border-radius: 18px;
-  border: 1.5px solid rgba(148, 163, 184, 0.22);
-  background: var(--mx-pill-bg, #f3efff);
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, #ffffff 0%, var(--mx-pill-bg, #f3efff) 100%);
   color: #141c4a;
-  font-size: 0.86rem;
-  font-weight: 800;
+  font-size: 0.85rem;
+  font-weight: 850;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.08), inset 0 -3px 0 var(--mx-pill-accent, rgba(139, 92, 246, 0.35));
   transition: transform 0.18s ease, box-shadow 0.18s ease;
   font-family: inherit;
   overflow: hidden;
 }
 
 .mx2-cat-pill:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.09);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12), inset 0 -3px 0 var(--mx-pill-accent, #7c3aed);
 }
 
 .mx2-cat-pill.is-active {
-  background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%) !important;
+  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 55%, #4c1d95 100%) !important;
   color: #ffffff !important;
-  border-color: transparent !important;
-  box-shadow: 0 8px 20px rgba(124, 58, 237, 0.36) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  box-shadow: 0 10px 24px rgba(124, 58, 237, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+.mx2-cat-ico-3d {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.22));
+  transition: transform 0.2s ease;
+}
+
+.mx2-cat-pill:hover .mx2-cat-ico-3d {
+  transform: scale(1.1) translateY(-1px);
 }
 
 .mx2-cat-ico {
-  font-size: 1.3rem;
+  font-size: 1.35rem;
   line-height: 1;
   flex-shrink: 0;
 }

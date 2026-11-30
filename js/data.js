@@ -1359,23 +1359,25 @@ function loadInitialState() {
     } catch(e) {}
   }
 
-  // Si no hay retos o los que hay no tienen preguntas, sembrar retos por defecto
-  if (challenges.length === 0) {
-    challenges = [...DEFAULT_CHALLENGES];
-  } else {
-    // Si algún reto por defecto existe pero tiene preguntas vacías, restaurar sus preguntas
-    challenges = challenges.map(c => {
-      if (c.id === 'reto_sample_cloud' && (!c.questions || c.questions.length === 0)) {
-        return { ...c, questions: DEFAULT_CHALLENGES[0].questions };
-      }
-      const catIdLower = (c.category || '').toLowerCase().trim();
-      const catNameLower = (c.categoryName || '').toLowerCase().trim();
-      if (['fhjr', 'kj'].includes(catIdLower) || ['fhjr', 'kj'].includes(catNameLower)) {
-        return { ...c, category: 'cultura', categoryName: 'Cultura General' };
-      }
-      return c;
-    });
-  }
+  // Limpieza única de exámenes de prueba (conservando todos los proyectos intactos)
+  try {
+    if (!localStorage.getItem('mentix_exams_clean_wipe_20261130')) {
+      challenges = challenges.filter(c => c && (c.isGovDataProject || (c.projectType && c.projectType !== 'quiz')));
+      localStorage.setItem('te_reto_challenges', JSON.stringify(challenges));
+      localStorage.removeItem('mentix_challenges');
+      localStorage.setItem('mentix_exams_clean_wipe_20261130', 'done');
+    }
+  } catch (e) {}
+
+  // Normalizar categorías heredadas sin sembrar exámenes de muestra
+  challenges = challenges.map(c => {
+    const catIdLower = (c.category || '').toLowerCase().trim();
+    const catNameLower = (c.categoryName || '').toLowerCase().trim();
+    if (['fhjr', 'kj'].includes(catIdLower) || ['fhjr', 'kj'].includes(catNameLower)) {
+      return { ...c, category: 'cultura', categoryName: 'Cultura General' };
+    }
+    return c;
+  });
   // Asegurar que existan los proyectos estructurados en la base de datos
   if (typeof DEFAULT_PROJECTS !== 'undefined') {
     DEFAULT_PROJECTS.forEach(defProj => {
