@@ -135,6 +135,15 @@ class AppRouter {
           return true;
         }
         if (viewPart === 'projects') {
+          if (!fromPopState) {
+            try { sessionStorage.removeItem('mentix_last_route'); } catch (e) {}
+            document.body.classList.remove('projects-pure-white-theme');
+            const navEl = document.getElementById('main-navbar');
+            if (navEl) navEl.style.display = 'flex';
+            try { history.replaceState({ mentix: true, view: 'home', params: {} }, '', '#home'); } catch (e) {}
+            this.navigate('home', {}, false);
+            return true;
+          }
           this.navigate('projects', params, false);
           if (window.ProjectsView) {
             if (params.hub && window.ProjectHub) {
@@ -177,6 +186,11 @@ class AppRouter {
       if (saved) {
         const route = JSON.parse(saved);
         if (route && route.view) {
+          if (route.view === 'projects') {
+            try { sessionStorage.removeItem('mentix_last_route'); } catch (e) {}
+            this.navigate('home', {}, false);
+            return true;
+          }
           if ((route.view === 'game' || route.view === 'leaderboard' || route.view === 'podium') && (!window.GameView || !window.GameView.challenge)) {
             this.showExamExitedScreen();
             return true;
