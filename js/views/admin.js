@@ -457,6 +457,7 @@ window.AdminView = {
             <button class="admin-nav-item ${this.activeTab === 'groups' ? 'active' : ''}" onclick="window.AdminView.switchTab('groups')">
               <span class="admin-nav-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Busts%20in%20silhouette/3D/busts_in_silhouette_3d.png" alt="Grupos" width="24" height="24" class="rv3d-ico" /></span>
               <span class="admin-nav-label sidebar-hideable">Grupos</span>
+              <span class="admin-nav-badge sidebar-hideable">${(window.appState?.groups || []).length}</span>
             </button>
           </nav>
         </aside>
@@ -720,7 +721,371 @@ window.AdminView = {
   },
 
   templateGroups() {
-    return `<div id="admin-groups-section" style="min-height: 360px;"></div>`;
+    if (window.TeacherView && typeof window.TeacherView.syncGroupsFromCloud === 'function' && !this._groupsSyncedOnce) {
+      this._groupsSyncedOnce = true;
+      window.TeacherView.syncGroupsFromCloud().then(() => {
+        if (this.activeTab === 'groups') this.renderActiveTab();
+      }).catch(() => {});
+    }
+
+    const groups = Array.isArray(window.appState?.groups) ? window.appState.groups : [];
+    const allExams = this.getAllExams();
+    const now = Date.now();
+
+    const formatSchedule = (iso) => {
+      if (!iso) return { label: 'Disponible de inmediato al iniciar sesión', isFuture: false };
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return { label: 'Disponible de inmediato', isFuture: false };
+      const isFuture = d.getTime() > now;
+      return {
+        label: d.toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' }),
+        isFuture
+      };
+    };
+
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    return `
+      <div id="admin-groups-section" style="padding: 0.25rem 0 2.5rem;">
+        <!-- Hero Superior 3D -->
+        <div class="t3d-hero-banner" style="margin-bottom: 1.5rem;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:1.25rem; flex-wrap:wrap; width:100%;">
+            <div style="display:flex; align-items:center; gap:1.1rem; min-width:240px;">
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Busts%20in%20silhouette/3D/busts_in_silhouette_3d.png" alt="Grupos" style="width:62px; height:62px; object-fit:contain;" />
+              <div>
+                <div style="font-size:0.75rem; font-weight:900; letter-spacing:1px; color:#6366f1; text-transform:uppercase; margin-bottom:0.2rem;">
+                  GESTIÓN DE GRUPOS Y EXÁMENES PROGRAMADOS
+                </div>
+                <h1 class="t3d-hero-title" style="margin:0 0 0.25rem 0;">Grupos de Exámenes</h1>
+                <p class="t3d-hero-sub" style="margin:0;">
+                  Crea grupos, agrega integrantes y programa el examen: al iniciar sesión les aparecerá automáticamente su examen programado.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="t3d-btn t3d-btn-primary"
+              style="padding:0.8rem 1.4rem; font-size:0.95rem; font-weight:900; border-radius:16px;"
+              onclick="window.AdminView.openAdminGroupModal(null)"
+            >
+              <span>➕</span>
+              <span>Crear Grupo</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Lista de Grupos -->
+        ${groups.length === 0 ? `
+          <div style="text-align:center; padding:3rem 1.5rem; background:#ffffff; border-radius:22px; border:2px dashed #cbd5e1; box-shadow:0 8px 24px rgba(15,23,42,0.05);">
+            <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Busts%20in%20silhouette/3D/busts_in_silhouette_3d.png" alt="" style="width:64px; height:64px; margin-bottom:0.8rem;" />
+            <h3 style="margin:0 0 0.4rem; font-size:1.25rem; font-weight:900; color:#0f172a;">Aún no hay grupos creados</h3>
+            <p style="margin:0 auto 1.35rem; max-width:460px; font-size:0.92rem; color:#64748b;">
+              Crea tu primer grupo, selecciona los estudiantes y programa el examen que les aparecerá apenas inicien sesión.
+            </p>
+            <button type="button" class="t3d-btn t3d-btn-primary" onclick="window.AdminView.openAdminGroupModal(null)">
+              <span>➕</span>
+              <span>Crear Primer Grupo</span>
+            </button>
+          </div>
+        ` : `
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:1.25rem;">
+            ${groups.map(grp => {
+              const examId = grp.activeExamId || (Array.isArray(grp.assignedExamIds) ? grp.assignedExamIds[0] : '');
+              const exam = allExams.find(e => String(e.id) === String(examId));
+              const sched = formatSchedule(grp.scheduledAt);
+              const members = Array.isArray(grp.students) ? grp.students : [];
+              const code = grp.accessCode || '------';
+              return `
+                <div style="background:#ffffff; border-radius:22px; border:1.5px solid #e2e8f0; box-shadow:0 10px 28px rgba(15,23,42,0.06); padding:1.35rem; display:flex; flex-direction:column; gap:0.95rem;">
+                  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:0.75rem;">
+                    <div style="min-width:0;">
+                      <h3 style="margin:0 0 0.35rem; font-size:1.18rem; font-weight:900; color:#0f172a;">${esc(grp.name)}</h3>
+                      <div style="display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center;">
+                        <span style="display:inline-flex; align-items:center; gap:0.35rem; padding:0.24rem 0.65rem; border-radius:999px; background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; font-size:0.78rem; font-weight:850;">
+                          🔑 Código: ${esc(code)}
+                        </span>
+                        <span style="display:inline-flex; align-items:center; gap:0.3rem; padding:0.24rem 0.65rem; border-radius:999px; background:#f5f3ff; border:1px solid #ddd6fe; color:#6d28d9; font-size:0.78rem; font-weight:850;">
+                          👥 ${members.length} estudiante${members.length === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                    </div>
+                    <span style="padding:0.28rem 0.7rem; border-radius:999px; font-size:0.74rem; font-weight:900; white-space:nowrap; ${exam ? (sched.isFuture ? 'background:#fef3c7; color:#b45309; border:1px solid #fde68a;' : 'background:#dcfce7; color:#15803d; border:1px solid #bbf7d0;') : 'background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0;'}">
+                      ${exam ? (sched.isFuture ? '⏳ Programado' : '🟢 Activo ahora') : '⚠️ Sin examen'}
+                    </span>
+                  </div>
+
+                  <!-- Examen Programado -->
+                  <div style="padding:0.85rem 1rem; border-radius:16px; background:linear-gradient(135deg, #f8fafc, #eff6ff); border:1.5px solid #dbeafe;">
+                    <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; letter-spacing:0.6px; color:#2563eb; margin-bottom:0.25rem;">
+                      📝 Examen programado
+                    </div>
+                    ${exam ? `
+                      <div style="font-size:0.96rem; font-weight:900; color:#0f172a; margin-bottom:0.25rem;">${esc(exam.title)}</div>
+                      <div style="font-size:0.8rem; color:#475569; font-weight:650;">
+                        📅 ${esc(sched.label)} · ${(exam.questions || []).length} preg.
+                      </div>
+                    ` : `
+                      <div style="font-size:0.86rem; color:#64748b; font-weight:650;">
+                        Sin examen asignado aún. Pulsa <strong>Editar</strong> para programar uno.
+                      </div>
+                    `}
+                  </div>
+
+                  <!-- Estudiantes asignados -->
+                  <div>
+                    <div style="font-size:0.74rem; font-weight:850; color:#64748b; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0.45rem;">
+                      Integrantes que verán el examen al iniciar sesión
+                    </div>
+                    ${members.length === 0 ? `
+                      <div style="font-size:0.82rem; color:#94a3b8; font-style:italic;">
+                        Sin integrantes agregados todavía (también pueden unirse con el código ${esc(code)}).
+                      </div>
+                    ` : `
+                      <div style="display:flex; flex-wrap:wrap; gap:0.4rem; max-height:92px; overflow-y:auto;">
+                        ${members.map(st => `
+                          <span style="display:inline-flex; align-items:center; gap:0.35rem; padding:0.22rem 0.6rem; border-radius:999px; background:#f1f5f9; border:1px solid #e2e8f0; font-size:0.78rem; font-weight:750; color:#1e293b;">
+                            <span>${st.avatar || '👤'}</span>
+                            <span>${esc(st.name || st.email)}</span>
+                          </span>
+                        `).join('')}
+                      </div>
+                    `}
+                  </div>
+
+                  <!-- Botones -->
+                  <div style="display:flex; gap:0.55rem; margin-top:auto; padding-top:0.65rem; border-top:1px solid #f1f5f9;">
+                    <button
+                      type="button"
+                      class="t3d-btn t3d-btn-amber"
+                      style="flex:1; justify-content:center; padding:0.55rem 0.8rem; font-size:0.84rem;"
+                      onclick="window.AdminView.openAdminGroupModal('${esc(grp.id)}')"
+                    >
+                      <span>✏️</span>
+                      <span>Editar / Programar</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="t3d-btn"
+                      style="background:linear-gradient(180deg,#f87171,#dc2626); color:#ffffff; border:none; box-shadow:0 4px 0 #991b1b; padding:0.55rem 0.9rem; font-size:0.84rem;"
+                      onclick="window.AdminView.deleteAdminGroup('${esc(grp.id)}')"
+                    >
+                      <span>🗑️</span>
+                      <span>Borrar</span>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      </div>
+    `;
+  },
+
+  openAdminGroupModal(groupId = null) {
+    const existing = document.getElementById('admin-group-modal-overlay');
+    if (existing) existing.remove();
+
+    const groups = Array.isArray(window.appState?.groups) ? window.appState.groups : [];
+    const group = groupId ? groups.find(g => String(g.id) === String(groupId)) : null;
+    const allExams = this.getAllExams();
+    const allUsers = Array.isArray(window.appState?.users) ? window.appState.users : [];
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const defaultCode = group?.accessCode || String(Math.floor(100000 + Math.random() * 900000));
+    const selectedExamId = group ? (group.activeExamId || (Array.isArray(group.assignedExamIds) ? group.assignedExamIds[0] : '')) : (allExams[0]?.id || '');
+    const scheduledVal = group?.scheduledAt ? String(group.scheduledAt).slice(0, 16) : '';
+    const existingMembers = Array.isArray(group?.students) ? group.students : [];
+    const memberKeys = new Set(existingMembers.flatMap(m => [
+      String(m.id || '').toLowerCase(),
+      String(m.email || '').toLowerCase(),
+      String(m.name || '').toLowerCase()
+    ]).filter(Boolean));
+
+    const overlay = document.createElement('div');
+    overlay.id = 'admin-group-modal-overlay';
+    overlay.style.cssText = 'position:fixed; inset:0; z-index:10060; background:rgba(15,23,42,0.7); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:1rem;';
+    overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+
+    overlay.innerHTML = `
+      <div style="width:100%; max-width:640px; max-height:90vh; overflow-y:auto; background:#ffffff; border-radius:24px; border:2px solid #e2e8f0; box-shadow:0 28px 70px rgba(15,23,42,0.35); color:#0f172a;">
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:1.15rem 1.5rem; background:linear-gradient(135deg,#eef2ff,#f5f3ff); border-bottom:1.5px solid #e2e8f0;">
+          <h3 style="margin:0; font-size:1.2rem; font-weight:900; color:#0f172a;">
+            ${group ? '✏️ Editar Grupo y Examen Programado' : '➕ Crear Nuevo Grupo con Examen Programado'}
+          </h3>
+          <button type="button" onclick="document.getElementById('admin-group-modal-overlay')?.remove()" style="width:34px; height:34px; border-radius:50%; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-weight:900; cursor:pointer;">✕</button>
+        </div>
+
+        <form onsubmit="window.AdminView.saveAdminGroup(event, '${group ? esc(group.id) : ''}')" style="padding:1.4rem 1.5rem; display:flex; flex-direction:column; gap:1.05rem;">
+          <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:0.85rem;">
+            <div>
+              <label style="display:block; font-weight:850; font-size:0.85rem; margin-bottom:0.35rem; color:#1e293b;">Nombre del Grupo *</label>
+              <input id="adm-grp-name" type="text" required value="${esc(group?.name || '')}" placeholder="Ej: Grado 11A, Grupo Mañana..." style="width:100%; padding:0.7rem 0.9rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.94rem; font-weight:700; color:#0f172a; box-sizing:border-box;" />
+            </div>
+            <div>
+              <label style="display:block; font-weight:850; font-size:0.85rem; margin-bottom:0.35rem; color:#1e293b;">🔑 Código de Acceso</label>
+              <input id="adm-grp-code" type="text" value="${esc(defaultCode)}" maxlength="8" style="width:100%; padding:0.7rem 0.9rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.94rem; font-weight:900; letter-spacing:1.5px; color:#1d4ed8; box-sizing:border-box;" />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1.25fr 1fr; gap:0.85rem;">
+            <div>
+              <label style="display:block; font-weight:850; font-size:0.85rem; margin-bottom:0.35rem; color:#1e293b;">📝 Examen Programado</label>
+              <select id="adm-grp-exam" style="width:100%; padding:0.7rem 0.9rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.9rem; font-weight:700; color:#0f172a; background:#ffffff; box-sizing:border-box;">
+                <option value="">-- Seleccionar examen --</option>
+                ${allExams.map(ex => `<option value="${esc(ex.id)}" ${String(ex.id) === String(selectedExamId) ? 'selected' : ''}>${esc(ex.title)} (${(ex.questions || []).length} preg.)</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label style="display:block; font-weight:850; font-size:0.85rem; margin-bottom:0.35rem; color:#1e293b;">📅 Fecha y Hora (Opcional)</label>
+              <input id="adm-grp-schedule" type="datetime-local" value="${esc(scheduledVal)}" style="width:100%; padding:0.68rem 0.85rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.88rem; font-weight:700; color:#0f172a; box-sizing:border-box;" />
+            </div>
+          </div>
+          <div style="font-size:0.78rem; color:#64748b; margin-top:-0.55rem;">
+            💡 Si dejas la fecha vacía, el examen aparecerá disponible de inmediato apenas inicien sesión.
+          </div>
+
+          <div>
+            <label style="display:block; font-weight:850; font-size:0.85rem; margin-bottom:0.45rem; color:#1e293b;">
+              👥 Seleccionar usuarios / estudiantes del grupo
+            </label>
+            <div style="max-height:190px; overflow-y:auto; border:1.5px solid #e2e8f0; border-radius:14px; padding:0.65rem; background:#f8fafc; display:flex; flex-direction:column; gap:0.4rem;">
+              ${allUsers.length === 0 ? `
+                <div style="font-size:0.84rem; color:#94a3b8; padding:0.5rem;">No hay usuarios registrados todavía.</div>
+              ` : allUsers.map(u => {
+                const isChecked = memberKeys.has(String(u.id || '').toLowerCase()) ||
+                  memberKeys.has(String(u.email || '').toLowerCase()) ||
+                  memberKeys.has(String(u.name || '').toLowerCase());
+                return `
+                  <label style="display:flex; align-items:center; gap:0.6rem; padding:0.42rem 0.65rem; border-radius:10px; background:#ffffff; border:1px solid #e2e8f0; cursor:pointer;">
+                    <input type="checkbox" class="adm-grp-user-chk" value="${esc(u.id || u.email || u.name)}" data-name="${esc(u.name || '')}" data-email="${esc(u.email || '')}" data-avatar="${esc(u.avatar || '👤')}" ${isChecked ? 'checked' : ''} />
+                    <span>${u.avatar || '👤'}</span>
+                    <span style="font-weight:800; font-size:0.86rem; color:#0f172a;">${esc(u.name || u.username || 'Usuario')}</span>
+                    <span style="font-size:0.76rem; color:#64748b; margin-left:auto;">${esc(u.email || u.role || '')}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label style="display:block; font-weight:850; font-size:0.85rem; margin-bottom:0.35rem; color:#1e293b;">
+              ➕ Agregar correos o nombres extra (separados por coma, opcional)
+            </label>
+            <input id="adm-grp-extra" type="text" placeholder="Ej: juan@colegio.edu, Maria Perez" style="width:100%; padding:0.65rem 0.9rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.88rem; color:#0f172a; box-sizing:border-box;" />
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:0.65rem; padding-top:0.5rem; border-top:1px solid #e2e8f0;">
+            <button type="button" onclick="document.getElementById('admin-group-modal-overlay')?.remove()" style="padding:0.7rem 1.2rem; border-radius:12px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-weight:800; cursor:pointer;">Cancelar</button>
+            <button type="submit" class="t3d-btn t3d-btn-primary" style="padding:0.7rem 1.4rem; border-radius:12px; font-weight:900;">
+              💾 Guardar Grupo y Programar
+            </button>
+          </div>
+        </form>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+  },
+
+  async saveAdminGroup(event, existingId = '') {
+    if (event) event.preventDefault();
+    const name = (document.getElementById('adm-grp-name')?.value || '').trim();
+    if (!name) {
+      alert('⚠️ Escribe un nombre para el grupo.');
+      return;
+    }
+    const code = (document.getElementById('adm-grp-code')?.value || '').replace(/\D/g, '').trim() || String(Math.floor(100000 + Math.random() * 900000));
+    const examId = document.getElementById('adm-grp-exam')?.value || '';
+    const scheduledAt = document.getElementById('adm-grp-schedule')?.value || '';
+    const extraRaw = (document.getElementById('adm-grp-extra')?.value || '').trim();
+
+    const students = [];
+    const seen = new Set();
+    document.querySelectorAll('.adm-grp-user-chk:checked').forEach(chk => {
+      const id = chk.value;
+      const uName = chk.getAttribute('data-name') || id;
+      const uEmail = chk.getAttribute('data-email') || '';
+      const uAvatar = chk.getAttribute('data-avatar') || '👤';
+      const k = (uEmail || id || uName).toLowerCase();
+      if (!seen.has(k)) {
+        seen.add(k);
+        students.push({ id, name: uName, email: uEmail, avatar: uAvatar, score: 0 });
+      }
+    });
+
+    if (extraRaw) {
+      extraRaw.split(',').map(s => s.trim()).filter(Boolean).forEach(entry => {
+        const isEmail = entry.includes('@');
+        const k = entry.toLowerCase();
+        if (!seen.has(k)) {
+          seen.add(k);
+          students.push({
+            id: 'stu_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
+            name: isEmail ? entry.split('@')[0] : entry,
+            email: isEmail ? entry : '',
+            avatar: '🎓',
+            score: 0
+          });
+        }
+      });
+    }
+
+    if (!Array.isArray(window.appState.groups)) window.appState.groups = [];
+    let groupObj = existingId ? window.appState.groups.find(g => String(g.id) === String(existingId)) : null;
+
+    if (groupObj) {
+      groupObj.name = name;
+      groupObj.accessCode = code;
+      groupObj.activeExamId = examId || null;
+      groupObj.assignedExamIds = examId ? [examId] : [];
+      groupObj.scheduledAt = scheduledAt;
+      groupObj.students = students;
+      groupObj.studentsCount = Math.max(30, students.length);
+      groupObj.updatedAt = Date.now();
+    } else {
+      groupObj = {
+        id: 'grp_adm_' + Date.now(),
+        name,
+        accessCode: code,
+        activeExamId: examId || null,
+        assignedExamIds: examId ? [examId] : [],
+        scheduledAt,
+        students,
+        studentsCount: Math.max(30, students.length),
+        avgScore: 0,
+        createdBy: window.appState?.currentUser?.name || 'Admin',
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      window.appState.groups.unshift(groupObj);
+    }
+
+    if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+    document.getElementById('admin-group-modal-overlay')?.remove();
+    if (window.TeacherView && typeof window.TeacherView.pushGroupToCloud === 'function') {
+      await window.TeacherView.pushGroupToCloud(groupObj);
+    }
+    if (typeof this.showToast === 'function') {
+      this.showToast(`✅ Grupo "${name}" guardado con examen programado`, 'success');
+    }
+    this.render();
+  },
+
+  async deleteAdminGroup(groupId) {
+    const group = (window.appState?.groups || []).find(g => String(g.id) === String(groupId));
+    if (!group) return;
+    if (!confirm(`¿Seguro que deseas borrar el grupo "${group.name}"?`)) return;
+
+    window.appState.groups = (window.appState.groups || []).filter(g => String(g.id) !== String(groupId));
+    if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+    if (window.TeacherView && typeof window.TeacherView.deleteGroupFromCloud === 'function') {
+      await window.TeacherView.deleteGroupFromCloud(groupId);
+    }
+    if (typeof this.showToast === 'function') {
+      this.showToast(`🗑️ Grupo "${group.name}" eliminado`, 'info');
+    }
+    this.render();
   },
 
   templateExams() {

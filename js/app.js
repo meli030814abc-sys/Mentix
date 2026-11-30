@@ -1830,6 +1830,120 @@ class AppRouter {
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  getScheduledExamsForUser(user) {
+    const u = user || window.appState?.currentUser;
+    if (!u || u.isGuest) return [];
+    const groups = Array.isArray(window.appState?.groups) ? window.appState.groups : [];
+    const challenges = Array.isArray(window.appState?.challenges) ? window.appState.challenges : [];
+    const uId = String(u.id || '').trim().toLowerCase();
+    const uEmail = String(u.email || '').trim().toLowerCase();
+    const uName = String(u.name || '').trim().toLowerCase();
+    const uUser = String(u.username || '').trim().toLowerCase();
+    const now = Date.now();
+
+    const result = [];
+    groups.forEach(grp => {
+      if (!grp) return;
+      const members = Array.isArray(grp.students) ? grp.students : [];
+      const isMember = members.some(m => {
+        if (!m) return false;
+        const mId = String(m.id || '').trim().toLowerCase();
+        const mEmail = String(m.email || '').trim().toLowerCase();
+        const mName = String(m.name || '').trim().toLowerCase();
+        return (uId && mId && uId === mId) ||
+          (uEmail && mEmail && uEmail === mEmail) ||
+          (uName && mName && uName === mName) ||
+          (uUser && mName && uUser === mName);
+      });
+      if (!isMember) return;
+
+      const examId = grp.activeExamId || (Array.isArray(grp.assignedExamIds) ? grp.assignedExamIds[0] : null);
+      if (!examId) return;
+      const exam = challenges.find(c => c && String(c.id) === String(examId));
+      if (!exam) return;
+
+      const schedMs = grp.scheduledAt ? new Date(grp.scheduledAt).getTime() : 0;
+      const isFuture = !isNaN(schedMs) && schedMs > now;
+      const formattedDate = grp.scheduledAt && !isNaN(schedMs)
+        ? new Date(schedMs).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })
+        : 'Disponible ahora';
+
+      result.push({
+        group: grp,
+        exam,
+        scheduledAt: grp.scheduledAt || '',
+        isReady: !isFuture,
+        formattedDate
+      });
+    });
+    return result;
+  }
+
+  async checkAndShowScheduledExamsOnLogin(user) {
+    try {
+      if (window.TeacherView && typeof window.TeacherView.syncGroupsFromCloud === 'function') {
+        await window.TeacherView.syncGroupsFromCloud();
+      }
+      const scheduled = this.getScheduledExamsForUser(user);
+      if (scheduled.length === 0) return;
+
+      if (this.currentView === 'home' && window.HomeView) {
+        window.HomeView.render();
+      }
+
+      const existing = document.getElementById('scheduled-exam-login-modal');
+      if (existing) existing.remove();
+
+      const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const overlay = document.createElement('div');
+      overlay.id = 'scheduled-exam-login-modal';
+      overlay.style.cssText = 'position:fixed; inset:0; z-index:10070; background:rgba(15,23,42,0.72); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:1rem;';
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+
+      overlay.innerHTML = `
+        <div style="width:100%; max-width:560px; background:#ffffff; border-radius:26px; border:2px solid #dbeafe; box-shadow:0 28px 70px rgba(15,23,42,0.38); overflow:hidden; color:#0f172a;">
+          <div style="padding:1.35rem 1.5rem; background:linear-gradient(135deg, #4f46e5, #0ea5e9); color:#ffffff; display:flex; align-items:center; justify-content:space-between; gap:1rem;">
+            <div>
+              <div style="font-size:0.78rem; font-weight:850; text-transform:uppercase; letter-spacing:0.7px; opacity:0.9;">📅 Examen programado de tu grupo</div>
+              <h3 style="margin:0.2rem 0 0; font-size:1.3rem; font-weight:950; color:#ffffff;">¡Tienes ${scheduled.length === 1 ? 'un examen listo' : scheduled.length + ' exámenes programados'}!</h3>
+            </div>
+            <button type="button" onclick="document.getElementById('scheduled-exam-login-modal')?.remove()" style="width:34px; height:34px; border-radius:50%; border:1.5px solid rgba(255,255,255,0.4); background:rgba(255,255,255,0.16); color:#ffffff; font-weight:900; cursor:pointer;">✕</button>
+          </div>
+
+          <div style="padding:1.35rem 1.5rem; display:flex; flex-direction:column; gap:0.9rem; max-height:60vh; overflow-y:auto;">
+            ${scheduled.map(item => `
+              <div style="padding:1rem 1.15rem; border-radius:18px; background:#f8fafc; border:1.5px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+                <div style="min-width:180px; flex:1;">
+                  <div style="font-size:0.76rem; font-weight:850; color:#6366f1; margin-bottom:0.2rem;">👥 Grupo: ${esc(item.group.name)}</div>
+                  <div style="font-size:1.05rem; font-weight:900; color:#0f172a; margin-bottom:0.25rem;">${esc(item.exam.title)}</div>
+                  <div style="font-size:0.82rem; font-weight:650; color:#475569;">📅 ${esc(item.formattedDate)} · ${(item.exam.questions || []).length} preguntas</div>
+                </div>
+                ${item.isReady ? `
+                  <button
+                    type="button"
+                    onclick="document.getElementById('scheduled-exam-login-modal')?.remove(); window.appRouter.startSinglePlayer('${esc(item.exam.id)}', { fromGroup: true })"
+                    style="padding:0.7rem 1.25rem; border-radius:999px; border:none; background:linear-gradient(135deg, #10b981, #059669); color:#ffffff; font-weight:900; font-size:0.88rem; cursor:pointer; box-shadow:0 8px 20px rgba(16,185,129,0.32); white-space:nowrap;"
+                  >
+                    🚀 Presentar Ahora
+                  </button>
+                ` : `
+                  <span style="padding:0.45rem 0.9rem; border-radius:999px; background:#fef3c7; color:#b45309; font-weight:850; font-size:0.8rem; border:1px solid #fde68a; white-space:nowrap;">
+                    ⏳ Programado
+                  </span>
+                `}
+              </div>
+            `).join('')}
+          </div>
+
+          <div style="padding:0.9rem 1.5rem 1.25rem; display:flex; justify-content:flex-end;">
+            <button type="button" onclick="document.getElementById('scheduled-exam-login-modal')?.remove()" style="padding:0.6rem 1.2rem; border-radius:999px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-weight:800; cursor:pointer;">Ver después</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+    } catch (e) {}
+  }
+
   finishAuth(user, message, isNewRegistration = false) {
     window.appState.currentUser = user;
     saveGlobalState(window.appState);
@@ -1841,6 +1955,9 @@ class AppRouter {
     this.applyBlockedOverlay(!!user.isBlocked);
     this.syncChallengesWithCloud(true);
     if (!user.isBlocked && message) alert(message);
+    if (!user.isBlocked) {
+      setTimeout(() => this.checkAndShowScheduledExamsOnLogin(user), 450);
+    }
   }
 
   // Inicio de sesión con una cuenta del registro global (creada en otro dispositivo)

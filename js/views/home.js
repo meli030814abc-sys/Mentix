@@ -321,6 +321,48 @@ window.HomeView = {
           </button>
         </div>
 
+        <!-- Exámenes Programados de tus Grupos (aparece automáticamente al iniciar sesión si perteneces a un grupo) -->
+        ${(() => {
+          const scheduledItems = (window.appRouter && typeof window.appRouter.getScheduledExamsForUser === 'function')
+            ? window.appRouter.getScheduledExamsForUser(currentUser)
+            : [];
+          if (!scheduledItems || scheduledItems.length === 0) return '';
+          return `
+            <section style="margin-bottom: 2.2rem; padding: 1.35rem 1.5rem; border-radius: 22px; background: linear-gradient(135deg, #eef2ff 0%, #f0fdfa 100%); border: 2px solid #c7d2fe; box-shadow: 0 12px 30px rgba(79, 70, 229, 0.1);">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:1rem; flex-wrap:wrap;">
+                <div>
+                  <h2 style="margin:0; font-size:1.3rem; font-weight:950; color:#1e1b4b; display:flex; align-items:center; gap:0.5rem;">
+                    <span>📅</span>
+                    <span>Tus Exámenes Programados</span>
+                  </h2>
+                  <p style="margin:0.18rem 0 0; font-size:0.86rem; color:#475569; font-weight:600;">Asignados directamente a tus grupos</p>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:1rem;">
+                ${scheduledItems.map(item => `
+                  <div style="background:#ffffff; border-radius:18px; padding:1.1rem 1.2rem; border:1.5px solid #dbeafe; box-shadow:0 6px 18px rgba(15,23,42,0.06); display:flex; flex-direction:column; gap:0.65rem;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+                      <span style="padding:0.2rem 0.65rem; border-radius:999px; background:#ede9fe; color:#5b21b6; font-size:0.75rem; font-weight:850;">👥 ${item.group.name}</span>
+                      <span style="padding:0.2rem 0.65rem; border-radius:999px; font-size:0.74rem; font-weight:850; ${item.isReady ? 'background:#dcfce7; color:#15803d;' : 'background:#fef3c7; color:#b45309;'}">${item.isReady ? '🟢 Disponible' : '⏳ Programado'}</span>
+                    </div>
+                    <div style="font-size:1.05rem; font-weight:900; color:#0f172a;">${item.exam.title}</div>
+                    <div style="font-size:0.82rem; color:#475569; font-weight:650;">📅 ${item.formattedDate} · ${(item.exam.questions || []).length} preguntas</div>
+                    ${item.isReady ? `
+                      <button type="button" onclick="window.appRouter.startSinglePlayer('${item.exam.id}', { fromGroup: true })" style="margin-top:0.25rem; padding:0.65rem 1.1rem; border-radius:12px; border:none; background:linear-gradient(135deg, #10b981, #059669); color:#ffffff; font-weight:900; font-size:0.88rem; cursor:pointer; box-shadow:0 6px 16px rgba(16,185,129,0.28);">
+                        🚀 Presentar Examen Ahora
+                      </button>
+                    ` : `
+                      <div style="margin-top:0.25rem; padding:0.55rem 0.9rem; border-radius:12px; background:#fef3c7; color:#92400e; font-size:0.82rem; font-weight:800; text-align:center;">
+                        ⏰ Se abrirá el ${item.formattedDate}
+                      </div>
+                    `}
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          `;
+        })()}
+
         <!-- Explorar por Categorías (Píldoras Pastel Uniformes de Máx. 2 Líneas) -->
         <section style="margin-bottom: 2.3rem;">
           <div class="mx2-section-head">
