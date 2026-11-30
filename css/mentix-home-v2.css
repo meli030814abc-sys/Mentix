@@ -73,7 +73,7 @@ body.light-theme #view-home {
 .mx2-hero-wrap {
   position: relative;
   width: 100%;
-  min-height: 430px;
+  min-height: 470px;
   display: flex;
   align-items: center;
   background:
@@ -81,7 +81,7 @@ body.light-theme #view-home {
     radial-gradient(circle at 18% 82%, rgba(59, 130, 246, 0.48) 0%, transparent 50%),
     linear-gradient(125deg, #0c123a 0%, #16256e 48%, #201c66 100%);
   overflow: hidden;
-  padding: 2rem 1.25rem 3.1rem;
+  padding: 1.65rem 1.25rem 2.9rem;
   color: #ffffff !important;
 }
 
@@ -267,32 +267,32 @@ body.light-theme .mx2-search-box input,
   white-space: nowrap;
 }
 
-/* Mitad derecha: chica 3D más grande, completa (sin cortar cabeza) y sin mancha oscura divisoria */
+/* Mitad derecha: chica 3D bien grande, completa (sin cortar cabeza) y sin ningún borde visible */
 .mx2-hero-right {
   position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
   height: 100%;
-  min-height: 390px;
+  min-height: 435px;
   overflow: visible;
 }
 
 .mx2-hero-right img {
-  width: 145%;
-  max-width: 780px;
-  height: 455px;
+  width: 168%;
+  max-width: 920px;
+  height: 515px;
   object-fit: cover;
-  object-position: 88% top;
-  margin-top: -1.75rem;
-  margin-bottom: -3.15rem;
-  margin-left: -6rem;
-  margin-right: -1.5rem;
+  object-position: 86% top;
+  margin-top: -2rem;
+  margin-bottom: -3.2rem;
+  margin-left: -8.5rem;
+  margin-right: -2.2rem;
   pointer-events: none;
   user-select: none;
   mix-blend-mode: lighten;
-  -webkit-mask-image: radial-gradient(ellipse 46% 74% at 74% 52%, #000 58%, rgba(0, 0, 0, 0.55) 76%, transparent 96%);
-  mask-image: radial-gradient(ellipse 46% 74% at 74% 52%, #000 58%, rgba(0, 0, 0, 0.55) 76%, transparent 96%);
+  -webkit-mask-image: radial-gradient(ellipse 30% 70% at 70% 52%, #000 58%, rgba(0, 0, 0, 0.45) 78%, transparent 99%);
+  mask-image: radial-gradient(ellipse 30% 70% at 70% 52%, #000 58%, rgba(0, 0, 0, 0.45) 78%, transparent 99%);
 }
 
 /* --- 4. CONTENEDOR PRINCIPAL DE CONTENIDO --- */
