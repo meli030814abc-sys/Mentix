@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796066578870_xpsy",
+    "examId": "reto_1793469732116",
+    "examTitle": "Casos Prácticos de Funciones dian",
+    "studentName": "Melisa",
+    "studentId": "solo_player",
+    "reason": "Cambio de pestaña detectado (el estudiante salió del examen)",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 3,
+    "pin": "SOLO",
+    "timestamp": 1796066578870
+  },
+  {
     "id": "ac_1796066108016_l4np",
     "examId": "reto_1795920589164",
     "examTitle": "Casos Prácticos de RetoProfes",
