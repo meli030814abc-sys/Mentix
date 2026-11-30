@@ -17,18 +17,36 @@
   letter-spacing: 0.02em !important;
 }
 
+#main-navbar nav .btn,
+#main-navbar button {
+  background-image: none !important;
+  overflow: visible !important;
+}
+
+#main-navbar .btn::before,
+#main-navbar .btn::after,
+#main-navbar button::before,
+#main-navbar button::after {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+  opacity: 0 !important;
+}
+
 #main-navbar nav .btn {
-  background: transparent !important;
-  border: 1px solid transparent !important;
-  color: rgba(255, 255, 255, 0.88) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: rgba(255, 255, 255, 0.92) !important;
   border-radius: 999px !important;
-  font-weight: 700 !important;
+  font-weight: 750 !important;
+  padding: 0.48rem 1rem !important;
   box-shadow: none !important;
-  transition: background 0.2s ease, color 0.2s ease, transform 0.18s ease !important;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.18s ease !important;
 }
 
 #main-navbar nav .btn:hover {
-  background: rgba(255, 255, 255, 0.13) !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
   color: #ffffff !important;
   transform: translateY(-1px) !important;
 }
@@ -36,15 +54,22 @@
 #main-navbar nav .btn.mentix-nav-active,
 #main-navbar #nav-home-link.is-active {
   background: #ffffff !important;
+  border-color: #ffffff !important;
   color: #141c4a !important;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22) !important;
   font-weight: 850 !important;
 }
 
 #main-navbar #nav-join-link {
-  background: linear-gradient(135deg, #38bdf8, #6366f1) !important;
+  background: linear-gradient(135deg, #22c1f1 0%, #4f46e5 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35) !important;
+  box-shadow: 0 4px 16px rgba(79, 70, 229, 0.42) !important;
+}
+
+#main-navbar #nav-join-link:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px) !important;
 }
 
 #main-navbar #sound-toggle-btn,
