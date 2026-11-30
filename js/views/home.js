@@ -278,43 +278,62 @@ window.HomeView = {
           </button>
         </div>
 
-        <!-- Explorar por Categorías (Píldoras Pastel) -->
+        <!-- Explorar por Categorías (Píldoras Pastel Uniformes de Máx. 2 Líneas) -->
         <section style="margin-bottom: 2.3rem;">
           <div class="mx2-section-head">
             <h2 class="mx2-section-title">
               <span style="color:#6366f1;">⊞</span>
               <span>Explorar por categorías</span>
             </h2>
-            <button class="btn btn-outline" style="font-size: 0.84rem; padding: 0.42rem 0.9rem; border-radius: 999px;" onclick="window.appRouter.openCategoryModal()">
-              <span>➕</span> Nueva Categoría
-            </button>
+            <div style="display:flex; align-items:center; gap:0.85rem; flex-wrap:wrap;">
+              ${categories.length > 6 ? `
+                <button type="button" class="mx2-ver-todas-btn" onclick="window.HomeView.openAllCategoriesModal()">
+                  <span>Ver todas las categorías</span>
+                  <span>→</span>
+                </button>
+              ` : ''}
+              <button class="btn btn-outline" style="font-size: 0.82rem; padding: 0.38rem 0.85rem; border-radius: 999px;" onclick="window.appRouter.openCategoryModal()">
+                <span>➕</span> Nueva Categoría
+              </button>
+            </div>
           </div>
 
-          <div class="mx2-cat-strip">
+          <div class="mx2-cat-grid">
             <button
               type="button"
-              class="mx2-cat-pill ${this.activeCategory === 'all' ? 'is-active' : ''}"
+              class="mx2-cat-pill mx2-cat-pill-all ${this.activeCategory === 'all' ? 'is-active' : ''}"
               onclick="window.HomeView.filterCategory('all')">
-              <span>★</span>
-              <span>Todas</span>
-              <span class="mx2-cat-count">${quizChallenges.length}</span>
+              <span class="mx2-cat-ico">★</span>
+              <span class="mx2-cat-name">Todas</span>
             </button>
-            ${categories.map((cat, idx) => {
-              const pastelBg = pastelPalette[idx % pastelPalette.length];
-              const catCount = quizChallenges.filter(c => c.category === cat.id).length;
-              const isActive = this.activeCategory === cat.id;
-              return `
-                <button
-                  type="button"
-                  class="mx2-cat-pill ${isActive ? 'is-active' : ''}"
-                  style="--mx-pill-bg: ${pastelBg};"
-                  onclick="window.HomeView.filterCategory('${cat.id}')">
-                  <span>${cat.icon || '📚'}</span>
-                  <span>${cat.name}</span>
-                  ${catCount > 0 ? `<span class="mx2-cat-count">${catCount}</span>` : ''}
-                </button>
-              `;
-            }).join('')}
+            ${(() => {
+              // Mostrar las 6 categorías principales (priorizando las que tienen exámenes y la activa si no está entre ellas)
+              const sortedMain = [...categories].sort((a, b) => {
+                const ca = quizChallenges.filter(c => c.category === a.id).length;
+                const cb = quizChallenges.filter(c => c.category === b.id).length;
+                return cb - ca;
+              });
+              let mainCats = sortedMain.slice(0, 6);
+              if (this.activeCategory !== 'all' && !mainCats.some(c => c.id === this.activeCategory)) {
+                const activeObj = categories.find(c => c.id === this.activeCategory);
+                if (activeObj) mainCats = [activeObj, ...mainCats.slice(0, 5)];
+              }
+              return mainCats.map((cat, idx) => {
+                const pastelBg = pastelPalette[idx % pastelPalette.length];
+                const isActive = this.activeCategory === cat.id;
+                return `
+                  <button
+                    type="button"
+                    class="mx2-cat-pill ${isActive ? 'is-active' : ''}"
+                    style="--mx-pill-bg: ${pastelBg};"
+                    title="${cat.name}"
+                    onclick="window.HomeView.filterCategory('${cat.id}')">
+                    <span class="mx2-cat-ico">${cat.icon || '📚'}</span>
+                    <span class="mx2-cat-name">${cat.name}</span>
+                  </button>
+                `;
+              }).join('');
+            })()}
           </div>
         </section>
 
@@ -563,6 +582,67 @@ window.HomeView = {
   filterCategory(catId) {
     this.activeCategory = catId;
     this.render();
+  },
+
+  openAllCategoriesModal() {
+    const existing = document.getElementById('mx2-all-categories-modal');
+    if (existing) existing.remove();
+
+    const quizChallenges = (window.appState.challenges || []).filter(c => !c.projectType || c.projectType === 'quiz');
+    const categories = (window.appState.categories || []).filter(c => {
+      if (!c || !c.id) return false;
+      const cid = String(c.id).toLowerCase().trim();
+      const cname = String(c.name || '').toLowerCase().trim();
+      return !['fhjr', 'kj'].includes(cid) && !['fhjr', 'kj'].includes(cname);
+    }).map(c => typeof window.sanitizeCategoryRecord === 'function' ? window.sanitizeCategoryRecord(c) : c);
+    const pastelPalette = ['#f3efff', '#fff4e6', '#e6fcf5', '#eef4ff', '#e7f9ff', '#fff9db', '#fff0f6'];
+
+    const overlay = document.createElement('div');
+    overlay.id = 'mx2-all-categories-modal';
+    overlay.style.cssText = 'position:fixed; inset:0; z-index:10050; background:rgba(15,23,42,0.68); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:1rem;';
+    overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+
+    overlay.innerHTML = `
+      <div style="width:100%; max-width:860px; max-height:85vh; overflow:hidden; display:flex; flex-direction:column; background:#ffffff; border-radius:24px; border:2px solid #e2e8f0; box-shadow:0 28px 65px rgba(15,23,42,0.34); color:#0f172a;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.2rem 1.5rem; background:linear-gradient(135deg,#f5f3ff,#eff6ff); border-bottom:1.5px solid #e2e8f0;">
+          <div>
+            <h3 style="margin:0; font-size:1.25rem; font-weight:900; color:#0f172a; display:flex; align-items:center; gap:0.5rem;">
+              <span style="color:#6366f1;">⊞</span> Todas las categorías (${categories.length})
+            </h3>
+            <p style="margin:0.2rem 0 0; font-size:0.84rem; color:#64748b;">Selecciona cualquier categoría para filtrar los retos y exámenes</p>
+          </div>
+          <button type="button" onclick="document.getElementById('mx2-all-categories-modal')?.remove()" style="width:36px; height:36px; border-radius:50%; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-size:1.05rem; font-weight:900; cursor:pointer; flex-shrink:0;">✕</button>
+        </div>
+
+        <div style="padding:1.35rem 1.5rem; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:0.85rem;">
+          <button
+            type="button"
+            class="mx2-cat-pill ${this.activeCategory === 'all' ? 'is-active' : ''}"
+            style="--mx-pill-bg:#f3efff;"
+            onclick="document.getElementById('mx2-all-categories-modal')?.remove(); window.HomeView.filterCategory('all')">
+            <span class="mx2-cat-ico">★</span>
+            <span class="mx2-cat-name">Todas (${quizChallenges.length})</span>
+          </button>
+          ${categories.map((cat, idx) => {
+            const pastelBg = pastelPalette[idx % pastelPalette.length];
+            const catCount = quizChallenges.filter(c => c.category === cat.id).length;
+            const isActive = this.activeCategory === cat.id;
+            return `
+              <button
+                type="button"
+                class="mx2-cat-pill ${isActive ? 'is-active' : ''}"
+                style="--mx-pill-bg: ${pastelBg};"
+                onclick="document.getElementById('mx2-all-categories-modal')?.remove(); window.HomeView.filterCategory('${cat.id}')">
+                <span class="mx2-cat-ico">${cat.icon || '📚'}</span>
+                <span class="mx2-cat-name">${cat.name}${catCount > 0 ? ` (${catCount})` : ''}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
   },
 
   joinByQuickPin() {
