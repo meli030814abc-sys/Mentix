@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796056928260_8cxk",
+    "examId": "reto_1795552054552",
+    "examTitle": "j",
+    "studentName": "Melisa",
+    "studentId": "solo_player",
+    "reason": "Clic derecho (intento de copiar pregunta)",
+    "action": "WARNING",
+    "violationsCount": 4,
+    "maxViolations": 5,
+    "pin": "SOLO",
+    "timestamp": 1796056928260
+  },
+  {
     "id": "ac_1796056925204_khwb",
     "examId": "reto_1795552054552",
     "examTitle": "j",
