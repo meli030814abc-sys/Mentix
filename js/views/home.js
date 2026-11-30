@@ -206,12 +206,6 @@ window.HomeView = {
                 </div>
                 <span>Inclusivo<br/>y equitativo</span>
               </div>
-              <div class="mx2-pillar">
-                <div class="mx2-pillar-ico">
-                  <svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 3v3M20.5 4.5h-3M5 18v2M6 19H4"/></svg>
-                </div>
-                <span>Con inteligencia<br/>artificial</span>
-              </div>
             </div>
 
             <!-- Buscador Blanco Redondeado con atajo Ctrl + K -->
