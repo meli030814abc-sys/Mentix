@@ -4665,7 +4665,8 @@ El oficial de cumplimiento normativo advierte que omitir el reporte vulnera el p
           explanation: 'El secreto profesional en psicología encuentra su límite ético y legal ante el peligro real, grave e inminente contra la vida o integridad física del propio consultante o de terceras personas (principio de mal menor y deber de protección).',
           referenceNorm: 'Ley 1090 de 2006 (Código Deontológico y Bioético del Psicólogo en Colombia) y Criterio Jurisprudencial Tarasoff.'
         }
-      ]
+      ],
+
       // --- ANIMALES, FAUNA, ZOOLOGÍA Y ECOSISTEMAS ---
       animales: [
         {

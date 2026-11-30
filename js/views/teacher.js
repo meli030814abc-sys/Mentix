@@ -566,6 +566,14 @@ window.TeacherView = {
                       >
                         ✏️
                       </button>
+                      <button 
+                        class="t3d-card-btn" 
+                        title="Borrar examen"
+                        style="max-width: 44px; padding: 0.55rem 0.4rem; background: linear-gradient(180deg, #f87171, #dc2626); color: #ffffff; border: none; box-shadow: 0 4px 0 #991b1b;"
+                        onclick="window.TeacherView.deleteExamById('${c.id}')"
+                      >
+                        🗑️
+                      </button>
                     ` : ''}
                   </div>
                 </div>
@@ -730,6 +738,10 @@ window.TeacherView = {
                       <button class="t3d-btn t3d-btn-primary" onclick="window.TeacherView.openLaunchModalForGroup('${grp.id}')">
                         <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Rocket/3D/rocket_3d.png" class="t3d-ico-sm" alt="" />
                         <span>Lanzar Reto a este Grupo</span>
+                      </button>
+                      <button class="t3d-btn" style="background: linear-gradient(180deg, #f87171, #dc2626); color: #ffffff; border: none; box-shadow: 0 4px 0 #991b1b;" onclick="window.TeacherView.deleteGroupById('${grp.id}')" title="Borrar este grupo">
+                        <span>🗑️</span>
+                        <span>Borrar</span>
                       </button>
                     </div>
                   </div>
@@ -1677,6 +1689,27 @@ window.TeacherView = {
     this.closeEditGroupModal();
     this.render(true);
     await this.pushGroupToCloud(group);
+  },
+
+  async deleteGroupById(groupId) {
+    const group = (window.appState.groups || []).find(g => String(g.id) === String(groupId));
+    if (!group) return;
+    if (!confirm(`¿Seguro que deseas borrar el grupo "${group.name}"?`)) return;
+
+    window.appState.groups = (window.appState.groups || []).filter(g => String(g.id) !== String(groupId));
+    if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+
+    this.render(true);
+    await this.deleteGroupFromCloud(groupId);
+  },
+
+  async deleteExamById(examId) {
+    if (window.appRouter && typeof window.appRouter.deleteChallenge === 'function') {
+      await window.appRouter.deleteChallenge(examId);
+      if (window.appRouter.currentView === 'teacher') {
+        this.render(true);
+      }
+    }
   },
 
   async deleteEditingGroup() {
