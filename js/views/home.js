@@ -230,39 +230,51 @@ window.HomeView = {
 
       <!-- 2. CONTENIDO PRINCIPAL (ANCHO COMPLETO, SIN PANEL DE PROGRESO) -->
       <div class="mx2-container">
-        <!-- Tres Tarjetas de Acción Vibrantes -->
+        <!-- Tres Tarjetas de Acción Vibrantes (Iconos SVG blancos limpios estilo mockup) -->
         <div class="mx2-action-grid">
           <button type="button" class="mx2-action-card mx2-action-blue" onclick="window.appRouter.navigate('lobby-join')">
             <div class="mx2-action-left">
-              <div class="mx2-action-icon">📋</div>
+              <div class="mx2-action-icon">
+                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="12" y2="13"/><line x1="8" y1="17" x2="11" y2="17"/><polyline points="13.5 16.5 15 18 18 14.5"/></svg>
+              </div>
               <div>
-                <div class="mx2-action-title">Presentar Examen</div>
-                <div class="mx2-action-sub">Evaluaciones formales con seguimiento</div>
+                <div class="mx2-action-title">Presentar<br/>Examen</div>
+                <div class="mx2-action-sub">Evaluaciones formales<br/>con seguimiento</div>
               </div>
             </div>
-            <span class="mx2-action-arrow">→</span>
+            <span class="mx2-action-arrow">
+              <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
           </button>
 
           <button type="button" class="mx2-action-card mx2-action-violet" onclick="${currentUser && currentUser.isGuest ? "document.getElementById('mentix-all-retos')?.scrollIntoView({behavior:'smooth'})" : "window.appRouter.navigate('creator')"}">
             <div class="mx2-action-left">
-              <div class="mx2-action-icon">🎮</div>
+              <div class="mx2-action-icon">
+                <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="6"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15.5" cy="10.5" r="0.9" fill="#ffffff" stroke="none"/><circle cx="17.5" cy="12.5" r="0.9" fill="#ffffff" stroke="none"/></svg>
+              </div>
               <div>
-                <div class="mx2-action-title">${currentUser && currentUser.isGuest ? 'Resolver Quiz' : 'Crear un Reto'}</div>
-                <div class="mx2-action-sub">${currentUser && currentUser.isGuest ? 'Evaluaciones rápidas y dinámicas' : 'Crea exámenes y quizzes con IA'}</div>
+                <div class="mx2-action-title">${currentUser && currentUser.isGuest ? 'Resolver<br/>Quiz' : 'Crear<br/>Reto'}</div>
+                <div class="mx2-action-sub">${currentUser && currentUser.isGuest ? 'Evaluaciones rápidas<br/>y dinámicas' : 'Evaluaciones rápidas<br/>y dinámicas con IA'}</div>
               </div>
             </div>
-            <span class="mx2-action-arrow">→</span>
+            <span class="mx2-action-arrow">
+              <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
           </button>
 
           <button type="button" class="mx2-action-card mx2-action-pink" onclick="document.getElementById('mentix-all-retos')?.scrollIntoView({behavior:'smooth'})">
             <div class="mx2-action-left">
-              <div class="mx2-action-icon">🚩</div>
+              <div class="mx2-action-icon">
+                <svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4c3-1.5 6 1.5 9 0s5 0 5 0v10s-2-1.5-5 0-6-1.5-9 0"/></svg>
+              </div>
               <div>
-                <div class="mx2-action-title">Explorar Retos</div>
-                <div class="mx2-action-sub">Pon a prueba tus competencias</div>
+                <div class="mx2-action-title">Explorar<br/>Retos</div>
+                <div class="mx2-action-sub">Pon a prueba<br/>tus competencias</div>
               </div>
             </div>
-            <span class="mx2-action-arrow">→</span>
+            <span class="mx2-action-arrow">
+              <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
           </button>
         </div>
 
