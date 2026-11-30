@@ -454,6 +454,10 @@ window.AdminView = {
               <span class="admin-nav-label sidebar-hideable">Exámenes</span>
               <span class="admin-nav-badge sidebar-hideable">${this.getAllExams().length}</span>
             </button>
+            <button class="admin-nav-item ${this.activeTab === 'groups' ? 'active' : ''}" onclick="window.AdminView.switchTab('groups')">
+              <span class="admin-nav-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Busts%20in%20silhouette/3D/busts_in_silhouette_3d.png" alt="Grupos" width="24" height="24" class="rv3d-ico" /></span>
+              <span class="admin-nav-label sidebar-hideable">Grupos</span>
+            </button>
           </nav>
         </aside>
 
@@ -623,6 +627,9 @@ window.AdminView = {
       case 'exams':
         content.innerHTML = this.templateExams();
         break;
+      case 'groups':
+        content.innerHTML = this.templateGroups();
+        break;
       case 'categories':
         content.innerHTML = this.templateCategories();
         break;
@@ -710,6 +717,10 @@ window.AdminView = {
       this.showToast(`🗑️ Examen "${c.title}" eliminado`, 'info');
     }
     this.render();
+  },
+
+  templateGroups() {
+    return `<div id="admin-groups-section" style="min-height: 360px;"></div>`;
   },
 
   templateExams() {
