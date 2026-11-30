@@ -186,26 +186,34 @@ window.HomeView = {
 
             <div class="mx2-pillars">
               <div class="mx2-pillar">
-                <div class="mx2-pillar-ico">🛡️</div>
-                <span>Confiable y trazable</span>
+                <div class="mx2-pillar-ico">
+                  <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                </div>
+                <span>Confiable<br/>y trazable</span>
               </div>
               <div class="mx2-pillar">
-                <div class="mx2-pillar-ico">🔗</div>
-                <span>Con gobernanza de datos</span>
+                <div class="mx2-pillar-ico">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M10.8 7.2 7.2 15.8M13.2 7.2l3.6 8.6M8.5 18h7"/></svg>
+                </div>
+                <span>Con gobernanza<br/>de datos</span>
               </div>
               <div class="mx2-pillar">
-                <div class="mx2-pillar-ico">👥</div>
-                <span>Inclusivo y equitativo</span>
+                <div class="mx2-pillar-ico">
+                  <svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><circle cx="17" cy="8" r="2.2"/><path d="M17 13.5a4 4 0 0 1 4 4V20"/></svg>
+                </div>
+                <span>Inclusivo<br/>y equitativo</span>
               </div>
               <div class="mx2-pillar">
-                <div class="mx2-pillar-ico">✨</div>
-                <span>Con inteligencia artificial</span>
+                <div class="mx2-pillar-ico">
+                  <svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 3v3M20.5 4.5h-3M5 18v2M6 19H4"/></svg>
+                </div>
+                <span>Con inteligencia<br/>artificial</span>
               </div>
             </div>
 
             <!-- Buscador Blanco Redondeado con atajo Ctrl + K -->
             <div class="mx2-search-box">
-              <span style="font-size: 1.05rem; color: #64748b;">🔍</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input 
                 type="text" 
                 id="home-search-input" 
@@ -217,9 +225,7 @@ window.HomeView = {
             </div>
           </div>
 
-          <div class="mx2-hero-art">
-            <img src="assets/mentix_hero_character.jpg?v=20261130" alt="Estudiante Mentix 3D" loading="eager" />
-          </div>
+          <div class="mx2-hero-art-spacer"></div>
         </div>
       </section>
 
