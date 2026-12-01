@@ -303,9 +303,9 @@ window.CreatorView = {
   },
 
   goToWizardStep(step) {
-    const target = Math.max(1, Math.min(4, parseInt(step, 10) || 1));
-    if (target === 4 && !this.lastPublishedChallenge) {
-      // Para llegar al paso 4 primero hay que guardar/publicar el examen
+    const target = Math.max(1, Math.min(5, parseInt(step, 10) || 1));
+    if (target === 5 && !this.lastPublishedChallenge) {
+      // Para llegar al paso 5 primero hay que guardar/publicar el examen
       this.saveChallenge();
       return;
     }
@@ -348,6 +348,12 @@ window.CreatorView = {
       return;
     }
     if (this.wizardStep === 3) {
+      this.wizardStep = 4;
+      this.render();
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+      return;
+    }
+    if (this.wizardStep === 4) {
       this.saveChallenge();
     }
   },
@@ -407,7 +413,8 @@ window.CreatorView = {
       { num: 1, title: 'Título y Descripción', sub: 'Identidad del examen' },
       { num: 2, title: 'Categoría y Fechas', sub: 'Materia y vigencia' },
       { num: 3, title: 'Preguntas', sub: `${totalCount} en el banco` },
-      { num: 4, title: 'Lanzar o Jugar', sub: 'Sala, solo o inicio' }
+      { num: 4, title: 'Dominio de Correo', sub: (c.isInstitutionalExclusive || c.accessMode === 'institutional_exclusive') ? (c.allowedDomain || 'Institucional') : 'Público o dominio' },
+      { num: 5, title: 'Lanzar o Jugar', sub: 'Sala, solo o inicio' }
     ];
 
     container.innerHTML = `
@@ -427,7 +434,7 @@ window.CreatorView = {
               Crea tu evaluación paso a paso en minutos: título, categoría y fechas, preguntas y lanzamiento inmediato.
             </p>
           </div>
-          ${step < 4 ? `
+          ${step < 5 ? `
             <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
               <button type="button" class="btn btn-outline" style="font-size:0.84rem;" onclick="window.CreatorView.exportChallenge()">
                 <span>💾</span> Exportar .mentix
@@ -439,11 +446,11 @@ window.CreatorView = {
           ` : ''}
         </div>
 
-        <!-- Barra de Progreso 3D de 4 Pasos -->
+        <!-- Barra de Progreso 3D de 5 Pasos -->
         <div class="cwiz-stepper">
           ${stepsMeta.map(s => {
             const isActive = step === s.num;
-            const isDone = step > s.num || (s.num === 4 && Boolean(this.lastPublishedChallenge));
+            const isDone = step > s.num || (s.num === 5 && Boolean(this.lastPublishedChallenge));
             return `
               <button
                 type="button"
@@ -464,7 +471,8 @@ window.CreatorView = {
         ${step === 1 ? this.renderWizardStep1(c) : ''}
         ${step === 2 ? this.renderWizardStep2(c, categories) : ''}
         ${step === 3 ? this.renderWizardStep3(c, visibleQuestions, startIdx, totalCount) : ''}
-        ${step === 4 ? this.renderWizardStep4() : ''}
+        ${step === 4 ? this.renderWizardStep4Domain(c) : ''}
+        ${step === 5 ? this.renderWizardStep4() : ''}
       </div>
     `;
 
