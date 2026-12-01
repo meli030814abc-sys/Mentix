@@ -1,22 +1,23 @@
 [
   {
-    "id": "qa_pub_exam_1796088151490",
-    "accessMode": "public",
+    "id": "qa_inst_exam_1796088151490",
+    "accessMode": "institutional_exclusive",
     "questions": [
       {
         "correct": 0,
-        "question": "1+1?",
+        "question": "2+2?",
         "options": [
-          "2",
-          "3"
+          "4",
+          "5"
         ]
       }
     ],
     "projectType": "quiz",
-    "title": "QA Public Quiz",
+    "isInstitutionalExclusive": true,
+    "title": "QA Institutional Quiz",
     "isPublic": true,
-    "updatedAt": "2026-12-01T01:22:37.610Z",
-    "createdAt": "2026-12-01T01:22:37.610Z"
+    "updatedAt": "2026-12-01T01:22:39.828Z",
+    "createdAt": "2026-12-01T01:22:39.828Z"
   },
   {
     "id": "proj_presentation_1795607130865",
