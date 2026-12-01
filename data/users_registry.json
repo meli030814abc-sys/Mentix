@@ -174,5 +174,21 @@
     "lastLoginAt": "2026-12-01T22:29:20.200Z",
     "pwd": "8b5e51a52769b40ddb6f79187b3dfe6d47d12a19c056928e71e8b393749880b2",
     "createdAt": "2026-12-01T22:29:20.200Z"
+  },
+  {
+    "id": "user_1796165761407",
+    "name": "jgf",
+    "username": "Mentilonagg",
+    "email": "gatitaxd679@gmail.comg",
+    "avatar": "sofia",
+    "role": "student",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-01T22:56:03.999Z",
+    "pwd": "1b54651b1fcb9e2cbce0c9de8f21f7bf8320dcd63b6e0ae28520483e4eced75e",
+    "createdAt": "2026-12-01T22:56:03.999Z"
   }
 ]
