@@ -160,22 +160,6 @@
     "createdAt": "2026-12-01T13:02:47.339Z"
   },
   {
-    "id": "user_1796152351390",
-    "name": "Melisa",
-    "username": "Cañon",
-    "email": "gatitaxd679@gmail.com",
-    "avatar": "sofia",
-    "role": "admin",
-    "xp": 100,
-    "level": 1,
-    "levelName": "Principiante",
-    "institution": "Comunidad MENTIX",
-    "isBlocked": false,
-    "lastLoginAt": "2026-12-01T19:12:35.778Z",
-    "pwd": "b2165de07f78de23b7ae47926c632c097ee35100317c827f744199f6a484098a",
-    "createdAt": "2026-12-01T19:12:35.778Z"
-  },
-  {
     "id": "user_1796152429516",
     "name": "Eimys",
     "username": "Mentilonagh",
