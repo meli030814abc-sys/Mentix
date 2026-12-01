@@ -3141,7 +3141,7 @@
     "accessMode": "public",
     "displayOrder": 1,
     "createdAt": "2026-11-24T02:08:03.167Z",
-    "updatedAt": "2026-12-01T17:01:17.065Z",
+    "updatedAt": "2026-12-01T19:09:13.050Z",
     "landingConfig": {
       "publicName": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S.",
       "slug": "propuesta-gobierno-de-datos-gpc-pharma",
@@ -3314,6 +3314,24 @@
       ]
     },
     "resources": [
+      {
+        "id": "res_1795487893383_dulj",
+        "name": "Documento de diagnóstico y modelo de gobierno de datos: GPC Pharma S.A.S.",
+        "fileName": "Documentacion_Gobierno_de_Datos_GPC_Pharma.pdf",
+        "description": "Recurso oficial en formato PDF (5.35 MB).",
+        "type": "pdf",
+        "url": "blob:https://mentixs.vercel.app/2230b115-1e84-4030-85eb-f0c34bac1d8f",
+        "format": "PDF",
+        "sizeBytes": 5606477,
+        "sizeLabel": "5.35 MB",
+        "category": "Documentación",
+        "visibility": "public",
+        "order": 1,
+        "status": "verified",
+        "extractedText": "",
+        "uploadedAt": "2026-11-24T02:38:13.383Z",
+        "thumbnailUrl": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fproj_video_1795486083167%2F1795488664575_x2pz_asset.jpg"
+      },
       {
         "id": "res_1795488252315_oxg1",
         "name": "Roadmap de implementación de gobierno de datos con costos estimados",
