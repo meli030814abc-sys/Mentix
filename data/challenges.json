@@ -5,13 +5,13 @@
     "description": "Evaluación diseñada para medir los conocimientos y competencias en Gobierno de Datos, abordando conceptos fundamentales, marcos de referencia, calidad de datos.",
     "category": "gobierno_de__datos",
     "difficulty": "Medio",
-    "banner": "https://www.google.com/imgres?q=gobierno%20de%20datos&imgurl=https%3A%2F%2Fimages.ctfassets.net%2Fte2janzw7nut%2F62PhJI33jT3xZzPyBlO3o2%2Ffe6ba11f552cc1209338e0dded42bf7f%2FGobierno_de_Datos.jpg%3Fw%3D1000%26h%3D635%26fl%3Dprogressive%26q%3D100%26fm%3Djpg&imgrefurl=https%3A%2F%2Fkeyrus.com%2Fmx%2Fes%2Finsights%2Fgobierno-de-datos-con-enfoque-humano-apalancador-del-exito-del-negocio&docid=EX3OGgt4bNm5xM&tbnid=Es4VQKwHtWEf6M&vet=12ahUKEwih2cnDkLOYAxUGfzABHcqwI8MQnPAOegQIPRAA..i&w=1000&h=635&hcb=2&ved=2ahUKEwih2cnDkLOYAxUGfzABHcqwI8MQnPAOegQIPRAA",
+    "banner": "https://images.ctfassets.net/te2janzw7nut/62PhJI33jT3xZzPyBlO3o2/fe6ba11f552cc1209338e0dded42bf7f/Gobierno_de_Datos.jpg?w=1000&h=635&fl=progressive&q=100&fm=jpg",
     "timeMode": "global_exam",
     "timePerQuestion": 0,
     "globalTimeMinutes": 20,
     "pointsStandard": 1000,
     "isPublic": false,
-    "accessMode": "private",
+    "accessMode": "public",
     "accessCode": "",
     "examStartDate": "2026-12-01T15:48",
     "expiresAt": null,
@@ -706,7 +706,7 @@
     "authorRole": "admin",
     "plays": 0,
     "projectType": "quiz",
-    "updatedAt": "2026-12-01T21:16:31.314Z",
+    "updatedAt": "2026-12-01T21:23:10.670Z",
     "createdAt": "2026-12-01T20:49:33.178Z",
     "heroBanner": "",
     "mainImage": "",
@@ -767,7 +767,16 @@
     "status": "completed",
     "visibility": "private",
     "rejectedAt": "",
-    "rejectionReason": ""
+    "rejectionReason": "",
+    "members": [
+      {
+        "name": "Melisa",
+        "email": "gatitaxd6f79@gmail.com",
+        "role": "owner",
+        "leader": true
+      }
+    ],
+    "joinRequests": []
   },
   {
     "id": "proj_ai_society",
