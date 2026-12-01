@@ -1056,11 +1056,11 @@
     "benefits": "Facilita la toma de decisiones directivas y administrativas con información más confiable, reduce riesgos de mal manejo de datos escolares y fortalece una cultura de cuidado y protección de los datos de niños, niñas, adolescentes y funcionarios.",
     "teamLead": "Jhomar Alejandra Cano Ramirez",
     "preparationStatus": "finalizado",
-    "publicationStatus": "completed",
-    "approvalStatus": "pending",
+    "publicationStatus": "published",
+    "approvalStatus": "approved",
     "submittedForApproval": true,
     "status": "completed",
-    "isPublic": false,
+    "isPublic": true,
     "startDate": "2026-08-30",
     "endDate": "2026-11-25",
     "currentStep": 16,
@@ -2203,7 +2203,7 @@
       "mainObjective": "Realizar un diagnóstico integral del estado actual del gobierno de datos en el Colegio Técnico Jaime Pardo Leal IED para identificar brechas de calidad, acceso, seguridad y responsabilidad, y proponer lineamientos prácticos de mejora.",
       "benefits": "Facilita la toma de decisiones directivas y administrativas con información más confiable, reduce riesgos de mal manejo de datos escolares y fortalece una cultura de cuidado y protección de los datos de niños, niñas, adolescentes y funcionarios.",
       "teamLead": "Jhomar Alejandra Cano Ramirez",
-      "preparationStatus": "finalizado",
+      "preparationStatus": "completado",
       "startDate": "2026-08-30",
       "endDate": "2026-11-25",
       "valueProp": {
@@ -2298,7 +2298,7 @@
         "displayOrder": 1,
         "featuredVideoPublic": true
       },
-      "publicationStatus": "completed",
+      "publicationStatus": "published",
       "completedSteps": [
         1,
         2,
@@ -2344,7 +2344,7 @@
         "collaborators": ""
       },
       "createdAt": "2026-11-25T11:45:30.865Z",
-      "updatedAt": "2026-12-01T00:56:30.228Z",
+      "updatedAt": "2026-12-01T17:16:37.933Z",
       "progress": 100,
       "calculatedProgress": 100,
       "heroBanner": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg",
@@ -2352,11 +2352,13 @@
       "image": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg",
       "coverImage": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg",
       "submittedForApproval": true,
-      "approvalStatus": "pending",
+      "approvalStatus": "approved",
       "status": "completed",
       "completedAt": "2026-12-01T00:56:30.228Z",
-      "isPublic": false,
-      "rejectionReason": "Desautorizado por el Administrador."
+      "isPublic": true,
+      "rejectionReason": "",
+      "authorizedAt": "2026-12-01T17:16:37.933Z",
+      "authorizedBy": "Melisa"
     },
     "author": "Jhomar Alejandra Cano Ramirez",
     "authorId": "user_1795557081139",
@@ -2368,12 +2370,12 @@
     "authorAvatar": "🦊",
     "authorRole": "Estudiante / Creador",
     "createdAt": "2026-11-25T11:45:30.865Z",
-    "updatedAt": "2026-12-01T16:57:58.652Z",
+    "updatedAt": "2026-12-01T17:16:38.497Z",
     "fromStudentCreate": true,
     "_isStudentDraft": true,
     "timePerQuestion": 25,
     "plays": 0,
-    "accessMode": "private",
+    "accessMode": "public",
     "hub": {
       "joinRequests": [],
       "members": [
@@ -2389,9 +2391,9 @@
       "projectId": "proj_presentation_1795607130865",
       "updatedAt": 1796084805063
     },
-    "visibility": "private",
-    "rejectedAt": "2026-12-01T00:56:37.931Z",
-    "rejectionReason": "Desautorizado por el Administrador.",
+    "visibility": "public",
+    "rejectedAt": "",
+    "rejectionReason": "",
     "members": [
       {
         "name": "Jhomar Alejandra Cano Ramirez",
@@ -2403,10 +2405,10 @@
     "joinRequests": [],
     "completedAt": "2026-12-01T00:56:30.228Z",
     "_globalHeroBanner": "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1600&q=80",
-    "tag": "⏳ Pendiente de Autorización",
-    "tagClass": "badge-review",
+    "tag": "✔ Completado",
+    "tagClass": "badge-completed",
     "stage": "completed",
-    "authorizedAt": "2026-11-26T00:21:13.488Z",
+    "authorizedAt": "2026-12-01T17:16:37.933Z",
     "authorizedBy": "Melisa"
   },
   {
