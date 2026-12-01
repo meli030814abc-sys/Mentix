@@ -712,6 +712,12 @@ window.TeacherView = {
                             📋 Copiar
                           </button>
 
+                          ${grp.institutionDomain ? `
+                            <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.32rem 0.8rem; border-radius: 999px; background: rgba(99, 102, 241, 0.16); border: 1.5px solid rgba(99, 102, 241, 0.45); font-weight: 850; font-size: 0.82rem; color: #818cf8;">
+                              🏛️ Dominio: <strong>${grp.institutionDomain}</strong>
+                            </span>
+                          ` : ''}
+
                           ${activeExam ? `
                             <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.32rem 0.8rem; border-radius: 999px; background: rgba(59, 130, 246, 0.14); border: 1.5px solid rgba(59, 130, 246, 0.4); font-weight: 850; font-size: 0.82rem;">
                               📝 Examen activo: <strong>${activeExam.title}</strong> (${activeExam.questions.length} preg.)
@@ -889,7 +895,7 @@ window.TeacherView = {
           </div>
 
           <!-- DATOS GENERALES DEL GRUPO -->
-          <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.85rem; margin-bottom: 1.4rem;">
+          <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.85rem; margin-bottom: 1rem;">
             <div>
               <label class="t3d-form-label">🏫 Nombre del Curso / Grado:</label>
               <input 
@@ -906,6 +912,22 @@ window.TeacherView = {
             <div>
               <label class="t3d-form-label">🎯 Promedio Base (%):</label>
               <input type="number" id="t3d-new-group-avg" class="t3d-form-input" value="80" min="0" max="100" />
+            </div>
+          </div>
+
+          <!-- DOMINIO INSTITUCIONAL (FILTRO AUTOMÁTICO) -->
+          <div style="margin-bottom: 1.35rem; padding: 0.9rem 1.1rem; border-radius: 16px; border: 1.5px dashed rgba(99, 102, 241, 0.45); background: rgba(99, 102, 241, 0.05);">
+            <label class="t3d-form-label" style="color: #818cf8; font-size: 0.88rem; margin-bottom: 0.35rem;">
+              🏛️ Correo o Dominio Institucional (Filtro Automático para Estudiantes):
+            </label>
+            <input 
+              type="text" 
+              id="t3d-new-group-domain" 
+              class="t3d-form-input" 
+              placeholder="Ej: @outlook.com o @colegio.edu.co" 
+            />
+            <div style="font-size: 0.76rem; opacity: 0.8; margin-top: 0.35rem; line-height: 1.4;">
+              💡 <strong>Acceso Directo:</strong> Los estudiantes que inicien sesión con este tipo de correo entrarán automáticamente a este grupo y verán únicamente su examen asignado y su barra de progreso en Mentix.
             </div>
           </div>
 
@@ -1034,6 +1056,22 @@ window.TeacherView = {
             <button type="button" class="t3d-btn t3d-btn-cyan" style="padding: 0.5rem 0.95rem; font-size: 0.8rem;" onclick="window.TeacherView.copyGroupCode(document.getElementById('t3d-edit-group-code')?.value, this)">
               📋 Copiar Código
             </button>
+          </div>
+
+          <!-- Dominio Institucional (Filtro Automático) -->
+          <div style="margin-bottom: 1.35rem; padding: 0.9rem 1.1rem; border-radius: 16px; border: 1.5px dashed rgba(99, 102, 241, 0.45); background: rgba(99, 102, 241, 0.05);">
+            <label class="t3d-form-label" style="color: #818cf8; font-size: 0.88rem; margin-bottom: 0.35rem;">
+              🏛️ Correo o Dominio Institucional (Filtro Automático para Estudiantes):
+            </label>
+            <input 
+              type="text" 
+              id="t3d-edit-group-domain" 
+              class="t3d-form-input" 
+              placeholder="Ej: @outlook.com o @colegio.edu.co" 
+            />
+            <div style="font-size: 0.76rem; opacity: 0.8; margin-top: 0.35rem; line-height: 1.4;">
+              💡 Los alumnos con este dominio verán únicamente los exámenes de este grupo y su barra de progreso personal.
+            </div>
           </div>
 
           <!-- Gestión Dinámica de Exámenes del Grupo -->
@@ -1213,6 +1251,8 @@ window.TeacherView = {
     const qContainer = document.getElementById('t3d-inline-questions-container');
 
     if (nameInput) nameInput.value = '';
+    const domainInput = document.getElementById('t3d-new-group-domain');
+    if (domainInput) domainInput.value = '';
     this.rerollNewGroupCode();
     if (filterInput) filterInput.value = '';
     this.renderNewGroupExamCards('');
@@ -1515,6 +1555,7 @@ window.TeacherView = {
 
     const count = parseInt(countInput?.value) || 30;
     const avg = parseInt(avgInput?.value) || 80;
+    const domain = (document.getElementById('t3d-new-group-domain')?.value || '').trim().toLowerCase();
 
     const newGroup = {
       id: 'group_' + Date.now(),
@@ -1522,6 +1563,7 @@ window.TeacherView = {
       studentsCount: count,
       avgScore: avg,
       accessCode: cleanCode,
+      institutionDomain: domain,
       examId: chosenExam ? chosenExam.id : null,
       examIds: chosenExam ? [chosenExam.id] : [],
       lastChallenge: chosenExam ? chosenExam.title : '',
@@ -1558,6 +1600,8 @@ window.TeacherView = {
     document.getElementById('t3d-edit-group-count').value = group.studentsCount || 30;
     document.getElementById('t3d-edit-group-avg').value = group.avgScore || 80;
     document.getElementById('t3d-edit-group-code').value = group.accessCode || this.generateGroupAccessCode();
+    const domainInput = document.getElementById('t3d-edit-group-domain');
+    if (domainInput) domainInput.value = group.institutionDomain || '';
 
     this.renderEditingGroupExamsList();
     if (modal) modal.style.display = 'flex';
@@ -1683,6 +1727,7 @@ window.TeacherView = {
     group.studentsCount = parseInt(document.getElementById('t3d-edit-group-count')?.value) || 30;
     group.avgScore = parseInt(document.getElementById('t3d-edit-group-avg')?.value) || 80;
     group.accessCode = code;
+    group.institutionDomain = (document.getElementById('t3d-edit-group-domain')?.value || '').trim().toLowerCase();
     group.updatedAt = Date.now();
 
     if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);

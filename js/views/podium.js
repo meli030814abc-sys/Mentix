@@ -353,6 +353,32 @@ window.PodiumView = {
       window.ProfileView.recordQuizCompletion(room?.challenge, sorted.find(p => p.id === (window.realtimeEngine?.localPlayer?.id || 'solo_player')));
     }
 
+    // Guardar resultado y progreso del estudiante para este examen específico
+    try {
+      const u = window.appState?.currentUser;
+      const ch = room?.challenge;
+      if (u && u.id && ch && ch.id) {
+        const myPlayer = sorted.find(p => p.id === (window.realtimeEngine?.localPlayer?.id || 'solo_player')) || sorted[0];
+        const resObj = {
+          isCompleted: true,
+          score: myPlayer?.score || 100,
+          accuracy: avgAccuracy || 100,
+          attemptsCount: 1,
+          xpEarned: xpEarned,
+          completedAt: new Date().toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
+        };
+        const prev = localStorage.getItem(`mentix_exam_result_${u.id}_${ch.id}`);
+        if (prev) {
+          try {
+            const p = JSON.parse(prev);
+            resObj.attemptsCount = (p.attemptsCount || 1) + 1;
+            resObj.score = Math.max(resObj.score, p.score || 0);
+          } catch(e) {}
+        }
+        localStorage.setItem(`mentix_exam_result_${u.id}_${ch.id}`, JSON.stringify(resObj));
+      }
+    } catch(e) {}
+
     // Mapa consolidado de trampas para mostrar en el podio
     const podiumCheatMap = this.getPodiumCheatMap(room, sorted);
 

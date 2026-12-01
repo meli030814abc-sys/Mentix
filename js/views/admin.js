@@ -804,6 +804,11 @@ window.AdminView = {
                         <span style="display:inline-flex; align-items:center; gap:0.35rem; padding:0.24rem 0.65rem; border-radius:999px; background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; font-size:0.78rem; font-weight:850;">
                           🔑 Código: ${esc(code)}
                         </span>
+                        ${grp.institutionDomain ? `
+                          <span style="display:inline-flex; align-items:center; gap:0.35rem; padding:0.24rem 0.65rem; border-radius:999px; background:#e0e7ff; border:1px solid #c7d2fe; color:#3730a3; font-size:0.78rem; font-weight:850;">
+                            🏛️ Dominio: ${esc(grp.institutionDomain)}
+                          </span>
+                        ` : ''}
                         <span style="display:inline-flex; align-items:center; gap:0.3rem; padding:0.24rem 0.65rem; border-radius:999px; background:#f5f3ff; border:1px solid #ddd6fe; color:#6d28d9; font-size:0.78rem; font-weight:850;">
                           👥 ${members.length} estudiante${members.length === 1 ? '' : 's'}
                         </span>
@@ -928,6 +933,16 @@ window.AdminView = {
             </div>
           </div>
 
+          <div>
+            <label style="display:block; font-weight:850; font-size:0.85rem; margin-bottom:0.35rem; color:#1e293b;">
+              🏛️ Correo o Dominio Institucional (Filtro Automático)
+            </label>
+            <input id="adm-grp-domain" type="text" value="${esc(group?.institutionDomain || '')}" placeholder="Ej: @outlook.com, @colegio.edu.co, @universidad.edu.co" style="width:100%; padding:0.7rem 0.9rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.92rem; font-weight:750; color:#4338ca; box-sizing:border-box;" />
+            <div style="font-size:0.75rem; color:#64748b; margin-top:0.3rem;">
+              🎯 Todos los estudiantes que inicien sesión o se registren con este dominio (ej: <strong>@outlook.com</strong>) entrarán automáticamente a este grupo y verán su examen y progreso.
+            </div>
+          </div>
+
           <div style="display:grid; grid-template-columns:1.25fr 1fr; gap:0.85rem;">
             <div>
               <label style="display:block; font-weight:850; font-size:0.85rem; margin-bottom:0.35rem; color:#1e293b;">📝 Examen Programado</label>
@@ -996,6 +1011,7 @@ window.AdminView = {
       return;
     }
     const code = (document.getElementById('adm-grp-code')?.value || '').replace(/\D/g, '').trim() || String(Math.floor(100000 + Math.random() * 900000));
+    const domain = (document.getElementById('adm-grp-domain')?.value || '').trim().toLowerCase();
     const examId = document.getElementById('adm-grp-exam')?.value || '';
     const scheduledAt = document.getElementById('adm-grp-schedule')?.value || '';
     const extraRaw = (document.getElementById('adm-grp-extra')?.value || '').trim();
@@ -1037,6 +1053,7 @@ window.AdminView = {
     if (groupObj) {
       groupObj.name = name;
       groupObj.accessCode = code;
+      groupObj.institutionDomain = domain;
       groupObj.activeExamId = examId || null;
       groupObj.assignedExamIds = examId ? [examId] : [];
       groupObj.scheduledAt = scheduledAt;
@@ -1048,6 +1065,7 @@ window.AdminView = {
         id: 'grp_adm_' + Date.now(),
         name,
         accessCode: code,
+        institutionDomain: domain,
         activeExamId: examId || null,
         assignedExamIds: examId ? [examId] : [],
         scheduledAt,

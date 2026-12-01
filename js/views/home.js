@@ -450,6 +450,93 @@ window.HomeView = {
           </div>
 
           <div class="mx2-cards-grid">
+            ${hasAssignedGroupExams ? (() => {
+              const primaryExam = assignedGroupExams[0];
+              const progress = this.getStudentProgress(primaryExam.id, currentUser);
+              return `
+                <div style="grid-column: 1 / -1; margin-bottom: 0.85rem; background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border-radius: 22px; border: 2px solid #e0e7ff; padding: 1.4rem 1.6rem; box-shadow: 0 12px 32px rgba(99, 102, 241, 0.08);">
+                  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.85rem; margin-bottom:1.1rem;">
+                    <div style="display:flex; align-items:center; gap:0.85rem;">
+                      <div style="width:50px; height:50px; border-radius:16px; background:linear-gradient(135deg, #4f46e5, #0ea5e9); display:flex; align-items:center; justify-content:center; font-size:1.75rem; box-shadow:0 6px 16px rgba(79,70,229,0.25); color:#fff;">
+                        📊
+                      </div>
+                      <div>
+                        <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+                          <span style="font-size:0.75rem; font-weight:900; text-transform:uppercase; letter-spacing:0.7px; color:#4f46e5; background:#eef2ff; padding:0.18rem 0.6rem; border-radius:999px;">
+                            👥 ${primaryExam._groupName || 'Tu Grupo'}
+                          </span>
+                          ${primaryExam._institutionDomain ? `
+                            <span style="font-size:0.75rem; font-weight:900; color:#0369a1; background:#e0f2fe; padding:0.18rem 0.6rem; border-radius:999px;">
+                              🏛️ Dominio: ${primaryExam._institutionDomain}
+                            </span>
+                          ` : ''}
+                        </div>
+                        <h3 style="margin:0.25rem 0 0; font-size:1.22rem; font-weight:950; color:#0f172a;">
+                          Mi Progreso en la Evaluación
+                        </h3>
+                      </div>
+                    </div>
+
+                    <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
+                      <span style="padding:0.35rem 0.9rem; border-radius:999px; font-weight:900; font-size:0.84rem; display:inline-flex; align-items:center; gap:0.35rem; ${progress.isCompleted ? 'background:#dcfce7; color:#15803d; border:1.5px solid #bbf7d0;' : 'background:#fef3c7; color:#b45309; border:1.5px solid #fde68a;'}">
+                        <span>${progress.isCompleted ? '✅' : '⏳'}</span>
+                        <span>${progress.isCompleted ? 'Examen Completado' : 'Pendiente por Presentar'}</span>
+                      </span>
+                      ${currentUser?.email ? `
+                        <span style="padding:0.35rem 0.8rem; border-radius:999px; background:#f1f5f9; color:#475569; font-weight:800; font-size:0.8rem; border:1px solid #cbd5e1;">
+                          👤 ${currentUser.email}
+                        </span>
+                      ` : ''}
+                    </div>
+                  </div>
+
+                  <!-- Métricas del estudiante -->
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:0.75rem; margin-bottom:1.15rem;">
+                    <div style="background:#ffffff; border-radius:14px; padding:0.85rem 0.95rem; border:1.5px solid #e2e8f0; text-align:center; box-shadow:0 2px 8px rgba(15,23,42,0.03);">
+                      <div style="font-size:0.7rem; font-weight:850; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">Estado</div>
+                      <div style="font-size:1.08rem; font-weight:950; color:${progress.isCompleted ? '#16a34a' : '#d97706'}; margin-top:0.2rem;">
+                        ${progress.isCompleted ? 'Calificado' : 'Por Iniciar'}
+                      </div>
+                    </div>
+                    <div style="background:#ffffff; border-radius:14px; padding:0.85rem 0.95rem; border:1.5px solid #e2e8f0; text-align:center; box-shadow:0 2px 8px rgba(15,23,42,0.03);">
+                      <div style="font-size:0.7rem; font-weight:850; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">Calificación</div>
+                      <div style="font-size:1.18rem; font-weight:950; color:#0f172a; margin-top:0.2rem;">
+                        ${progress.isCompleted ? progress.scoreFormatted : '-- / 100'}
+                      </div>
+                    </div>
+                    <div style="background:#ffffff; border-radius:14px; padding:0.85rem 0.95rem; border:1.5px solid #e2e8f0; text-align:center; box-shadow:0 2px 8px rgba(15,23,42,0.03);">
+                      <div style="font-size:0.7rem; font-weight:850; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">Precisión</div>
+                      <div style="font-size:1.18rem; font-weight:950; color:#0ea5e9; margin-top:0.2rem;">
+                        ${progress.isCompleted ? progress.accuracy + '%' : '0%'}
+                      </div>
+                    </div>
+                    <div style="background:#ffffff; border-radius:14px; padding:0.85rem 0.95rem; border:1.5px solid #e2e8f0; text-align:center; box-shadow:0 2px 8px rgba(15,23,42,0.03);">
+                      <div style="font-size:0.7rem; font-weight:850; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">Intentos</div>
+                      <div style="font-size:1.18rem; font-weight:950; color:#6366f1; margin-top:0.2rem;">
+                        ${progress.attemptsCount} realizado${progress.attemptsCount === 1 ? '' : 's'}
+                      </div>
+                    </div>
+                    <div style="background:#ffffff; border-radius:14px; padding:0.85rem 0.95rem; border:1.5px solid #e2e8f0; text-align:center; box-shadow:0 2px 8px rgba(15,23,42,0.03);">
+                      <div style="font-size:0.7rem; font-weight:850; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">Puntos XP</div>
+                      <div style="font-size:1.18rem; font-weight:950; color:#f59e0b; margin-top:0.2rem;">
+                        ${progress.isCompleted ? '+' + progress.xpEarned : '0'} XP
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Barra de progreso visual -->
+                  <div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:850; color:#475569; margin-bottom:0.35rem;">
+                      <span>Avance de la evaluación</span>
+                      <span>${progress.isCompleted ? '100% Completado' : '0% Realizado'}</span>
+                    </div>
+                    <div style="width:100%; height:11px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+                      <div style="width:${progress.isCompleted ? '100%' : '5%'}; height:100%; background:linear-gradient(90deg, #4f46e5, #0ea5e9, #10b981); border-radius:999px; transition:width 0.4s ease;"></div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })() : ''}
             ${filtered.length === 0 ? (
               isStudent ? `
                 <div class="glass-panel" style="grid-column: 1 / -1; text-align: center; padding: 2.8rem 1.5rem; border: 2px dashed #6366f1; border-radius: 24px; background: rgba(99, 102, 241, 0.04); box-shadow: 0 8px 24px rgba(99, 102, 241, 0.08);">
@@ -769,6 +856,66 @@ window.HomeView = {
     `;
 
     document.body.appendChild(overlay);
+  },
+
+  getStudentProgress(challengeId, user) {
+    const u = user || window.appState?.currentUser;
+    if (!u || !challengeId) {
+      return { isCompleted: false, score: 0, scoreFormatted: '--', accuracy: 0, attemptsCount: 0, xpEarned: 0 };
+    }
+    const uId = String(u.id || '');
+    const cleanExamId = String(challengeId);
+
+    // 1. Revisar registro directo del examen para este estudiante
+    try {
+      const directRaw = localStorage.getItem(`mentix_exam_result_${uId}_${cleanExamId}`);
+      if (directRaw) {
+        const d = JSON.parse(directRaw);
+        if (d && (d.isCompleted || d.score > 0)) {
+          return {
+            isCompleted: true,
+            score: d.score || 0,
+            scoreFormatted: d.score >= 100 ? `${d.score.toLocaleString()} pts` : `${d.score} / 100`,
+            accuracy: d.accuracy || 100,
+            attemptsCount: d.attemptsCount || 1,
+            xpEarned: d.xpEarned || d.score || 250,
+            completedAt: d.completedAt || 'Reciente'
+          };
+        }
+      }
+    } catch(e) {}
+
+    // 2. Revisar intentos guardados en el perfil
+    try {
+      const storageKey = `mentix_quiz_attempts_${uId}`;
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        const attempts = JSON.parse(raw);
+        const match = Array.isArray(attempts) ? attempts.find(a => String(a.challengeId) === cleanExamId) : null;
+        if (match && (match.status === 'completed' || (match.score && match.score > 0))) {
+          const score = match.score || 0;
+          return {
+            isCompleted: true,
+            score,
+            scoreFormatted: score >= 100 ? `${score.toLocaleString()} pts` : `${score} / 100`,
+            accuracy: match.accuracy || 100,
+            attemptsCount: match.attemptsCount || 1,
+            xpEarned: score || 250,
+            completedAt: match.dateFormatted || match.updatedAt || 'Reciente'
+          };
+        }
+      }
+    } catch(e) {}
+
+    return {
+      isCompleted: false,
+      score: 0,
+      scoreFormatted: '--',
+      accuracy: 0,
+      attemptsCount: 0,
+      xpEarned: 0,
+      completedAt: null
+    };
   },
 
   joinByQuickPin() {

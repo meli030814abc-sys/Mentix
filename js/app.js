@@ -1870,6 +1870,27 @@ class AppRouter {
     const uUser = String(u.username || '').trim().toLowerCase();
     const grpCode = String(grp.accessCode || '').replace(/\D/g, '').trim();
 
+    // 0. Filtro Automático por Dominio o Correo Institucional (ej: @outlook.com, outlook, @colegio.edu.co)
+    const rawDomain = String(grp.institutionDomain || grp.institution_domain || grp.domain || '').toLowerCase().trim();
+    if (rawDomain && uEmail) {
+      const cleanDomain = rawDomain.replace(/^@/, '');
+      if (cleanDomain && (uEmail.endsWith('@' + cleanDomain) || uEmail.includes('@' + cleanDomain) || uEmail.endsWith(rawDomain))) {
+        if (!Array.isArray(grp.students)) grp.students = [];
+        const inList = grp.students.some(m => m && ((m.email && m.email.toLowerCase() === uEmail) || (m.id && m.id === u.id)));
+        if (!inList && u.id) {
+          grp.students.push({
+            id: u.id,
+            name: u.name || u.username || 'Estudiante',
+            email: uEmail,
+            avatar: u.avatar || '🎓',
+            score: 0
+          });
+          grp.studentsCount = Math.max(30, grp.students.length);
+        }
+        return true;
+      }
+    }
+
     // 1. Vinculación directa por código o ID de grupo
     if (u.groupId && String(u.groupId) === String(grp.id)) return true;
     if (u.groupCode && grpCode && String(u.groupCode).replace(/\D/g, '').trim() === grpCode) return true;
@@ -1934,6 +1955,7 @@ class AppRouter {
           _groupName: grp.name || 'Tu Grupo',
           _groupId: grp.id,
           _groupCode: grp.accessCode,
+          _institutionDomain: grp.institutionDomain || '',
           _scheduledAt: grp.scheduledAt || '',
           _scheduledDate: formattedDate,
           _isGroupAssigned: true,
@@ -2018,6 +2040,35 @@ class AppRouter {
   }
 
   finishAuth(user, message, isNewRegistration = false) {
+    // Auto-vincular al grupo por correo institucional si coincide
+    if (user && user.email) {
+      const uEm = user.email.toLowerCase().trim();
+      const groups = Array.isArray(window.appState?.groups) ? window.appState.groups : [];
+      const matchedByDomain = groups.find(g => {
+        const rawDomain = String(g.institutionDomain || g.institution_domain || g.domain || '').toLowerCase().trim();
+        if (!rawDomain) return false;
+        const cleanDomain = rawDomain.replace(/^@/, '');
+        return cleanDomain && (uEm.endsWith('@' + cleanDomain) || uEm.includes('@' + cleanDomain) || uEm.endsWith(rawDomain));
+      });
+      if (matchedByDomain) {
+        user.groupId = matchedByDomain.id;
+        user.groupCode = matchedByDomain.accessCode;
+        if (!Array.isArray(matchedByDomain.students)) matchedByDomain.students = [];
+        const inGrp = matchedByDomain.students.some(s => s && ((s.email && s.email.toLowerCase() === uEm) || (s.id && s.id === user.id)));
+        if (!inGrp) {
+          matchedByDomain.students.push({
+            id: user.id || ('st_' + Date.now()),
+            name: user.name || user.username || 'Estudiante',
+            email: user.email,
+            avatar: user.avatar || '🎓',
+            score: 0
+          });
+          matchedByDomain.studentsCount = Math.max(30, matchedByDomain.students.length);
+        }
+        try { localStorage.setItem('mentix_student_group_code', matchedByDomain.accessCode); } catch(e) {}
+      }
+    }
+
     window.appState.currentUser = user;
     saveGlobalState(window.appState);
     localStorage.setItem('te_reto_session', '1');
@@ -2225,11 +2276,23 @@ class AppRouter {
       const emailLower = email.toLowerCase();
       const nameLower = name.toLowerCase();
       matchedGroup = (window.appState?.groups || []).find(g => {
-        if (!g || !Array.isArray(g.students)) return false;
-        return g.students.some(s => s && (
-          (s.email && s.email.toLowerCase() === emailLower) ||
-          (s.name && s.name.toLowerCase() === nameLower)
-        ));
+        if (!g) return false;
+        // 1. Dominio institucional automático (ej: @outlook.com)
+        const rawDomain = String(g.institutionDomain || g.institution_domain || g.domain || '').toLowerCase().trim();
+        if (rawDomain && emailLower) {
+          const cleanDomain = rawDomain.replace(/^@/, '');
+          if (cleanDomain && (emailLower.endsWith('@' + cleanDomain) || emailLower.includes('@' + cleanDomain) || emailLower.endsWith(rawDomain))) {
+            return true;
+          }
+        }
+        // 2. Miembro pre-inscrito por el docente
+        if (Array.isArray(g.students)) {
+          return g.students.some(s => s && (
+            (s.email && s.email.toLowerCase() === emailLower) ||
+            (s.name && s.name.toLowerCase() === nameLower)
+          ));
+        }
+        return false;
       });
     }
 
