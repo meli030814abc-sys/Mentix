@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796164627678_6l0s",
+    "examId": "reto_1796158084445",
+    "examTitle": "Prueba de Gobierno de datos",
+    "studentName": "Invitado",
+    "studentId": "solo_player",
+    "reason": "Clic derecho (intento de copiar pregunta)",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796164627678
+  },
+  {
     "id": "ac_1796164593023_s7se",
     "examId": "reto_1796162068851",
     "examTitle": "Transformación Digital",
