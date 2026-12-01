@@ -3469,7 +3469,7 @@
     "accessMode": "public",
     "displayOrder": 1,
     "createdAt": "2026-11-24T02:08:03.167Z",
-    "updatedAt": "2026-12-01T17:00:08.093Z",
+    "updatedAt": "2026-12-01T17:00:17.562Z",
     "landingConfig": {
       "publicName": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S.",
       "slug": "propuesta-gobierno-de-datos-gpc-pharma",
@@ -3729,7 +3729,8 @@
         "order": 5,
         "status": "verified",
         "extractedText": "",
-        "uploadedAt": "2026-11-26T00:11:29.470Z"
+        "uploadedAt": "2026-11-26T00:11:29.470Z",
+        "thumbnailUrl": ""
       }
     ],
     "visualAssets": [
@@ -4752,7 +4753,7 @@
         "collaborators": ""
       },
       "createdAt": "2026-11-24T02:08:03.167Z",
-      "updatedAt": "2026-12-01T17:00:07.430Z",
+      "updatedAt": "2026-12-01T17:00:17.032Z",
       "progress": 100,
       "calculatedProgress": 100
     },
@@ -4797,8 +4798,8 @@
       "offsetY": -14.1,
       "fit": "contain"
     },
-    "_cardCropUpdatedAt": 1796144407443,
-    "_heroCropUpdatedAt": 1796144407443,
+    "_cardCropUpdatedAt": 1796144417049,
+    "_heroCropUpdatedAt": 1796144417049,
     "_cardCoverUpdatedAt": 1795551501359,
     "_heroBannerUpdatedAt": 1795653428888,
     "customProjectCodes": [
