@@ -326,18 +326,18 @@
       "email": "gatitaxd6f79@gmail.com",
       "role": "admin",
       "joinedAt": "2026-11-23T04:35:10.065Z",
-      "updatedAt": "2026-12-01T17:03:55.509Z",
+      "updatedAt": "2026-12-01T17:04:13.505Z",
       "projectId": "proj_presentation_1795566554804",
       "projectTitle": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
       "projectDescription": "Diagnóstico de gobierno de datos de la Universidad Colegio Mayor de Cundinamarca. Con base en DAMA-DMBOK se midió una madurez de 2 sobre 5 y se propuso un modelo de roles, comité y políticas que fija reglas a los proyectos de datos ya aprobados. El modelo se implementó en la plataforma GovData Nexus.",
-      "currentStep": 12,
+      "currentStep": 15,
       "completedStepsCount": 16,
       "progress": 100,
       "status": "approved",
       "approvalStatus": "approved",
       "publicationStatus": "published",
       "slidesCount": 1,
-      "resourcesCount": 4,
+      "resourcesCount": 3,
       "snapshot": {
         "id": "proj_presentation_1795566554804",
         "title": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
@@ -352,7 +352,7 @@
         "status": "completed",
         "publicationStatus": "published",
         "approvalStatus": "approved",
-        "currentStep": 12,
+        "currentStep": 15,
         "completedSteps": [
           1,
           2,
@@ -378,7 +378,7 @@
         "benefits": "Datos únicos y confiables para tomar decisiones y reportar a entes externos, responsables claros por cada dato y protección de los datos personales, con el personal que la universidad ya tiene.",
         "targetAudience": "Universidades públicas, directivos y equipos de tecnología, y comunidad académica",
         "slidesCount": 1,
-        "resourcesCount": 4,
+        "resourcesCount": 3,
         "landingConfig": {
           "publicName": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
           "slug": "diagnostico-de-gobierno-de-datos-universidad-colegio-mayor-de-cu",
@@ -435,7 +435,7 @@
             }
           ]
         },
-        "updatedAt": "2026-12-01T17:03:55.509Z"
+        "updatedAt": "2026-12-01T17:04:13.505Z"
       }
     },
     {
