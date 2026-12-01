@@ -172,5 +172,20 @@
     "isBlocked": false,
     "lastLoginAt": "2026-12-01T01:22:34.791Z",
     "createdAt": "2026-12-01T01:22:34.791Z"
+  },
+  {
+    "id": "u_gen_1796088151490",
+    "name": "QA Gen",
+    "username": "qagen1796088151490",
+    "email": "qa_gen_1796088151490@gmail.com",
+    "avatar": "",
+    "role": "student",
+    "xp": 0,
+    "level": 1,
+    "levelName": "",
+    "institution": "",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-01T01:22:36.347Z",
+    "createdAt": "2026-12-01T01:22:36.347Z"
   }
 ]
