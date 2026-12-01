@@ -142,5 +142,21 @@
     "lastLoginAt": "2026-11-25T02:40:31.386Z",
     "pwd": "1fdc86bde0763bae4ad48176bdc17f23cf1fca2157b690dafd62abfcb5ac2df1",
     "createdAt": "2026-11-25T02:39:46.808Z"
+  },
+  {
+    "id": "user_1795283632158",
+    "name": "Pruebas",
+    "username": "Pruebas",
+    "email": "pruebas@gmail.com",
+    "avatar": "🦊",
+    "role": "student",
+    "xp": 1400,
+    "level": 2,
+    "levelName": "Explorador",
+    "institution": "Comunidad MENTIX",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-01T13:02:46.238Z",
+    "pwd": "f48781ec70e49ec61f36d9a3cd5430865f033e4c24a0647cec9c09c50374b204",
+    "createdAt": "2026-12-01T13:02:46.238Z"
   }
 ]
