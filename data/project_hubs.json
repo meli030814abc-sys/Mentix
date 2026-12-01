@@ -142,5 +142,19 @@
     "joinRequests": [],
     "ratings": [],
     "updatedAt": 1795705876092
+  },
+  "proj_presentation_1795607130865": {
+    "projectId": "proj_presentation_1795607130865",
+    "members": [
+      {
+        "name": "Jhomar Alejandra Cano Ramirez",
+        "email": "jhomaralejandracano@gmail.com",
+        "role": "owner",
+        "leader": true
+      }
+    ],
+    "joinRequests": [],
+    "ratings": [],
+    "updatedAt": 1796084805063
   }
 }
