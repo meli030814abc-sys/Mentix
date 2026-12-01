@@ -3469,7 +3469,7 @@
     "accessMode": "public",
     "displayOrder": 1,
     "createdAt": "2026-11-24T02:08:03.167Z",
-    "updatedAt": "2026-12-01T16:57:57.252Z",
+    "updatedAt": "2026-12-01T16:59:55.651Z",
     "landingConfig": {
       "publicName": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S.",
       "slug": "propuesta-gobierno-de-datos-gpc-pharma",
@@ -3525,7 +3525,13 @@
           "leader": true
         }
       ],
-      "views": [],
+      "views": [
+        {
+          "t": 1796144390894,
+          "who": "user_1792184134006",
+          "name": "Melisa"
+        }
+      ],
       "ratings": [],
       "projectId": "proj_video_1795486083167",
       "updatedAt": 1795822546284
@@ -3547,7 +3553,7 @@
     "submittedForApproval": true,
     "startDate": "2026-08-03",
     "endDate": "2026-11-25",
-    "currentStep": 14,
+    "currentStep": 3,
     "completedSteps": [
       1,
       2,
@@ -4719,7 +4725,7 @@
         15,
         16
       ],
-      "currentStep": 14,
+      "currentStep": 3,
       "author": "Laura Sofía Hernández Chaparro",
       "authorId": "user_1795437974586",
       "ownerId": "user_1795437974586",
@@ -4745,19 +4751,9 @@
         "authorsInstitution": "Institución Universitaria Politécnico Grancolombiano"
       },
       "createdAt": "2026-11-24T02:08:03.167Z",
-      "updatedAt": "2026-11-30T01:44:13.019Z",
+      "updatedAt": "2026-12-01T16:59:55.150Z",
       "progress": 100,
-      "calculatedProgress": 100,
-      "heroBanner": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fproj_video_1795486083167%2F1795546503582_z8rr_hero_banner.jpg",
-      "banner": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fproj_video_1795486083167%2F1795546503582_z8rr_hero_banner.jpg",
-      "image": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fproj_video_1795486083167%2F1795546503582_z8rr_hero_banner.jpg",
-      "coverImage": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fproj_video_1795486083167%2F1795546503582_z8rr_hero_banner.jpg",
-      "approvalStatus": "approved",
-      "status": "completed",
-      "isPublic": true,
-      "rejectionReason": "",
-      "authorizedAt": "2026-11-24T18:32:25.455Z",
-      "authorizedBy": "Melisa"
+      "calculatedProgress": 100
     },
     "ownerId": "user_1795437974586",
     "ownerUsername": "laurasofiahz",
@@ -4800,9 +4796,35 @@
       "offsetY": -14.1,
       "fit": "contain"
     },
-    "_cardCropUpdatedAt": 1796003053049,
-    "_heroCropUpdatedAt": 1796003053049,
+    "_cardCropUpdatedAt": 1796144395162,
+    "_heroCropUpdatedAt": 1796144395162,
     "_cardCoverUpdatedAt": 1795551501359,
-    "_heroBannerUpdatedAt": 1795653428888
+    "_heroBannerUpdatedAt": 1795653428888,
+    "customProjectCodes": [
+      {
+        "code": "804263",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:27:35 p.m."
+      },
+      {
+        "code": "371850",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:27:35 p.m."
+      },
+      {
+        "code": "926407",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:23:09 p.m."
+      },
+      {
+        "code": "583194",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:22:51 p.m."
+      }
+    ]
   }
 ]
