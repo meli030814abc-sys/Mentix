@@ -1,5 +1,709 @@
 [
   {
+    "id": "reto_1796161839114",
+    "title": "La Tecnología",
+    "description": "Demuestra tus conocimientos sobre herramientas tecnológicas, innovación y transformación digital.",
+    "category": "tecnologia",
+    "difficulty": "Medio",
+    "banner": "http://static.vecteezy.com/system/resources/previews/000/677/302/non_2x/abstract-technology-banner-background.jpg",
+    "timeMode": "global_exam",
+    "timePerQuestion": 0,
+    "globalTimeMinutes": 20,
+    "pointsStandard": 1000,
+    "isPublic": true,
+    "accessMode": "public",
+    "accessCode": "",
+    "examStartDate": "2026-12-01T16:53",
+    "expiresAt": null,
+    "temporalDuration": "24h",
+    "antiCheatConfig": {
+      "enabled": true,
+      "requireFullscreen": true,
+      "detectTabSwitch": true,
+      "blockCopyPaste": true,
+      "countCopyAsCheat": true,
+      "blockDevTools": true,
+      "autoAnnul": true,
+      "unlimitedViolations": false,
+      "maxViolations": 2,
+      "notifyAdmin": true,
+      "allowSpectatorOnAnnul": true
+    },
+    "questions": [
+      {
+        "id": "q_1796162058980_c1st3",
+        "text": "¿Qué componente ejecuta las instrucciones de un programa?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "SSD",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Tarjeta de red",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Monitor",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "CPU",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Hardware"
+      },
+      {
+        "id": "q_1796162058980_3khz7",
+        "text": "¿Qué memoria pierde su contenido al apagar el equipo?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "SSD",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "RAM",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Memoria flash",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "ROM",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Hardware"
+      },
+      {
+        "id": "q_1796162058980_od0yy",
+        "text": "¿Qué distingue a un SSD de un disco duro mecánico?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Solo almacena archivos temporales",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Necesita conexión a internet",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Utiliza memoria electrónica sin partes móviles",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Utiliza platos magnéticos giratorios",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Almacenamiento"
+      },
+      {
+        "id": "q_1796162058980_8wf2q",
+        "text": "¿Cuál es una función principal del sistema operativo?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Administrar los recursos del equipo",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Fabricar componentes electrónicos",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Reemplazar el procesador",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Diseñar páginas web automáticamente",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Sistemas operativos"
+      },
+      {
+        "id": "q_1796162058980_6cmtw",
+        "text": "¿Qué caracteriza al software de código abierto?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Solo funciona en Linux",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Su código fuente está disponible bajo una licencia que permite estudiarlo y modificarlo",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "No requiere licencia",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Siempre es de pago",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Software"
+      },
+      {
+        "id": "q_1796162058980_rgt8h",
+        "text": "¿Qué función cumple el DNS?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Cifrar todos los archivos",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Traducir nombres de dominio a direcciones IP",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Asignar permisos locales",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Comprimir imágenes",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Redes"
+      },
+      {
+        "id": "q_1796162058980_29eqx",
+        "text": "¿Qué dispositivo permite comunicar redes IP diferentes?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Monitor",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Teclado",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Escáner",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Router",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Redes"
+      },
+      {
+        "id": "q_1796162058980_fdfqp",
+        "text": "¿Qué aporta HTTPS frente a HTTP sin cifrado?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Acceso sin autenticación a cualquier sitio",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Eliminación de toda publicidad",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Protección de la comunicación mediante TLS",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Mayor capacidad del disco",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Internet"
+      },
+      {
+        "id": "q_1796162058980_o4dsb",
+        "text": "¿Qué es el phishing?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Técnica de refrigeración",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Protocolo de enrutamiento",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Engaño para obtener información o inducir acciones fraudulentas",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Método de compresión",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Ciberseguridad"
+      },
+      {
+        "id": "q_1796162058980_rrnw1",
+        "text": "¿Qué caracteriza a la autenticación multifactor?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Combina factores de autenticación de categorías distintas",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Utiliza dos contraseñas como únicos factores",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Comparte una contraseña entre usuarios",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Elimina la necesidad de verificar identidad",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Ciberseguridad"
+      },
+      {
+        "id": "q_1796162058980_p4z4i",
+        "text": "¿Qué ofrece principalmente el modelo SaaS?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Únicamente cables de red",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Aplicaciones accesibles como servicio",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Procesadores físicos en propiedad",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Código fuente obligatorio",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Nube"
+      },
+      {
+        "id": "q_1796162058980_ylgjb",
+        "text": "¿Qué significa elasticidad en computación en la nube?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Mantener siempre una capacidad fija",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Trabajar exclusivamente sin internet",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Ajustar recursos según la demanda",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Eliminar las copias de seguridad",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Nube"
+      },
+      {
+        "id": "q_1796162058980_oadnm",
+        "text": "¿Qué caracteriza al aprendizaje supervisado?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Ausencia obligatoria de datos",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Entrenamiento con ejemplos etiquetados",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Entrenamiento sin objetivos definidos",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Uso exclusivo de reglas manuales",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Inteligencia artificial"
+      },
+      {
+        "id": "q_1796162058980_k4nkb",
+        "text": "¿Qué función tiene la IA generativa?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Reparar físicamente dispositivos",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Asignar direcciones IP",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Aumentar la memoria RAM",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Producir contenido nuevo a partir de patrones aprendidos",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Inteligencia artificial"
+      },
+      {
+        "id": "q_1796162058980_j91ef",
+        "text": "¿Qué es un modelo de lenguaje de gran escala (LLM)?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Un sistema de archivos",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Un dispositivo de almacenamiento",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Un modelo entrenado para procesar y generar lenguaje",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Un protocolo de conexión inalámbrica",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Inteligencia artificial"
+      },
+      {
+        "id": "q_1796162058980_kh2i9",
+        "text": "¿Para qué sirve SQL principalmente?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Consultar y gestionar datos en bases de datos relacionales",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Cifrar señales de radio",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Administrar baterías",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Diseñar circuitos eléctricos",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Datos"
+      },
+      {
+        "id": "q_1796162058980_yd0wb",
+        "text": "¿Qué caracteriza al Internet de las cosas?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Equipos aislados sin comunicación",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Programas sin interacción con dispositivos",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Documentos impresos digitalizados",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Dispositivos físicos conectados que intercambian datos",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "IoT"
+      },
+      {
+        "id": "q_1796162058980_2uj1p",
+        "text": "¿Cuál es la función principal de una API?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Permitir la comunicación entre componentes de software mediante una interfaz definida",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Sustituir todos los sistemas operativos",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Aumentar la velocidad física del procesador",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Eliminar cualquier necesidad de seguridad",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Desarrollo"
+      },
+      {
+        "id": "q_1796162058980_e5y0q",
+        "text": "¿Qué distingue la transformación digital de la simple digitalización?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Rediseña procesos y modelos de operación mediante tecnología",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Consiste únicamente en comprar computadores",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Elimina necesariamente toda intervención humana",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Solo convierte papel en archivos digitales",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Transformación digital"
+      },
+      {
+        "id": "q_1796162058980_ib2vv",
+        "text": "¿Qué busca la automatización robótica de procesos (RPA)?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Reemplazar toda decisión estratégica",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Fabricar exclusivamente robots industriales",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Crear conexiones físicas de fibra óptica",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Automatizar tareas digitales repetitivas basadas en reglas",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Automatización"
+      }
+    ],
+    "examEndDate": "",
+    "categoryName": "Tecnología",
+    "author": "Melisa",
+    "authorAvatar": "sofia",
+    "authorId": "user_1792184134006",
+    "authorEmail": "gatitaxd6f79@gmail.com",
+    "authorRole": "admin",
+    "plays": 0,
+    "projectType": "quiz",
+    "updatedAt": "2026-12-01T21:54:27.090Z",
+    "createdAt": "2026-12-01T21:54:26.699Z"
+  },
+  {
     "id": "reto_1796161493085",
     "title": "Examen De La Inteligencia Artificial",
     "description": "Pon a prueba tus conocimientos sobre inteligencia artificial, sus aplicaciones y su uso responsable en diferentes contextos.",
