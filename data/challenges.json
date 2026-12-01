@@ -35,7 +35,7 @@
     "isPublic": false,
     "startDate": "2026-08-30",
     "endDate": "2026-11-25",
-    "currentStep": 5,
+    "currentStep": 4,
     "completedSteps": [
       1,
       2,
@@ -1310,7 +1310,8 @@
       "authorsList": "Jhomar Alejandra Cano Ramirez",
       "authorsEmails": "jhomaralejandracano@gmail.com",
       "authorsRole": "Estudiante / Creador",
-      "authorsInstitution": "Universidad Politecnico Grancolombiano"
+      "authorsInstitution": "Universidad Politecnico Grancolombiano",
+      "collaborators": ""
     },
     "tags": [
       "Gobierno de Datos",
@@ -1446,7 +1447,7 @@
         15,
         16
       ],
-      "currentStep": 5,
+      "currentStep": 4,
       "author": "Jhomar Alejandra Cano Ramirez",
       "authorId": "user_1795557081139",
       "ownerId": "user_1795557081139",
@@ -1469,10 +1470,11 @@
         "authorsList": "Jhomar Alejandra Cano Ramirez",
         "authorsEmails": "jhomaralejandracano@gmail.com",
         "authorsRole": "Estudiante / Creador",
-        "authorsInstitution": "Universidad Politecnico Grancolombiano"
+        "authorsInstitution": "Universidad Politecnico Grancolombiano",
+        "collaborators": ""
       },
       "createdAt": "2026-11-25T11:45:30.865Z",
-      "updatedAt": "2026-12-01T00:37:19.708Z",
+      "updatedAt": "2026-12-01T00:37:23.577Z",
       "progress": 100,
       "calculatedProgress": 100
     },
@@ -1486,7 +1488,7 @@
     "authorAvatar": "🦊",
     "authorRole": "Estudiante / Creador",
     "createdAt": "2026-11-25T11:45:30.865Z",
-    "updatedAt": "2026-12-01T00:37:19.254Z",
+    "updatedAt": "2026-12-01T00:37:23.513Z",
     "accessMode": "private",
     "visibility": "private",
     "rejectedAt": "",
