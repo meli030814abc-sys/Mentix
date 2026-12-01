@@ -35,7 +35,7 @@
     "isPublic": false,
     "startDate": "2026-08-30",
     "endDate": "2026-11-25",
-    "currentStep": 14,
+    "currentStep": 15,
     "completedSteps": [
       1,
       2,
@@ -1401,7 +1401,7 @@
         15,
         16
       ],
-      "currentStep": 14,
+      "currentStep": 15,
       "author": "Jhomar Alejandra Cano Ramirez",
       "authorId": "user_1795557081139",
       "ownerId": "user_1795557081139",
@@ -1428,7 +1428,7 @@
         "collaborators": ""
       },
       "createdAt": "2026-11-25T11:45:30.865Z",
-      "updatedAt": "2026-12-01T00:56:12.455Z",
+      "updatedAt": "2026-12-01T00:56:15.189Z",
       "progress": 100,
       "calculatedProgress": 100,
       "heroBanner": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg",
@@ -1446,7 +1446,7 @@
     "authorAvatar": "🦊",
     "authorRole": "Estudiante / Creador",
     "createdAt": "2026-11-25T11:45:30.865Z",
-    "updatedAt": "2026-12-01T00:56:12.177Z"
+    "updatedAt": "2026-12-01T00:56:15.390Z"
   },
   {
     "id": "proj_presentation_1795566554804",
