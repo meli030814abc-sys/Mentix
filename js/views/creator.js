@@ -523,10 +523,10 @@ window.CreatorView = {
         </div>
 
         <details style="margin-top: 1rem; padding: 1rem 1.2rem; border-radius: 16px; border: 1.5px dashed rgba(20, 184, 166, 0.45); background: rgba(20, 184, 166, 0.06);">
-          <summary style="cursor: pointer; font-weight: 850; font-size: 0.9rem;">🖼️ Personalización opcional: Imagen de Portada y Entidad / Colegio</summary>
+          <summary style="cursor: pointer; font-weight: 850; font-size: 0.9rem;">🖼️ Portada (banner que se ve en la página principal) y Entidad / Colegio</summary>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem;">
             <div>
-              <label style="display:block; font-weight:750; font-size:0.84rem; margin-bottom:0.4rem;">Imagen de Portada</label>
+              <label style="display:block; font-weight:750; font-size:0.84rem; margin-bottom:0.4rem;">Portada (banner que se ve en la página principal)</label>
               <div style="display:flex; gap:0.45rem;">
                 <input type="text" id="challenge-banner" class="cwiz-input-3d" style="padding:0.65rem 0.85rem; font-size:0.86rem;" value="${this.escapeAttr(c.banner || '')}" placeholder="https://..." oninput="window.CreatorView.currentChallenge.banner = this.value" />
                 <input type="file" id="challenge-banner-file" accept="image/*" style="display:none;" onchange="window.CreatorView.handleChallengeBannerUpload(this.files)" />
