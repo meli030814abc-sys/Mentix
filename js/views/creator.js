@@ -996,8 +996,200 @@ window.CreatorView = {
           <button type="button" class="t3d-examhub-back-btn" onclick="window.CreatorView.prevWizardStep()">
             <span>← Anterior: Categoría y Fechas</span>
           </button>
+          <button type="button" class="cwiz-btn-next" onclick="window.CreatorView.nextWizardStep()">
+            <span>Siguiente: Dominio de Correo →</span>
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  setDomainAccessChoice(isInstitutional) {
+    if (!this.currentChallenge) return;
+    const c = this.currentChallenge;
+    if (isInstitutional) {
+      c.accessMode = 'institutional_exclusive';
+      c.isInstitutionalExclusive = true;
+      c.isPublic = false;
+      c.examFormat = 'institutional_eval';
+      c.maxOptions = 3;
+      // Si ya existe algún grupo institucional configurado y no hay dominio elegido, preseleccionar el primero
+      const groups = (window.appState?.adminGroups || []).filter(g => g && (g.institutionDomain || g.domain));
+      if (!c.allowedDomain && groups.length > 0) {
+        c.allowedDomain = groups[0].institutionDomain || groups[0].domain || '';
+        c.institutionalGroupId = groups[0].id || '';
+        c.institutionalGroupName = groups[0].name || '';
+      }
+    } else {
+      c.accessMode = 'public';
+      c.isInstitutionalExclusive = false;
+      c.isPublic = true;
+      c.examFormat = 'classic';
+      c.allowedDomain = '';
+      c.institutionalGroupId = '';
+      c.institutionalGroupName = '';
+    }
+    this.render();
+  },
+
+  selectExistingDomainGroup(groupId) {
+    if (!this.currentChallenge) return;
+    const g = (window.appState?.adminGroups || []).find(item => item && String(item.id) === String(groupId));
+    if (!g) return;
+    this.currentChallenge.accessMode = 'institutional_exclusive';
+    this.currentChallenge.isInstitutionalExclusive = true;
+    this.currentChallenge.isPublic = false;
+    this.currentChallenge.examFormat = 'institutional_eval';
+    this.currentChallenge.maxOptions = 3;
+    this.currentChallenge.allowedDomain = g.institutionDomain || g.domain || '';
+    this.currentChallenge.institutionalGroupId = g.id;
+    this.currentChallenge.institutionalGroupName = g.name || '';
+    this.render();
+  },
+
+  onCustomDomainInput(val) {
+    if (!this.currentChallenge) return;
+    let d = String(val || '').trim().toLowerCase();
+    if (d && !d.startsWith('@')) d = '@' + d;
+    this.currentChallenge.allowedDomain = d;
+    this.currentChallenge.institutionalGroupId = '';
+  },
+
+  onCustomInstNameInput(val) {
+    if (!this.currentChallenge) return;
+    this.currentChallenge.institutionalGroupName = String(val || '').trim();
+  },
+
+  renderWizardStep4Domain(c) {
+    const isInst = !!(c.isInstitutionalExclusive || c.accessMode === 'institutional_exclusive');
+    const adminGroups = (window.appState?.adminGroups || []).filter(g => g && (g.institutionDomain || g.domain));
+    const currentDomain = c.allowedDomain || '';
+    const currentInstName = c.institutionalGroupName || '';
+
+    return `
+      <div class="cwiz-card">
+        <div style="display:flex; align-items:center; gap:0.85rem; margin-bottom:1.25rem;">
+          <div style="width:52px; height:52px; border-radius:16px; background:linear-gradient(135deg,#4f46e5,#0ea5e9); display:flex; align-items:center; justify-content:center; font-size:1.7rem; color:#fff; box-shadow:0 8px 20px rgba(79,70,229,0.28);">
+            🏛️
+          </div>
+          <div>
+            <h2 style="font-size:1.45rem; font-weight:950; margin:0 0 0.2rem 0;">Paso 4: ¿Es para un dominio de correo institucional?</h2>
+            <p style="margin:0; font-size:0.9rem; color:var(--text-secondary);">
+              Elige si este examen será público para todos o exclusivo para estudiantes con un dominio de correo (ej. <strong>@colegio.edu.co</strong> o <strong>@outlook.com</strong>).
+            </p>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(270px, 1fr)); gap:1rem; margin-bottom:1.35rem;">
+          <!-- Opción NO: Público -->
+          <button
+            type="button"
+            onclick="window.CreatorView.setDomainAccessChoice(false)"
+            style="text-align:left; padding:1.35rem 1.25rem; border-radius:20px; cursor:pointer; transition:all 0.18s ease; border:2.5px solid ${!isInst ? '#4f46e5' : '#e2e8f0'}; background:${!isInst ? 'linear-gradient(135deg,#eef2ff 0%,#ffffff 100%)' : '#f8fafc'}; box-shadow:${!isInst ? '0 10px 26px rgba(79,70,229,0.16)' : 'none'};"
+          >
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.65rem;">
+              <span style="font-size:1.9rem;">🌐</span>
+              <span style="padding:0.25rem 0.75rem; border-radius:999px; font-size:0.75rem; font-weight:900; background:${!isInst ? '#4f46e5' : '#e2e8f0'}; color:${!isInst ? '#fff' : '#475569'};">
+                ${!isInst ? '✓ Seleccionado' : 'No'}
+              </span>
+            </div>
+            <div style="font-size:1.1rem; font-weight:950; color:#0f172a; margin-bottom:0.3rem;">No — Examen Público</div>
+            <div style="font-size:0.84rem; color:#475569; line-height:1.45;">
+              Disponible en el catálogo general de Mentix para cualquier usuario con el modo de juego habitual.
+            </div>
+          </button>
+
+          <!-- Opción SÍ: Dominio Institucional -->
+          <button
+            type="button"
+            onclick="window.CreatorView.setDomainAccessChoice(true)"
+            style="text-align:left; padding:1.35rem 1.25rem; border-radius:20px; cursor:pointer; transition:all 0.18s ease; border:2.5px solid ${isInst ? '#4f46e5' : '#e2e8f0'}; background:${isInst ? 'linear-gradient(135deg,#eef2ff 0%,#f5f3ff 100%)' : '#f8fafc'}; box-shadow:${isInst ? '0 10px 26px rgba(79,70,229,0.18)' : 'none'};"
+          >
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.65rem;">
+              <span style="font-size:1.9rem;">🏛️</span>
+              <span style="padding:0.25rem 0.75rem; border-radius:999px; font-size:0.75rem; font-weight:900; background:${isInst ? '#4f46e5' : '#e2e8f0'}; color:${isInst ? '#fff' : '#475569'};">
+                ${isInst ? '✓ Seleccionado' : 'Sí'}
+              </span>
+            </div>
+            <div style="font-size:1.1rem; font-weight:950; color:#0f172a; margin-bottom:0.3rem;">Sí — Exclusivo para Dominio de Correo</div>
+            <div style="font-size:0.84rem; color:#475569; line-height:1.45;">
+              Solo los alumnos con ese dominio verán esta prueba en formato formal: <strong>solo 3 respuestas (A, B, C)</strong>, botones <strong>← Anterior / Siguiente →</strong> y mapa de preguntas.
+            </div>
+          </button>
+        </div>
+
+        ${isInst ? `
+          <div style="background:#f8fafc; border:2px solid #c7d2fe; border-radius:20px; padding:1.35rem; margin-bottom:1.25rem;">
+            <div style="font-size:0.95rem; font-weight:950; color:#312e81; margin-bottom:0.85rem; display:flex; align-items:center; gap:0.5rem;">
+              <span>📧</span> Selecciona un grupo de dominio ya creado o escribe uno nuevo
+            </div>
+
+            ${adminGroups.length > 0 ? `
+              <div style="margin-bottom:1rem;">
+                <div style="font-size:0.78rem; font-weight:850; color:#64748b; text-transform:uppercase; margin-bottom:0.5rem;">
+                  Dominios institucionales configurados:
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.6rem;">
+                  ${adminGroups.map(g => {
+                    const dom = g.institutionDomain || g.domain || '';
+                    const isPicked = String(currentDomain).toLowerCase() === String(dom).toLowerCase();
+                    return `
+                      <button
+                        type="button"
+                        onclick="window.CreatorView.selectExistingDomainGroup('${this.escapeHtml(g.id)}')"
+                        style="padding:0.6rem 1rem; border-radius:14px; border:2px solid ${isPicked ? '#4f46e5' : '#cbd5e1'}; background:${isPicked ? '#4f46e5' : '#ffffff'}; color:${isPicked ? '#ffffff' : '#0f172a'}; font-weight:900; font-size:0.86rem; cursor:pointer; display:inline-flex; align-items:center; gap:0.45rem;"
+                      >
+                        <span>🏛️</span>
+                        <span>${this.escapeHtml(g.name || dom)}</span>
+                        <span style="opacity:0.85; font-size:0.78rem;">(${this.escapeHtml(dom)})</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:0.9rem; margin-bottom:1rem;">
+              <div>
+                <label style="display:block; font-size:0.82rem; font-weight:850; color:#334155; margin-bottom:0.35rem;">
+                  Dominio de correo autorizado *
+                </label>
+                <input
+                  type="text"
+                  id="cwiz-inst-domain-input"
+                  value="${this.escapeHtml(currentDomain)}"
+                  placeholder="Ej: @colegio.edu.co o @outlook.com"
+                  oninput="window.CreatorView.onCustomDomainInput(this.value)"
+                  style="width:100%; box-sizing:border-box; padding:0.75rem 0.95rem; border-radius:12px; border:1.5px solid #94a3b8; background:#ffffff; color:#0f172a; font-size:0.94rem; font-weight:700; outline:none;"
+                />
+              </div>
+              <div>
+                <label style="display:block; font-size:0.82rem; font-weight:850; color:#334155; margin-bottom:0.35rem;">
+                  Nombre de la institución / grupo (opcional)
+                </label>
+                <input
+                  type="text"
+                  id="cwiz-inst-name-input"
+                  value="${this.escapeHtml(currentInstName)}"
+                  placeholder="Ej: Colegio San José — Evaluación"
+                  oninput="window.CreatorView.onCustomInstNameInput(this.value)"
+                  style="width:100%; box-sizing:border-box; padding:0.75rem 0.95rem; border-radius:12px; border:1.5px solid #94a3b8; background:#ffffff; color:#0f172a; font-size:0.94rem; font-weight:700; outline:none;"
+                />
+              </div>
+            </div>
+
+            <div style="padding:0.85rem 1rem; border-radius:14px; background:#ecfdf5; border:1.5px solid #a7f3d0; color:#065f46; font-size:0.84rem; font-weight:750; line-height:1.45;">
+              ✅ <strong>Formato de Prueba Institucional activo:</strong> Al iniciar el examen, los estudiantes de este dominio verán una interfaz limpia de evaluación con <strong>exactamente 3 opciones de respuesta (A, B, C)</strong>, botones <strong>← Anterior</strong> y <strong>Siguiente →</strong>, temporizador y panel lateral de navegación.
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="cwiz-footer-nav">
+          <button type="button" class="t3d-examhub-back-btn" onclick="window.CreatorView.prevWizardStep()">
+            <span>← Anterior: Preguntas</span>
+          </button>
           <button type="button" class="cwiz-btn-next" onclick="window.CreatorView.saveChallenge()">
-            <span>🚀 Guardar y Continuar al Paso 4 →</span>
+            <span>🚀 Guardar y Continuar al Paso 5 →</span>
           </button>
         </div>
       </div>
@@ -2620,6 +2812,35 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
     if (c.plays === undefined) c.plays = 0;
 
     // Configuración de Privacidad y Modo de Acceso
+    const domInputEl = document.getElementById('cwiz-inst-domain-input');
+    const instNameInputEl = document.getElementById('cwiz-inst-name-input');
+    if (domInputEl) {
+      let dVal = String(domInputEl.value || '').trim().toLowerCase();
+      if (dVal && !dVal.startsWith('@')) dVal = '@' + dVal;
+      c.allowedDomain = dVal;
+    }
+    if (instNameInputEl) {
+      c.institutionalGroupName = String(instNameInputEl.value || '').trim();
+    }
+
+    const isInstMode = !!(c.isInstitutionalExclusive || c.accessMode === 'institutional_exclusive');
+    if (isInstMode) {
+      let dom = String(c.allowedDomain || '').trim().toLowerCase();
+      if (dom && !dom.startsWith('@')) dom = '@' + dom;
+      if (!dom || !/^@[a-z0-9.-]+\.[a-z]{2,}$/i.test(dom)) {
+        alert('⚠️ Ingresa un dominio de correo válido (por ejemplo: @colegio.edu.co o @outlook.com) en el Paso 4.');
+        this.wizardStep = 4;
+        this.render();
+        return;
+      }
+      c.allowedDomain = dom;
+      c.accessMode = 'institutional_exclusive';
+      c.isInstitutionalExclusive = true;
+      c.isPublic = false;
+      c.examFormat = 'institutional_eval';
+      c.maxOptions = 3;
+    }
+
     const accessMode = c.accessMode || 'public';
     c.accessMode = accessMode;
     c.isPublic = (accessMode === 'public');
@@ -2720,9 +2941,55 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
     const savedChallengeTitle = c.title;
     const savedQuestionsCount = c.questions.length;
 
-    // Guardar referencia del examen publicado y avanzar al Paso 4 del Asistente
+    // Si el examen es exclusivo para un dominio institucional, vincularlo automáticamente en adminGroups (local + nube)
+    if (c.isInstitutionalExclusive && c.allowedDomain) {
+      try {
+        if (!Array.isArray(window.appState.adminGroups)) window.appState.adminGroups = [];
+        const domLower = String(c.allowedDomain).trim().toLowerCase();
+        const existingIdx = window.appState.adminGroups.findIndex(g =>
+          g && (
+            (c.institutionalGroupId && String(g.id) === String(c.institutionalGroupId)) ||
+            String(g.institutionDomain || g.domain || '').trim().toLowerCase() === domLower
+          )
+        );
+        const nowIso = new Date().toISOString();
+        const existingGroup = existingIdx >= 0 ? window.appState.adminGroups[existingIdx] : null;
+        const groupPayload = {
+          id: existingGroup ? existingGroup.id : ('inst_dom_' + Date.now()),
+          name: c.institutionalGroupName || existingGroup?.name || (`Institución ${domLower}`),
+          institutionDomain: domLower,
+          domain: domLower,
+          isActive: true,
+          enabled: true,
+          accessMode: 'institutional_exclusive',
+          permanentAvailability: true,
+          examFormat: 'institutional_eval',
+          maxOptions: 3,
+          examId: c.id,
+          examTitle: c.title,
+          members: Array.isArray(existingGroup?.members) ? existingGroup.members : [],
+          createdAt: existingGroup?.createdAt || nowIso,
+          updatedAt: nowIso
+        };
+        if (existingIdx >= 0) window.appState.adminGroups[existingIdx] = groupPayload;
+        else window.appState.adminGroups.push(groupPayload);
+        try { saveGlobalState(window.appState); } catch (e) {}
+
+        if (window.appRouter && typeof window.appRouter.getApiBase === 'function') {
+          fetch(`${window.appRouter.getApiBase()}/api/challenges`, {
+            method: 'POST',
+            headers: window.appRouter.getAuthHeaders ? window.appRouter.getAuthHeaders({ 'Content-Type': 'application/json' }) : { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'SAVE_ADMIN_GROUP', group: groupPayload })
+          }).catch(() => {});
+        }
+      } catch (e) {
+        console.warn('No se pudo vincular automáticamente el grupo de dominio:', e);
+      }
+    }
+
+    // Guardar referencia del examen publicado y avanzar al Paso 5 del Asistente
     this.lastPublishedChallenge = JSON.parse(JSON.stringify(c));
-    this.wizardStep = 4;
+    this.wizardStep = 5;
     this.render();
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
   },

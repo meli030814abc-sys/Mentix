@@ -892,6 +892,16 @@ class AppRouter {
     }
 
     this.navigate('game');
+    const isInstitutionalExam = !!(
+      c.isInstitutionalExclusive ||
+      c.accessMode === 'institutional_exclusive' ||
+      c.examFormat === 'institutional_eval' ||
+      (typeof this.isChallengeInstitutionalExclusive === 'function' && this.isChallengeInstitutionalExclusive(c))
+    );
+    if (isInstitutionalExam && window.InstitutionalExamView && typeof window.InstitutionalExamView.start === 'function') {
+      window.InstitutionalExamView.start(c, options);
+      return;
+    }
     window.GameView.initSolo(c, options.gameMode || 'clasico', options);
   }
 
