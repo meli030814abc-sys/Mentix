@@ -35,7 +35,7 @@
     "isPublic": false,
     "startDate": "2026-08-30",
     "endDate": "2026-11-25",
-    "currentStep": 3,
+    "currentStep": 4,
     "completedSteps": [
       1,
       2,
@@ -1446,7 +1446,7 @@
         15,
         16
       ],
-      "currentStep": 3,
+      "currentStep": 4,
       "author": "Jhomar Alejandra Cano Ramirez",
       "authorId": "user_1795557081139",
       "ownerId": "user_1795557081139",
@@ -1472,7 +1472,7 @@
         "authorsInstitution": "Universidad Politecnico Grancolombiano"
       },
       "createdAt": "2026-11-25T11:45:30.865Z",
-      "updatedAt": "2026-12-01T00:34:45.636Z",
+      "updatedAt": "2026-12-01T00:34:49.865Z",
       "progress": 100,
       "calculatedProgress": 100
     },
@@ -1486,7 +1486,7 @@
     "authorAvatar": "🦊",
     "authorRole": "Estudiante / Creador",
     "createdAt": "2026-11-25T11:45:30.865Z",
-    "updatedAt": "2026-12-01T00:34:45.100Z",
+    "updatedAt": "2026-12-01T00:34:49.334Z",
     "accessMode": "private",
     "visibility": "private",
     "rejectedAt": "",
