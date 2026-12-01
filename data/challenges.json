@@ -28,10 +28,10 @@
     "benefits": "Facilita la toma de decisiones directivas y administrativas con información más confiable, reduce riesgos de mal manejo de datos escolares y fortalece una cultura de cuidado y protección de los datos de niños, niñas, adolescentes y funcionarios.",
     "teamLead": "Jhomar Alejandra Cano Ramirez",
     "preparationStatus": "finalizado",
-    "publicationStatus": "draft",
+    "publicationStatus": "pending_approval",
     "approvalStatus": "pending",
-    "submittedForApproval": false,
-    "status": "in_progress",
+    "submittedForApproval": true,
+    "status": "completed",
     "isPublic": false,
     "startDate": "2026-08-30",
     "endDate": "2026-11-25",
@@ -1428,7 +1428,7 @@
         "displayOrder": 1,
         "featuredVideoPublic": true
       },
-      "publicationStatus": "draft",
+      "publicationStatus": "pending_approval",
       "completedSteps": [
         1,
         2,
@@ -1480,7 +1480,8 @@
       "heroBanner": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg",
       "banner": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg",
       "image": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg",
-      "coverImage": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg"
+      "coverImage": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg",
+      "submittedForApproval": true
     },
     "author": "Jhomar Alejandra Cano Ramirez",
     "authorId": "user_1795557081139",
@@ -1492,7 +1493,8 @@
     "authorAvatar": "🦊",
     "authorRole": "Estudiante / Creador",
     "createdAt": "2026-11-25T11:45:30.865Z",
-    "updatedAt": "2026-12-01T00:56:21.739Z",
+    "updatedAt": "2026-12-01T00:56:29.696Z",
+    "completedAt": "2026-12-01T00:56:30.201Z",
     "accessMode": "private",
     "visibility": "private",
     "rejectedAt": "",
