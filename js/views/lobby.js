@@ -1788,69 +1788,35 @@ window.LobbyView = {
 
   getQuickCatalog() {
     const AE = window.AvatarEngine || {};
-    const animalItems = Object.keys(AE.animals || {}).map(k => ({ id: k, label: AE.animals[k].name, animal: true }));
+    const charItems = Object.keys(AE.animals || {}).map(k => ({ id: k, label: AE.animals[k].name, animal: true }));
     return {
-      animal: { title: 'Personaje', prop: 'animal', items: animalItems },
-      hat: {
-        title: 'Sombreros', prop: 'headwear', colorProp: 'headwearColor',
-        items: [
-          { id: 'fedora', label: 'Fedora' },
-          { id: 'bucket_hat', label: 'Pescador' },
-          { id: 'gamer_cap', label: 'Gorra Amarilla' },
-          { id: 'beret', label: 'Boina' },
-          { id: 'red_cap', label: 'Gorra Roja' },
-          { id: 'captain_cap', label: 'Capitán' },
-          { id: 'sun_hat', label: 'Sombrero Sol' },
-          { id: 'flower_bucket', label: 'Lila Coquette' },
-          { id: 'crown', label: 'Corona Real' },
-          { id: 'headphones', label: 'Auriculares' },
-          { id: 'party_hat', label: 'Fiesta' },
-          { id: 'grad_hat', label: 'Birrete' },
-          { id: 'ninja_band', label: 'Ninja' },
-          { id: 'beanie', label: 'Beanie' },
-          { id: 'bow', label: 'Lazo' },
-          { id: 'none', label: 'Quitar' }
-        ]
+      animal: { title: 'Personajes', prop: 'animal', items: charItems },
+      head: {
+        title: 'Peinados', prop: 'hairstyle',
+        items: (AE.hairstyles || []).map(h => ({ id: h.id, label: h.label }))
       },
       shirt: {
         title: 'Ropa', prop: 'outfit', colorProp: 'outfitColor',
         items: [
-          { id: 'tshirt_purple', label: 'Camiseta Violeta' },
-          { id: 'vest_adventurer', label: 'Chaleco Aventura' },
-          { id: 'shirt_cyan', label: 'Camisa Turquesa' },
-          { id: 'tshirt_rainbow', label: 'Arcoíris' },
-          { id: 'jacket_brown', label: 'Chaqueta' },
           { id: 'hoodie', label: 'Hoodie' },
-          { id: 'bowtie', label: 'Pajarita' },
-          { id: 'scarf', label: 'Bufanda' },
-          { id: 'cape', label: 'Capa Héroe' },
-          { id: 'medal', label: 'Medalla' },
-          { id: 'none', label: 'Natural' }
+          { id: 'blazer', label: 'Blazer' },
+          { id: 'collared_shirt', label: 'Camisa' },
+          { id: 'jacket_tee', label: 'Chaqueta' },
+          { id: 'sweater_vest', label: 'Chaleco' },
+          { id: 'tshirt', label: 'Camiseta' }
         ]
       },
       palette: {
-        title: 'Colores', prop: 'themeColor',
-        items: [
-          { id: 'default', label: 'Clásico' },
-          { id: 'neon_cyan', label: 'Cyan' },
-          { id: 'pink_punk', label: 'Rosa' },
-          { id: 'cyber_purple', label: 'Violeta' },
-          { id: 'golden', label: 'Oro' },
-          { id: 'midnight', label: 'Noche' },
-          { id: 'arctic_white', label: 'Ártico' },
-          { id: 'emerald', label: 'Esmeralda' }
-        ]
+        title: 'Tono de Piel', prop: 'skinTone',
+        items: (AE.skinTones || []).map(s => ({ id: s.id, label: s.name }))
       },
       glasses: {
-        title: 'Gafas', prop: 'eyewear', colorProp: 'eyewearColor',
+        title: 'Accesorios', prop: 'eyewear',
         items: [
-          { id: 'retro_shades', label: 'Retro Pop' },
-          { id: 'sunglasses', label: 'Gafas Pro' },
-          { id: 'nerd_glasses', label: 'Gafas Nerd' },
+          { id: 'glasses', label: 'Gafas Redondas' },
+          { id: 'sunglasses', label: 'Gafas de Sol' },
           { id: 'cyber_visor', label: 'Visor Cyber' },
-          { id: 'monocle', label: 'Monóculo' },
-          { id: 'pirate_patch', label: 'Parche' },
-          { id: 'none', label: 'Ninguna' }
+          { id: 'none', label: 'Sin Gafas' }
         ]
       }
     };
@@ -1901,7 +1867,14 @@ window.LobbyView = {
 
   applyQuickItem(prop, val) {
     if (!window.AvatarEngine) return;
-    const updated = window.AvatarEngine.saveAvatar({ [prop]: val });
+    let patch = { [prop]: val };
+    if (prop === 'animal') {
+      const charDef = window.AvatarEngine.animals?.[val];
+      if (charDef && charDef.defaults) {
+        patch = { ...charDef.defaults, animal: val, themeColor: 'default' };
+      }
+    }
+    const updated = window.AvatarEngine.saveAvatar(patch);
     const p = window.realtimeEngine?.localPlayer;
     if (p && updated) {
       p.avatarConfig = { ...updated };
@@ -2071,10 +2044,10 @@ window.LobbyView = {
               <div class="avatar-studio-controls-col">
                 <!-- Pestañas de Categoría -->
                 <div style="display: flex; gap: 0.45rem; overflow-x: auto; padding-bottom: 0.25rem;">
-                  <button class="studio-tab-btn active" id="stab-animals" onclick="window.LobbyView.setStudioTab('animals')">🐾 Animales</button>
-                  <button class="studio-tab-btn" id="stab-accessories" onclick="window.LobbyView.setStudioTab('accessories')">🎩 Gorros & Gafas</button>
-                  <button class="studio-tab-btn" id="stab-clothing" onclick="window.LobbyView.setStudioTab('clothing')">👕 Ropa</button>
-                  <button class="studio-tab-btn" id="stab-theme" onclick="window.LobbyView.setStudioTab('theme')">🎨 Colores & Fondo</button>
+                  <button class="studio-tab-btn active" id="stab-animals" onclick="window.LobbyView.setStudioTab('animals')">🧑 Personajes</button>
+                  <button class="studio-tab-btn" id="stab-accessories" onclick="window.LobbyView.setStudioTab('accessories')">💇 Piel & Peinado</button>
+                  <button class="studio-tab-btn" id="stab-clothing" onclick="window.LobbyView.setStudioTab('clothing')">👕 Ropa & Accesorios</button>
+                  <button class="studio-tab-btn" id="stab-theme" onclick="window.LobbyView.setStudioTab('theme')">🎨 Fondo Pastel</button>
                   <button class="studio-tab-btn" id="stab-emotes" onclick="window.LobbyView.setStudioTab('emotes')">🎭 Gestos</button>
                   <button class="studio-tab-btn" id="stab-alias" onclick="window.LobbyView.setStudioTab('alias')">🏷️ Alias & Badge</button>
                 </div>
@@ -2453,7 +2426,16 @@ window.LobbyView = {
   },
 
   updateStudioProp(prop, val) {
-    this.studioTempConfig[prop] = val;
+    if (prop === 'animal') {
+      const charDef = window.AvatarEngine?.animals?.[val];
+      if (charDef && charDef.defaults) {
+        this.studioTempConfig = { ...this.studioTempConfig, ...charDef.defaults, animal: val, themeColor: 'default' };
+      } else {
+        this.studioTempConfig[prop] = val;
+      }
+    } else {
+      this.studioTempConfig[prop] = val;
+    }
     if (window.AvatarEngine) {
       window.AvatarEngine.saveAvatar(this.studioTempConfig);
       this.updateMyCharacterPanel();
@@ -2486,18 +2468,18 @@ window.LobbyView = {
     const c = this.studioTempConfig || window.AvatarEngine.getSavedAvatar();
 
     if (this.currentStudioTab === 'animals' || this.currentStudioTab === 'presets') {
-      const animals = window.AvatarEngine.animals || {};
+      const characters = window.AvatarEngine.animals || {};
       const presets = window.AvatarEngine.presets || {};
       panel.innerHTML = `
         <div style="display: flex; flex-direction: column; gap: 1.25rem;">
-          <!-- Animales Oficiales Estilo Kahoot -->
+          <!-- Personajes Ilustrados Modernos -->
           <div>
             <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #00f5d4; text-transform: uppercase; margin-bottom: 0.75rem;">
-              🐾 Elige tu Personaje Animal Oficial Kahoot:
+              🧑 Elige tu Personaje:
             </label>
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 0.65rem;">
-              ${Object.keys(animals).map(k => {
-                const a = animals[k];
+              ${Object.keys(characters).map(k => {
+                const ch = characters[k];
                 const isSelected = c.animal === k;
                 return `
                   <div 
@@ -2505,10 +2487,10 @@ window.LobbyView = {
                     onclick="window.LobbyView.updateStudioProp('animal', '${k}'); window.LobbyView.renderStudioTabContent();"
                   >
                     <div class="kahoot-animal-card-icon">
-                      ${window.AvatarEngine.renderIconSVG({ ...c, animal: k }, 44)}
+                      ${window.AvatarEngine.renderIconSVG({ ...(ch.defaults || {}), animal: k }, 52)}
                     </div>
-                    <div class="kahoot-animal-card-name">${a.icon} ${a.name}</div>
-                    <div class="kahoot-animal-card-desc">${a.desc}</div>
+                    <div class="kahoot-animal-card-name">${ch.name}</div>
+                    <div class="kahoot-animal-card-desc">${ch.desc}</div>
                   </div>
                 `;
               }).join('')}
@@ -2528,7 +2510,7 @@ window.LobbyView = {
                     class="studio-option-card ${c.preset === k ? 'active' : ''}"
                     onclick="window.LobbyView.selectStudioPreset('${k}')"
                   >
-                    <span style="font-size: 1.6rem;">${pr.icon}</span>
+                    <div style="flex-shrink:0;">${window.AvatarEngine.renderIconSVG(pr.config, 40)}</div>
                     <div>
                       <div style="font-weight: 900; font-size: 0.88rem; color: #ffffff;">${pr.name}</div>
                       <div style="font-size: 0.72rem; color: var(--text-secondary); line-height: 1.2;">${pr.desc}</div>
@@ -2542,125 +2524,88 @@ window.LobbyView = {
       `;
     } else if (this.currentStudioTab === 'accessories' || this.currentStudioTab === 'appearance') {
       const AE = window.AvatarEngine;
-      const headwears = [
-        { id: 'fedora', label: 'Fedora Clásico' },
-        { id: 'bucket_hat', label: 'Sombrero Pescador' },
-        { id: 'gamer_cap', label: 'Gorra Amarilla' },
-        { id: 'beret', label: 'Boina Francesa' },
-        { id: 'red_cap', label: 'Gorra Roja' },
-        { id: 'captain_cap', label: 'Gorra Capitán' },
-        { id: 'sun_hat', label: 'Sombrero de Sol' },
-        { id: 'flower_bucket', label: 'Sombrero Coquette' },
-        { id: 'crown', label: 'Corona Real' },
-        { id: 'headphones', label: 'Auriculares RGB' },
-        { id: 'party_hat', label: 'Gorro Fiesta' },
-        { id: 'grad_hat', label: 'Birrete Graduado' },
-        { id: 'ninja_band', label: 'Cinta Ninja' },
-        { id: 'beanie', label: 'Gorro Beanie' },
-        { id: 'bow', label: 'Lazo Coquette' },
-        { id: 'none', label: 'Sin Gorro' }
-      ];
-      const headwearColors = ['#00f5d4', '#f72585', '#ffd166', '#7928ca', '#3b82f6', '#10b981', '#111827', '#ffffff'];
-
-      const eyewears = [
-        { id: 'retro_shades', label: 'Gafas Retro Pop' },
-        { id: 'sunglasses', label: 'Gafas de Sol Pro' },
-        { id: 'nerd_glasses', label: 'Gafas Nerd' },
-        { id: 'cyber_visor', label: 'Visor Cyberpunk' },
-        { id: 'monocle', label: 'Monóculo Clásico' },
-        { id: 'pirate_patch', label: 'Parche Pirata' },
-        { id: 'none', label: 'Sin Gafas' }
-      ];
-      const eyewearColors = ['#111827', '#00f5d4', '#f72585', '#ffd166', '#7928ca', '#3b82f6', '#ffffff'];
-
+      const skinTones = AE.skinTones || [];
+      const hairstyles = AE.hairstyles || [];
+      const hairColors = AE.hairColors || [];
       const expressions = [
-        { id: 'happy', label: 'Feliz / Amigable', icon: '😊' },
-        { id: 'cool', label: 'Astuto / Gamer Pro', icon: '😎' },
-        { id: 'wink', label: 'Guiño Pícaro', icon: '😉' },
-        { id: 'star_eyes', label: 'Estrellas Ilusión', icon: '🤩' },
-        { id: 'focused', label: 'Concentrado', icon: '🧐' }
+        { id: 'happy', label: 'Sonrisa Alegre', icon: '😊' },
+        { id: 'wink', label: 'Guiño Amigable', icon: '😉' }
       ];
 
       panel.innerHTML = `
         <div style="display: flex; flex-direction: column; gap: 1.25rem;">
-          <!-- Gorros y Accesorios de Cabeza -->
+          <!-- Tono de Piel -->
           <div>
-            <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #00f5d4; text-transform: uppercase; margin-bottom: 0.45rem;">
-              Sombreros y Gorros Ilustrados:
+            <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #00f5d4; text-transform: uppercase; margin-bottom: 0.55rem;">
+              ✋ Tono de Piel:
             </label>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.55rem; margin-bottom: 0.65rem;">
-              ${headwears.map(h => `
-                <button 
-                  class="studio-option-card ${c.headwear === h.id ? 'active' : ''}" 
-                  onclick="window.LobbyView.updateStudioProp('headwear', '${h.id}'); window.LobbyView.renderStudioTabContent();"
+            <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center;">
+              ${skinTones.map(st => `
+                <button
+                  type="button"
+                  title="${st.name}"
+                  class="studio-color-swatch ${c.skinTone === st.id ? 'active' : ''}"
+                  style="background: ${st.id}; width: 38px; height: 38px; border: 3px solid ${c.skinTone === st.id ? '#00f5d4' : '#ffffff'}; cursor: pointer;"
+                  onclick="window.LobbyView.updateStudioProp('skinTone', '${st.id}'); window.LobbyView.renderStudioTabContent();"
+                ></button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Peinados -->
+          <div>
+            <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #00f5d4; text-transform: uppercase; margin-bottom: 0.55rem;">
+              💇 Peinado:
+            </label>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 0.55rem;">
+              ${hairstyles.map(h => `
+                <button
+                  type="button"
+                  class="studio-option-card ${c.hairstyle === h.id ? 'active' : ''}"
+                  onclick="window.LobbyView.updateStudioProp('hairstyle', '${h.id}'); window.LobbyView.renderStudioTabContent();"
                   style="display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.5rem;"
                 >
-                  <div style="width: 48px; height: 48px;">${AE && AE.renderItemIconSVG ? AE.renderItemIconSVG('headwear', h.id, c.headwearColor) : ''}</div>
-                  <span style="font-weight: 800; font-size: 0.75rem; color: #ffffff; text-align: center;">${h.label}</span>
+                  <div>${AE.renderHumanPortraitSVG({ ...c, hairstyle: h.id }, 48, false)}</div>
+                  <span style="font-weight: 800; font-size: 0.74rem; color: #ffffff; text-align: center;">${h.label}</span>
                 </button>
               `).join('')}
             </div>
-            ${c.headwear !== 'none' ? `
-              <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.35rem;">
-                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">Color del Gorro:</span>
-                <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
-                  ${headwearColors.map(color => `
-                    <div 
-                      class="studio-color-swatch ${c.headwearColor === color ? 'active' : ''}" 
-                      style="background: ${color}; width: 26px; height: 26px;"
-                      onclick="window.LobbyView.updateStudioProp('headwearColor', '${color}'); window.LobbyView.renderStudioTabContent();"
-                    ></div>
-                  `).join('')}
-                </div>
-              </div>
-            ` : ''}
           </div>
 
-          <!-- Gafas y Ojos -->
+          <!-- Color de Cabello -->
           <div>
-            <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #00f5d4; text-transform: uppercase; margin-bottom: 0.45rem;">
-              Gafas y Visores Ilustrados:
-            </label>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 0.55rem; margin-bottom: 0.65rem;">
-              ${eyewears.map(e => `
-                <button 
-                  class="studio-option-card ${c.eyewear === e.id ? 'active' : ''}" 
-                  onclick="window.LobbyView.updateStudioProp('eyewear', '${e.id}'); window.LobbyView.renderStudioTabContent();"
-                  style="display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.5rem;"
-                >
-                  <div style="width: 48px; height: 48px;">${AE && AE.renderItemIconSVG ? AE.renderItemIconSVG('eyewear', e.id, c.eyewearColor) : ''}</div>
-                  <span style="font-weight: 800; font-size: 0.75rem; color: #ffffff; text-align: center;">${e.label}</span>
-                </button>
-              `).join('')}
-            </div>
-            ${c.eyewear !== 'none' ? `
-              <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.35rem;">
-                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">Color de Gafas:</span>
-                <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
-                  ${eyewearColors.map(color => `
-                    <div 
-                      class="studio-color-swatch ${c.eyewearColor === color ? 'active' : ''}" 
-                      style="background: ${color}; width: 26px; height: 26px;"
-                      onclick="window.LobbyView.updateStudioProp('eyewearColor', '${color}'); window.LobbyView.renderStudioTabContent();"
-                    ></div>
-                  `).join('')}
-                </div>
-              </div>
-            ` : ''}
-          </div>
-
-          <!-- Expresión Facial -->
-          <div>
-            <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #00f5d4; text-transform: uppercase; margin-bottom: 0.45rem;">
-              😄 Expresión de Rostro y Ojos:
+            <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #ffffff; margin-bottom: 0.45rem;">
+              🎨 Color de Cabello:
             </label>
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              ${hairColors.map(hc => `
+                <button
+                  type="button"
+                  title="${hc.name}"
+                  class="studio-color-swatch ${c.hairColor === hc.id ? 'active' : ''}"
+                  style="background: ${hc.id}; width: 32px; height: 32px; cursor: pointer;"
+                  onclick="window.LobbyView.updateStudioProp('hairColor', '${hc.id}'); window.LobbyView.renderStudioTabContent();"
+                ></button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Expresión -->
+          <div>
+            <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #00f5d4; text-transform: uppercase; margin-bottom: 0.55rem;">
+              😊 Expresión:
+            </label>
+            <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
               ${expressions.map(ex => `
-                <button 
-                  class="btn btn-sm ${c.expression === ex.id ? 'btn-cyan' : 'btn-outline'}" 
-                  onclick="window.LobbyView.updateStudioProp('expression', '${ex.id}')"
-                  style="border-radius: 10px; font-weight: 800; font-size: 0.82rem;"
-                >${ex.icon} ${ex.label}</button>
+                <button
+                  type="button"
+                  class="studio-option-card ${c.expression === ex.id ? 'active' : ''}"
+                  onclick="window.LobbyView.updateStudioProp('expression', '${ex.id}'); window.LobbyView.renderStudioTabContent();"
+                  style="padding: 0.55rem 0.9rem; display: flex; align-items: center; gap: 0.45rem;"
+                >
+                  <span style="font-size: 1.25rem;">${ex.icon}</span>
+                  <span style="font-weight: 800; font-size: 0.8rem; color: #ffffff;">${ex.label}</span>
+                </button>
               `).join('')}
             </div>
           </div>
@@ -2669,92 +2614,116 @@ window.LobbyView = {
     } else if (this.currentStudioTab === 'clothing') {
       const AE = window.AvatarEngine;
       const outfits = [
-        { id: 'tshirt_purple', label: 'Camiseta Violeta', desc: 'Camiseta deportiva con franja clara' },
-        { id: 'vest_adventurer', label: 'Chaleco Aventura', desc: 'Chaleco rojo sobre camisa amarilla' },
-        { id: 'shirt_cyan', label: 'Camisa Turquesa', desc: 'Camisa abierta de verano con diseño' },
-        { id: 'tshirt_rainbow', label: 'Camiseta Arcoíris', desc: 'Diseño tie-dye multicolor vibrante' },
-        { id: 'jacket_brown', label: 'Chaqueta Aviador', desc: 'Chaqueta café con cuello blanco' },
-        { id: 'hoodie', label: 'Hoodie Gamer', desc: 'Sudadera con capucha y cordones' },
-        { id: 'bowtie', label: 'Pajarita Elegante', desc: 'Camisa blanca con corbatín' },
-        { id: 'scarf', label: 'Bufanda Invierno', desc: 'Bufanda cálida envolvente' },
-        { id: 'cape', label: 'Capa de Superhéroe', desc: 'Capa con emblema dorado' },
-        { id: 'medal', label: 'Medalla de Oro', desc: 'Medalla de primer lugar' },
-        { id: 'none', label: 'Pelaje Natural', desc: 'Aspecto natural del animal' }
+        { id: 'hoodie', label: 'Hoodie Urbano', desc: 'Sudadera con capucha y cordones' },
+        { id: 'blazer', label: 'Blazer Formal', desc: 'Saco elegante con camiseta clara' },
+        { id: 'collared_shirt', label: 'Camisa Clásica', desc: 'Camisa de cuello abotonada' },
+        { id: 'jacket_tee', label: 'Chaqueta Casual', desc: 'Chaqueta abierta sobre camiseta' },
+        { id: 'sweater_vest', label: 'Chaleco Universitario', desc: 'Suéter en V sobre camisa blanca' },
+        { id: 'tshirt', label: 'Camiseta Básica', desc: 'Estilo fresco y relajado' }
       ];
-      const outfitColors = ['#7928ca', '#f72585', '#00f5d4', '#10b981', '#3b82f6', '#f59e0b', '#111827', '#ffffff'];
+      const outfitColors = ['#facc15', '#2563eb', '#7c3aed', '#334155', '#059669', '#e11d48', '#94a3b8', '#f8fafc'];
+      const eyewears = [
+        { id: 'none', label: 'Sin Gafas' },
+        { id: 'glasses', label: 'Gafas Redondas' },
+        { id: 'sunglasses', label: 'Gafas de Sol' },
+        { id: 'cyber_visor', label: 'Visor Cyber' }
+      ];
+      const headwears = [
+        { id: 'none', label: 'Ninguno' },
+        { id: 'headphones', label: 'Auriculares' },
+        { id: 'cap', label: 'Gorra Azul' },
+        { id: 'red_cap', label: 'Gorra Roja' },
+        { id: 'beanie', label: 'Gorro Beanie' },
+        { id: 'crown', label: 'Corona' },
+        { id: 'grad_hat', label: 'Birrete' }
+      ];
 
       panel.innerHTML = `
         <div style="display: flex; flex-direction: column; gap: 1.25rem;">
           <div>
             <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #00f5d4; text-transform: uppercase; margin-bottom: 0.65rem;">
-              Prendas y Ropa Ilustrada:
+              👕 Ropa / Outfit:
             </label>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.65rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 0.6rem;">
               ${outfits.map(o => `
                 <div 
                   class="studio-option-card ${c.outfit === o.id ? 'active' : ''}"
                   onclick="window.LobbyView.updateStudioProp('outfit', '${o.id}'); window.LobbyView.renderStudioTabContent();"
                 >
-                  <div style="width: 48px; height: 48px; flex-shrink: 0;">${AE && AE.renderItemIconSVG ? AE.renderItemIconSVG('outfit', o.id, c.outfitColor) : ''}</div>
+                  <div style="flex-shrink: 0;">${AE.renderHumanPortraitSVG({ ...c, outfit: o.id }, 46, false)}</div>
                   <div>
-                    <div style="font-weight: 900; font-size: 0.88rem; color: #ffffff;">${o.label}</div>
-                    <div style="font-size: 0.72rem; color: var(--text-secondary); line-height: 1.2;">${o.desc}</div>
+                    <div style="font-weight: 900; font-size: 0.86rem; color: #ffffff;">${o.label}</div>
+                    <div style="font-size: 0.71rem; color: var(--text-secondary); line-height: 1.2;">${o.desc}</div>
                   </div>
                 </div>
               `).join('')}
             </div>
           </div>
 
-          ${c.outfit !== 'none' ? `
-            <div>
-              <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #ffffff; margin-bottom: 0.45rem;">
-                Color de la Prenda:
-              </label>
-              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                ${outfitColors.map(color => `
-                  <div 
-                    class="studio-color-swatch ${c.outfitColor === color ? 'active' : ''}" 
-                    style="background: ${color}; width: 32px; height: 32px;"
-                    onclick="window.LobbyView.updateStudioProp('outfitColor', '${color}'); window.LobbyView.renderStudioTabContent();"
-                  ></div>
-                `).join('')}
-              </div>
+          <div>
+            <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #ffffff; margin-bottom: 0.45rem;">
+              Color de la Ropa:
+            </label>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              ${outfitColors.map(color => `
+                <div 
+                  class="studio-color-swatch ${c.outfitColor === color ? 'active' : ''}" 
+                  style="background: ${color}; width: 32px; height: 32px;"
+                  onclick="window.LobbyView.updateStudioProp('outfitColor', '${color}'); window.LobbyView.renderStudioTabContent();"
+                ></div>
+              `).join('')}
             </div>
-          ` : ''}
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #00f5d4; text-transform: uppercase; margin-bottom: 0.55rem;">
+              👓 Gafas:
+            </label>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              ${eyewears.map(ew => `
+                <button type="button" class="studio-option-card ${c.eyewear === ew.id ? 'active' : ''}" style="padding: 0.45rem 0.8rem;" onclick="window.LobbyView.updateStudioProp('eyewear', '${ew.id}'); window.LobbyView.renderStudioTabContent();">
+                  <span style="font-weight: 800; font-size: 0.78rem; color: #ffffff;">${ew.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #00f5d4; text-transform: uppercase; margin-bottom: 0.55rem;">
+              🎧 Auriculares, Gorras y Aros:
+            </label>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+              ${headwears.map(hw => `
+                <button type="button" class="studio-option-card ${c.headwear === hw.id ? 'active' : ''}" style="padding: 0.45rem 0.8rem;" onclick="window.LobbyView.updateStudioProp('headwear', '${hw.id}'); window.LobbyView.renderStudioTabContent();">
+                  <span style="font-weight: 800; font-size: 0.78rem; color: #ffffff;">${hw.label}</span>
+                </button>
+              `).join('')}
+              <button type="button" class="studio-option-card ${c.earrings === 'hoops' ? 'active' : ''}" style="padding: 0.45rem 0.8rem;" onclick="window.LobbyView.updateStudioProp('earrings', '${c.earrings === 'hoops' ? 'none' : 'hoops'}'); window.LobbyView.renderStudioTabContent();">
+                <span style="font-weight: 800; font-size: 0.78rem; color: #ffd166;">💍 Aros Dorados</span>
+              </button>
+            </div>
+          </div>
         </div>
       `;
     } else if (this.currentStudioTab === 'theme') {
-      const themes = [
-        { id: 'default', label: 'Kahoot Clásico', icon: '🦊', desc: 'Pelaje y colores tradicionales' },
-        { id: 'neon_cyan', label: 'Cyan Neón', icon: '⚡', desc: 'Energía eléctrica luminosa' },
-        { id: 'pink_punk', label: 'Rosa Punk', icon: '💖', desc: 'Estilo vibrante y rebelde' },
-        { id: 'cyber_purple', label: 'Cyber Violeta', icon: '👾', desc: 'Estética futurista Synthwave' },
-        { id: 'golden', label: 'Oro Legendario', icon: '👑', desc: 'Tono dorado de campeón' },
-        { id: 'midnight', label: 'Noche Oscura', icon: '🌑', desc: 'Sigilo y tonos sombra' },
-        { id: 'arctic_white', label: 'Blanco Ártico', icon: '❄️', desc: 'Nieve pura con toques celestes' },
-        { id: 'emerald', label: 'Esmeralda Mística', icon: '💎', desc: 'Verde reluciente de dragón' }
-      ];
+      const pastels = window.AvatarEngine.pastelBackgrounds || [];
       const backgrounds = window.AvatarEngine.stageBackgrounds || {};
 
       panel.innerHTML = `
         <div style="display: flex; flex-direction: column; gap: 1.25rem;">
-          <!-- Tema de Color del Animal -->
           <div>
             <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #00f5d4; text-transform: uppercase; margin-bottom: 0.65rem;">
-              🎨 Paleta de Pelaje / Tema Especial:
+              🎨 Color del Círculo Pastel:
             </label>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.65rem;">
-              ${themes.map(th => `
-                <div 
-                  class="studio-option-card ${c.themeColor === th.id ? 'active' : ''}"
-                  onclick="window.LobbyView.updateStudioProp('themeColor', '${th.id}'); window.LobbyView.renderStudioTabContent();"
-                >
-                  <span style="font-size: 1.6rem;">${th.icon}</span>
-                  <div>
-                    <div style="font-weight: 900; font-size: 0.88rem; color: #ffffff;">${th.label}</div>
-                    <div style="font-size: 0.72rem; color: var(--text-secondary); line-height: 1.2;">${th.desc}</div>
-                  </div>
-                </div>
+            <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+              ${pastels.map(pb => `
+                <button
+                  type="button"
+                  title="${pb.name}"
+                  class="studio-color-swatch ${c.bgColor === pb.id ? 'active' : ''}"
+                  style="background: ${pb.id}; width: 42px; height: 42px; border: 3px solid ${c.bgColor === pb.id ? '#00f5d4' : '#ffffff'}; cursor: pointer;"
+                  onclick="window.LobbyView.updateStudioProp('bgColor', '${pb.id}'); window.LobbyView.updateStudioProp('themeColor', 'default'); window.LobbyView.renderStudioTabContent();"
+                ></button>
               `).join('')}
             </div>
           </div>
@@ -2762,7 +2731,7 @@ window.LobbyView = {
           <!-- Fondo de Escenario -->
           <div>
             <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #00f5d4; text-transform: uppercase; margin-bottom: 0.65rem;">
-              🌌 Fondo de Escenario Virtual 3D:
+              🌌 Fondo de Escenario Virtual:
             </label>
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.65rem;">
               ${Object.keys(backgrounds).map(k => {

@@ -2449,7 +2449,7 @@ class AppRouter {
       email: email,
       passwordHash: await this.hashPassword(email, password),
       role: role,
-      avatar: role === 'teacher' ? '👨‍🏫' : '🦊',
+      avatar: role === 'teacher' ? 'arjun' : 'sofia',
       xp: 100,
       level: 1,
       levelName: 'Principiante',

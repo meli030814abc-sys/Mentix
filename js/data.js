@@ -42,7 +42,7 @@ const DEFAULT_USERS = [
     username: 'mateo_pro',
     email: 'mateo@te-reto.app',
     role: 'student', // student | teacher | admin
-    avatar: '🦊',
+    avatar: 'mateo',
     xp: 2850,
     level: 3,
     levelName: 'Competidor',

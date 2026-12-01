@@ -1011,14 +1011,56 @@ window.ProfileView = {
   },
 
   editAvatar() {
-    const avatars = ['🦊', '🦄', '🐯', '🐼', '🦁', '🐰', '🦅', '🐱', '🐺', '🚀', '⚡', '🎮', '👨‍🏫', '👩‍💻', '🧙‍♂️'];
-    const chosen = prompt(`Elige un avatar de la lista:\n${avatars.join(' ')}`, window.appState.currentUser.avatar);
-    if (chosen && avatars.includes(chosen.trim())) {
-      window.appState.currentUser.avatar = chosen.trim();
+    const AE = window.AvatarEngine;
+    if (!AE || !AE.animals) return;
+    const existing = document.getElementById('profile-avatar-picker-modal');
+    if (existing) existing.remove();
+
+    const cur = window.appState?.currentUser?.avatarConfig || AE.getSavedAvatar();
+    const overlay = document.createElement('div');
+    overlay.id = 'profile-avatar-picker-modal';
+    overlay.style.cssText = 'position:fixed; inset:0; z-index:10070; background:rgba(15,23,42,0.75); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:1rem;';
+    overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+
+    const chars = Object.keys(AE.animals);
+    overlay.innerHTML = `
+      <div style="width:100%; max-width:620px; max-height:88vh; overflow-y:auto; background:#ffffff; border-radius:24px; border:2px solid #e2e8f0; box-shadow:0 28px 70px rgba(15,23,42,0.38); padding:1.4rem; color:#0f172a;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+          <h3 style="margin:0; font-size:1.2rem; font-weight:950;">🎨 Elige tu Personaje</h3>
+          <button type="button" onclick="document.getElementById('profile-avatar-picker-modal')?.remove()" style="width:32px; height:32px; border-radius:50%; border:1.5px solid #cbd5e1; background:#fff; font-weight:900; cursor:pointer;">✕</button>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:0.75rem;">
+          ${chars.map(k => {
+            const ch = AE.animals[k];
+            const isSel = AE.normalizeCharacterKey(cur?.animal || window.appState?.currentUser?.avatar) === k;
+            return `
+              <button type="button" onclick="window.ProfileView.selectHumanAvatar('${k}')" style="display:flex; flex-direction:column; align-items:center; gap:0.35rem; padding:0.7rem 0.5rem; border-radius:18px; border:2px solid ${isSel ? '#6366f1' : '#e2e8f0'}; background:${isSel ? '#eef2ff' : '#f8fafc'}; cursor:pointer;">
+                ${AE.renderIconSVG({ ...(ch.defaults || {}), animal: k }, 62)}
+                <span style="font-weight:900; font-size:0.84rem; color:#0f172a;">${ch.name}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+  },
+
+  selectHumanAvatar(charKey) {
+    const AE = window.AvatarEngine;
+    const ch = AE?.animals?.[charKey];
+    const nextCfg = AE ? AE.saveAvatar({ ...(ch?.defaults || {}), animal: charKey, alias: window.appState?.currentUser?.name || 'Eimy' }) : { animal: charKey };
+    if (window.appState?.currentUser) {
+      window.appState.currentUser.avatar = charKey;
+      window.appState.currentUser.avatarConfig = nextCfg;
       saveGlobalState(window.appState);
-      this.render();
-      window.appRouter.updateNavbar();
+      if (window.appRouter && typeof window.appRouter.pushUserToRegistry === 'function') {
+        window.appRouter.pushUserToRegistry(window.appState.currentUser);
+      }
     }
+    document.getElementById('profile-avatar-picker-modal')?.remove();
+    this.render();
+    if (window.appRouter) window.appRouter.updateNavbar();
   },
 
   switchRoleModal() {
