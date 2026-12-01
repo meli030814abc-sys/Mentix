@@ -1428,14 +1428,18 @@
         "collaborators": ""
       },
       "createdAt": "2026-11-25T11:45:30.865Z",
-      "updatedAt": "2026-12-01T00:56:22.127Z",
+      "updatedAt": "2026-12-01T00:56:30.228Z",
       "progress": 100,
       "calculatedProgress": 100,
       "heroBanner": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg",
       "banner": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg",
       "image": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg",
       "coverImage": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg",
-      "submittedForApproval": true
+      "submittedForApproval": true,
+      "approvalStatus": "pending",
+      "status": "completed",
+      "completedAt": "2026-12-01T00:56:30.228Z",
+      "isPublic": false
     },
     "author": "Jhomar Alejandra Cano Ramirez",
     "authorId": "user_1795557081139",
@@ -1447,8 +1451,8 @@
     "authorAvatar": "🦊",
     "authorRole": "Estudiante / Creador",
     "createdAt": "2026-11-25T11:45:30.865Z",
-    "updatedAt": "2026-12-01T00:56:30.092Z",
-    "completedAt": "2026-12-01T00:56:30.201Z"
+    "updatedAt": "2026-12-01T00:56:36.282Z",
+    "completedAt": "2026-12-01T00:56:30.228Z"
   },
   {
     "id": "proj_presentation_1795566554804",
