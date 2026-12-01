@@ -695,7 +695,10 @@ window.HomeView = {
     const diffLabel = exam.difficulty || 'Estándar';
     const title = window.fixMojibake ? window.fixMojibake(exam.title) : (exam.title || 'Evaluación Institucional');
     const desc = window.fixMojibake ? window.fixMojibake(exam.description || 'Evaluación institucional exclusiva habilitada para tu organización.') : (exam.description || 'Evaluación institucional exclusiva habilitada para tu organización.');
-    const banner = exam.banner || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200';
+    const rawBanner = exam.banner || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200';
+    const banner = (window.CreatorView && typeof window.CreatorView.normalizeImageUrl === 'function')
+      ? (window.CreatorView.normalizeImageUrl(rawBanner) || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200')
+      : rawBanner;
 
     container.innerHTML = `
       <div style="max-width: 980px; margin: 1.6rem auto 4rem; padding: 0 1.25rem;">
@@ -847,7 +850,7 @@ window.HomeView = {
 
     return `
       <div class="challenge-card mx2-exam-card" onclick="${cardAction}" style="cursor: pointer;">
-        <div class="challenge-banner" style="background-image: url('${challenge.banner || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600'}'); position: relative; height: 165px; border-radius: 16px 16px 0 0; overflow: hidden; display: flex; align-items: flex-end; padding: 1rem;">
+        <div class="challenge-banner" style="background-image: url('${(window.CreatorView && typeof window.CreatorView.normalizeImageUrl === 'function' ? window.CreatorView.normalizeImageUrl(challenge.banner) : challenge.banner) || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600'}'); position: relative; height: 165px; border-radius: 16px 16px 0 0; overflow: hidden; display: flex; align-items: flex-end; padding: 1rem;">
           
           <!-- Insignia Superior Izquierda: Tipo de Proyecto o Dificultad -->
           <div style="position: absolute; top: 0.75rem; left: 0.75rem; z-index: 4; display: flex; gap: 0.4rem; flex-wrap: wrap;">

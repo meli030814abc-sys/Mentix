@@ -528,9 +528,13 @@ window.CreatorView = {
             <div>
               <label style="display:block; font-weight:750; font-size:0.84rem; margin-bottom:0.4rem;">Portada (banner que se ve en la página principal)</label>
               <div style="display:flex; gap:0.45rem;">
-                <input type="text" id="challenge-banner" class="cwiz-input-3d" style="padding:0.65rem 0.85rem; font-size:0.86rem;" value="${this.escapeAttr(c.banner || '')}" placeholder="https://..." oninput="window.CreatorView.currentChallenge.banner = this.value" />
+                <input type="text" id="challenge-banner" class="cwiz-input-3d" style="padding:0.65rem 0.85rem; font-size:0.86rem;" value="${this.escapeAttr(this.normalizeImageUrl(c.banner || ''))}" placeholder="Pega cualquier enlace de imagen o Google Imágenes..." oninput="window.CreatorView.onBannerUrlInput(this.value)" onchange="window.CreatorView.onBannerUrlInput(this.value, true)" />
                 <input type="file" id="challenge-banner-file" accept="image/*" style="display:none;" onchange="window.CreatorView.handleChallengeBannerUpload(this.files)" />
                 <button type="button" class="btn btn-outline" style="white-space:nowrap;" onclick="document.getElementById('challenge-banner-file').click()">📷 Subir</button>
+              </div>
+              <div id="challenge-banner-preview-wrap" style="margin-top:0.6rem; ${c.banner ? '' : 'display:none;'}">
+                <img id="challenge-banner-preview" src="${this.escapeAttr(this.normalizeImageUrl(c.banner || ''))}" alt="Vista previa de portada" style="width:100%; max-height:140px; object-fit:cover; border-radius:12px; border:1.5px solid #cbd5e1; display:block;" onerror="this.style.display='none'; var w=document.getElementById('challenge-banner-preview-err'); if(w) w.style.display='block';" onload="this.style.display='block'; var w=document.getElementById('challenge-banner-preview-err'); if(w) w.style.display='none';" />
+                <div id="challenge-banner-preview-err" style="display:none; margin-top:0.35rem; font-size:0.78rem; color:#dc2626; font-weight:700;">⚠️ Ese enlace no apunta a una imagen directa o el sitio bloquea su carga. Haz clic derecho sobre la imagen → "Copiar dirección de imagen" o usa 📷 Subir.</div>
               </div>
             </div>
             <div>
@@ -548,6 +552,55 @@ window.CreatorView = {
         </div>
       </div>
     `;
+  },
+
+  normalizeImageUrl(rawUrl) {
+    let url = String(rawUrl || '').trim();
+    if (!url) return '';
+    if (url.startsWith('data:image/')) return url;
+    try {
+      const u = new URL(url);
+      const host = u.hostname.toLowerCase();
+      // Google Images (/imgres?imgurl=...)
+      if (host.includes('google.') && u.searchParams.get('imgurl')) {
+        url = u.searchParams.get('imgurl').trim();
+      } else if (host.includes('google.') && (u.searchParams.get('url') || u.searchParams.get('q')) && /^https?:\/\//i.test(u.searchParams.get('url') || u.searchParams.get('q') || '')) {
+        url = (u.searchParams.get('url') || u.searchParams.get('q')).trim();
+      } else if (host.includes('bing.') && u.searchParams.get('mediaurl')) {
+        url = u.searchParams.get('mediaurl').trim();
+      } else if (host.includes('drive.google.com')) {
+        const m = u.pathname.match(/\/file\/d\/([^/]+)/) || [null, u.searchParams.get('id')];
+        if (m && m[1]) url = `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1600`;
+      } else if (host.includes('dropbox.com')) {
+        u.searchParams.delete('dl');
+        u.searchParams.set('raw', '1');
+        url = u.toString();
+      }
+    } catch (e) {}
+    return url;
+  },
+
+  onBannerUrlInput(rawVal, replaceInput = false) {
+    if (!this.currentChallenge) return;
+    const clean = this.normalizeImageUrl(rawVal);
+    this.currentChallenge.banner = clean;
+    const inputEl = document.getElementById('challenge-banner');
+    if (inputEl && clean && clean !== rawVal && (replaceInput || /google\.[^/]+\/imgres|bing\.[^/]+\/images|drive\.google\.com/i.test(rawVal))) {
+      inputEl.value = clean;
+    }
+    const wrap = document.getElementById('challenge-banner-preview-wrap');
+    const img = document.getElementById('challenge-banner-preview');
+    const err = document.getElementById('challenge-banner-preview-err');
+    if (wrap && img) {
+      if (clean) {
+        wrap.style.display = 'block';
+        if (err) err.style.display = 'none';
+        img.style.display = 'block';
+        img.src = clean;
+      } else {
+        wrap.style.display = 'none';
+      }
+    }
   },
 
   setExamTimeMode(mode) {
@@ -2856,7 +2909,8 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
     if (this.currentChallenge.timePerQuestion === 0 && Array.isArray(this.currentChallenge.questions)) {
       this.currentChallenge.questions.forEach(q => { q.timeLimit = 0; });
     }
-    if (bannerEl) this.currentChallenge.banner = bannerEl.value.trim();
+    if (bannerEl) this.currentChallenge.banner = this.normalizeImageUrl(bannerEl.value.trim());
+    else if (this.currentChallenge.banner) this.currentChallenge.banner = this.normalizeImageUrl(this.currentChallenge.banner);
     if (entityNameEl) this.currentChallenge.entityName = entityNameEl.value.trim();
     if (accessCodeEl && accessCodeEl.value.trim()) {
       this.currentChallenge.accessCode = accessCodeEl.value.trim();
