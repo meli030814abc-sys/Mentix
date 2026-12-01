@@ -157,5 +157,20 @@
     "isBlocked": false,
     "lastLoginAt": "2026-12-01T01:15:33.289Z",
     "createdAt": "2026-12-01T01:15:33.289Z"
+  },
+  {
+    "id": "u_inst_1796087732840",
+    "name": "QA Inst",
+    "username": "qainst1796087732840",
+    "email": "qa_inst_1796087732840@colegioqa.edu.co",
+    "avatar": "",
+    "role": "student",
+    "xp": 0,
+    "level": 1,
+    "levelName": "",
+    "institution": "",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-01T01:15:34.981Z",
+    "createdAt": "2026-12-01T01:15:34.981Z"
   }
 ]
