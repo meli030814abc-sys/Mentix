@@ -40,6 +40,7 @@ class AppRouter {
         users: typeof DEFAULT_USERS !== 'undefined' ? [...DEFAULT_USERS] : [],
         currentUser: typeof DEFAULT_USERS !== 'undefined' ? DEFAULT_USERS[0] : { id: 'u1', name: 'Docente', role: 'admin' },
         groups: typeof DEFAULT_GROUPS !== 'undefined' ? [...DEFAULT_GROUPS] : [],
+        adminGroups: [],
         categories: typeof DEFAULT_CATEGORIES !== 'undefined' ? [...DEFAULT_CATEGORIES] : []
       };
     }
@@ -319,6 +320,7 @@ class AppRouter {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         this.syncChallengesWithCloud(true);
+        this.syncAdminGroupsWithCloud();
         this.syncCategoriesWithCloud();
         if (window.ProjectsView && typeof window.ProjectsView.syncHeroBannerFromCloud === 'function') {
           window.ProjectsView.syncHeroBannerFromCloud().catch(() => {});
@@ -331,6 +333,7 @@ class AppRouter {
       if (now - (this._lastFocusSyncAt || 0) < 10000) return;
       this._lastFocusSyncAt = now;
       this.syncChallengesWithCloud();
+      this.syncAdminGroupsWithCloud();
       if (window.ProjectsView && typeof window.ProjectsView.syncHeroBannerFromCloud === 'function') {
         window.ProjectsView.syncHeroBannerFromCloud().catch(() => {});
       }
@@ -352,6 +355,7 @@ class AppRouter {
     setInterval(() => {
       if (document.visibilityState === 'visible' && (this.currentView === 'home' || this.currentView === 'projects' || this.currentView === 'admin')) {
         this.syncChallengesWithCloud();
+        this.syncAdminGroupsWithCloud();
       }
     }, 15000);
   }
@@ -1161,8 +1165,8 @@ class AppRouter {
     }
   }
 
-  startChallengePreview(challengeId) {
-    const c = window.appState.challenges.find(item => item.id === challengeId);
+  startChallengePreview(challengeId, options = {}) {
+    const c = this.resolveChallenge(challengeId);
     if (!c) return;
 
     const modal = document.getElementById('preview-modal');
@@ -1171,8 +1175,15 @@ class AppRouter {
 
     const isOwner = this.isChallengeOwner(c);
     const mode = c.accessMode || (c.isPublic === false ? 'private' : 'public');
+    const scheduledMatch = this.getScheduledExamsForUser(window.appState?.currentUser)
+      .find(item => item && item.exam && String(item.exam.id).trim() === String(c.id).trim());
+    const isAssigned = !!scheduledMatch;
 
     if (!isOwner) {
+      if (scheduledMatch && !scheduledMatch.isReady) {
+        alert(`📅 Este examen está programado para tu grupo "${scheduledMatch.group?.name || ''}".\n\nDisponible a partir de: ${scheduledMatch.formattedDate}`);
+        return;
+      }
       if (c.examStartDate && Date.now() < new Date(c.examStartDate).getTime()) {
         alert(`📅 Este examen aún no está abierto.\n\nFecha de inicio: ${new Date(c.examStartDate).toLocaleString()}`);
         return;
@@ -1183,7 +1194,7 @@ class AppRouter {
       }
     }
 
-    if (!isOwner && !options.fromGroup) {
+    if (!isOwner && !options.fromGroup && !isAssigned) {
       if (mode === 'private') {
         alert('🔒 Este cuestionario es privado: solo el creador puede ver el cuestionario.');
         return;
@@ -1299,20 +1310,30 @@ class AppRouter {
 
         <!-- Botones de Acción para Jugar -->
         <div class="preview-actions-bar">
-          <button class="btn btn-outline" style="border-width: 2px;" onclick="window.appRouter.closeModal('preview-modal'); window.appRouter.startSinglePlayer('${c.id}')">
-            <span style="font-size: 1.6rem;">🎯</span>
-            <div style="text-align: left;">
-              <div style="font-size: 1.1rem; font-weight: 800;">Jugar solo</div>
-              <div style="font-size: 0.78rem; font-weight: 400; opacity: 0.85;">Practica y supera tu puntuación personal</div>
-            </div>
-          </button>
-          <button class="btn btn-primary btn-lg" style="box-shadow: 0 0 25px rgba(247, 37, 133, 0.45); background: linear-gradient(135deg, #7928ca, #f72585);" onclick="window.appRouter.closeModal('preview-modal'); window.appRouter.openPresentExamModal('${c.id}')">
-            <span style="font-size: 1.6rem;">📝</span>
-            <div style="text-align: left;">
-              <div style="font-size: 1.1rem; font-weight: 900;">Presentar examen</div>
-              <div style="font-size: 0.78rem; font-weight: 400; opacity: 0.9;">Elige entre preguntas presentadas o examen normal (modo vigía)</div>
-            </div>
-          </button>
+          ${isAssigned && !isOwner ? `
+            <button class="btn btn-primary btn-lg" style="width: 100%; justify-content: center; box-shadow: 0 10px 28px rgba(16, 185, 129, 0.4); background: linear-gradient(135deg, #10b981, #059669); border: none;" onclick="window.appRouter.closeModal('preview-modal'); window.appRouter.startSinglePlayer('${c.id}', { fromGroup: true })">
+              <span style="font-size: 1.6rem;">🚀</span>
+              <div style="text-align: left;">
+                <div style="font-size: 1.15rem; font-weight: 900;">Presentar Examen Ahora</div>
+                <div style="font-size: 0.8rem; font-weight: 500; opacity: 0.92;">Tu calificación y progreso se guardarán automáticamente en tu grupo</div>
+              </div>
+            </button>
+          ` : `
+            <button class="btn btn-outline" style="border-width: 2px;" onclick="window.appRouter.closeModal('preview-modal'); window.appRouter.startSinglePlayer('${c.id}')">
+              <span style="font-size: 1.6rem;">🎯</span>
+              <div style="text-align: left;">
+                <div style="font-size: 1.1rem; font-weight: 800;">Jugar solo</div>
+                <div style="font-size: 0.78rem; font-weight: 400; opacity: 0.85;">Practica y supera tu puntuación personal</div>
+              </div>
+            </button>
+            <button class="btn btn-primary btn-lg" style="box-shadow: 0 0 25px rgba(247, 37, 133, 0.45); background: linear-gradient(135deg, #7928ca, #f72585);" onclick="window.appRouter.closeModal('preview-modal'); window.appRouter.openPresentExamModal('${c.id}')">
+              <span style="font-size: 1.6rem;">📝</span>
+              <div style="text-align: left;">
+                <div style="font-size: 1.1rem; font-weight: 900;">Presentar examen</div>
+                <div style="font-size: 0.78rem; font-weight: 400; opacity: 0.9;">Elige entre preguntas presentadas o examen normal (modo vigía)</div>
+              </div>
+            </button>
+          `}
         </div>
 
         <!-- Panel de Administración del Creador -->
@@ -2068,20 +2089,28 @@ class AppRouter {
 
   async checkAndShowScheduledExamsOnLogin(user) {
     try {
-      await this.syncAdminGroupsWithCloud();
-      if (window.TeacherView && typeof window.TeacherView.syncGroupsFromCloud === 'function') {
-        await window.TeacherView.syncGroupsFromCloud();
-      }
+      await Promise.all([
+        this.syncAdminGroupsWithCloud(),
+        this.syncChallengesWithCloud(true),
+        (window.TeacherView && typeof window.TeacherView.syncGroupsFromCloud === 'function')
+          ? window.TeacherView.syncGroupsFromCloud().catch(() => {})
+          : Promise.resolve()
+      ]);
+
       // Auto-registrar entrada del estudiante institucional en su grupo de Admin
       const matchedAdminGroups = this.getAdminGroupsForUser(user);
-      matchedAdminGroups.forEach(grp => this.syncStudentToAdminGroup(grp, user));
+      if (matchedAdminGroups.length > 0 && user) {
+        user.adminGroupId = matchedAdminGroups[0].id;
+        user.institutionDomain = matchedAdminGroups[0].institutionDomain || '';
+        matchedAdminGroups.forEach(grp => this.syncStudentToAdminGroup(grp, user));
+      }
+
+      if (this.currentView === 'home' && window.HomeView && typeof window.HomeView.render === 'function') {
+        window.HomeView.render();
+      }
 
       const scheduled = this.getScheduledExamsForUser(user);
       if (scheduled.length === 0) return;
-
-      if (this.currentView === 'home' && window.HomeView) {
-        window.HomeView.render();
-      }
 
       const existing = document.getElementById('scheduled-exam-login-modal');
       if (existing) existing.remove();

@@ -457,7 +457,7 @@ window.AdminView = {
             <button class="admin-nav-item ${this.activeTab === 'groups' ? 'active' : ''}" onclick="window.AdminView.switchTab('groups')">
               <span class="admin-nav-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Busts%20in%20silhouette/3D/busts_in_silhouette_3d.png" alt="Grupos" width="24" height="24" class="rv3d-ico" /></span>
               <span class="admin-nav-label sidebar-hideable">Grupos</span>
-              <span class="admin-nav-badge sidebar-hideable">${(window.appState?.adminGroups || []).length}</span>
+              <span class="admin-nav-badge sidebar-hideable" id="admin-groups-nav-badge">${(window.appState?.adminGroups || []).length}</span>
             </button>
           </nav>
         </aside>
@@ -587,6 +587,9 @@ window.AdminView = {
 
     // Renderizar contenido dinámico
     this.renderActiveTab();
+    if (tabName === 'groups') {
+      this.syncAdminGroupsFromCloud().catch(() => {});
+    }
   },
 
   /**
@@ -748,6 +751,8 @@ window.AdminView = {
           });
           window.appState.adminGroups = Array.from(map.values());
           if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+          const badgeEl = document.getElementById('admin-groups-nav-badge');
+          if (badgeEl) badgeEl.textContent = String(window.appState.adminGroups.length);
           if (this.activeTab === 'groups') this.renderActiveTab();
         }
       }
@@ -822,15 +827,27 @@ window.AdminView = {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              class="t3d-btn t3d-btn-primary"
-              style="padding:0.8rem 1.4rem; font-size:0.95rem; font-weight:900; border-radius:16px;"
-              onclick="window.AdminView.openAdminGroupModal(null)"
-            >
-              <span>➕</span>
-              <span>Crear Grupo Institucional</span>
-            </button>
+            <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+              <button
+                type="button"
+                class="t3d-btn"
+                style="padding:0.75rem 1.05rem; font-size:0.88rem; font-weight:850; border-radius:14px; background:#ffffff; color:#334155; border:1.5px solid #cbd5e1;"
+                onclick="window.AdminView.syncAdminGroupsFromCloud()"
+                title="Actualizar lista y progreso de estudiantes desde la nube"
+              >
+                <span>🔄</span>
+                <span>Actualizar</span>
+              </button>
+              <button
+                type="button"
+                class="t3d-btn t3d-btn-primary"
+                style="padding:0.8rem 1.4rem; font-size:0.95rem; font-weight:900; border-radius:16px;"
+                onclick="window.AdminView.openAdminGroupModal(null)"
+              >
+                <span>➕</span>
+                <span>Crear Grupo Institucional</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1020,6 +1037,17 @@ window.AdminView = {
             💡 Si dejas la fecha vacía, el examen quedará disponible de inmediato apenas inicien sesión.
           </div>
 
+          ${allExams.length === 0 ? `
+            <div style="padding:0.85rem 1rem; border-radius:14px; background:#fffbeb; border:1.5px solid #fde68a; display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
+              <div style="font-size:0.82rem; color:#92400e; font-weight:700; flex:1; min-width:200px;">
+                ⚠️ Aún no hay exámenes creados en Mentix. Puedes guardar el grupo ahora o crear tu examen primero.
+              </div>
+              <button type="button" onclick="document.getElementById('admin-group-modal-overlay')?.remove(); window.appRouter.navigate('creator')" style="padding:0.5rem 0.9rem; border-radius:10px; border:none; background:#f59e0b; color:#ffffff; font-weight:900; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
+                ✨ Crear Examen Ahora
+              </button>
+            </div>
+          ` : ''}
+
           <div style="display:flex; justify-content:flex-end; gap:0.65rem; padding-top:0.65rem; border-top:1px solid #e2e8f0;">
             <button type="button" onclick="document.getElementById('admin-group-modal-overlay')?.remove()" style="padding:0.72rem 1.2rem; border-radius:12px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-weight:800; cursor:pointer;">Cancelar</button>
             <button type="submit" class="t3d-btn t3d-btn-primary" style="padding:0.72rem 1.45rem; border-radius:12px; font-weight:900;">
@@ -1078,6 +1106,36 @@ window.AdminView = {
       };
       window.appState.adminGroups.unshift(groupObj);
     }
+
+    // Vincular automáticamente a estudiantes ya registrados que tengan ese correo institucional
+    try {
+      const allUsers = Array.isArray(window.appState?.users) ? window.appState.users : [];
+      if (!Array.isArray(groupObj.students)) groupObj.students = [];
+      allUsers.forEach(u => {
+        if (!u || !u.email) return;
+        const role = String(u.role || 'student').toLowerCase();
+        if (role === 'admin' || role === 'administrador' || u.isAdmin) return;
+        const matches = window.appRouter && typeof window.appRouter.matchInstitutionalDomain === 'function'
+          ? window.appRouter.matchInstitutionalDomain(u.email, domain)
+          : u.email.toLowerCase().endsWith(domain);
+        if (!matches) return;
+        const uEmail = u.email.toLowerCase().trim();
+        const exists = groupObj.students.some(s => s && String(s.email || '').toLowerCase().trim() === uEmail);
+        if (!exists) {
+          groupObj.students.push({
+            id: u.id || ('st_' + Date.now()),
+            name: u.name || u.username || uEmail.split('@')[0],
+            email: uEmail,
+            avatar: u.avatar || '🎓',
+            completed: false,
+            score: 0,
+            accuracy: 0,
+            attemptsCount: 0,
+            xpEarned: 0
+          });
+        }
+      });
+    } catch (e) {}
 
     if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
     document.getElementById('admin-group-modal-overlay')?.remove();

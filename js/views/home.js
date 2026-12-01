@@ -220,12 +220,12 @@ window.HomeView = {
       saveGlobalState(window.appState);
     }
 
-    // Filtrar retos
+    // Filtrar retos (nunca ocultar el examen institucional/asignado por una categoría previa)
     let filtered = quizChallenges.filter(c => {
-      const matchCat = this.activeCategory === 'all' || c.category === this.activeCategory;
+      const matchCat = hasAssignedGroupExams || this.activeCategory === 'all' || c.category === this.activeCategory;
       const matchSearch = !this.searchQuery || 
-        c.title.toLowerCase().includes(this.searchQuery.toLowerCase()) || 
-        c.description.toLowerCase().includes(this.searchQuery.toLowerCase());
+        (c.title || '').toLowerCase().includes(this.searchQuery.toLowerCase()) || 
+        (c.description || '').toLowerCase().includes(this.searchQuery.toLowerCase());
       return matchCat && matchSearch;
     });
 
@@ -348,7 +348,8 @@ window.HomeView = {
 
 
 
-        <!-- Explorar por Categorías (Píldoras Pastel Uniformes de Máx. 2 Líneas) -->
+        <!-- Explorar por Categorías (Oculto para estudiantes con examen institucional exclusivo) -->
+        ${(isInstitutionalStudent || hasAssignedGroupExams) ? '' : `
         <section style="margin-bottom: 2.3rem;">
           <div class="mx2-section-head">
             <h2 class="mx2-section-title">
@@ -414,6 +415,7 @@ window.HomeView = {
             })()}
           </div>
         </section>
+        `}
 
         <!-- Retos Destacados (Ancho completo, sin Mi Progreso) -->
         ${!this.searchQuery && this.activeCategory === 'all' && popularChallenges.length > 0 ? `
@@ -542,7 +544,33 @@ window.HomeView = {
               `;
             })() : ''}
             ${filtered.length === 0 ? (
-              isStudent ? `
+              isInstitutionalStudent ? (() => {
+                const instGrp = matchedAdminGroups[0] || {};
+                return `
+                  <div style="grid-column: 1 / -1; text-align: center; padding: 2.6rem 1.6rem; border: 2px solid #c7d2fe; border-radius: 24px; background: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%); box-shadow: 0 12px 32px rgba(79, 70, 229, 0.08);">
+                    <div style="width: 68px; height: 68px; margin: 0 auto 0.9rem; border-radius: 20px; background: linear-gradient(135deg, #4f46e5, #0ea5e9); display: flex; align-items: center; justify-content: center; font-size: 2rem; color: #fff; box-shadow: 0 8px 20px rgba(79,70,229,0.28);">
+                      🏛️
+                    </div>
+                    <div style="display:inline-flex; align-items:center; gap:0.45rem; flex-wrap:wrap; justify-content:center; margin-bottom:0.6rem;">
+                      <span style="padding:0.26rem 0.75rem; border-radius:999px; background:#e0e7ff; color:#3730a3; font-weight:900; font-size:0.8rem;">
+                        🏛️ ${instGrp.name || 'Grupo Institucional'}
+                      </span>
+                      <span style="padding:0.26rem 0.75rem; border-radius:999px; background:#dcfce7; color:#15803d; font-weight:900; font-size:0.8rem;">
+                        📧 ${instGrp.institutionDomain || currentUser?.email || ''}
+                      </span>
+                    </div>
+                    <h3 style="font-size: 1.28rem; font-weight: 950; color: #0f172a; margin: 0 0 0.4rem;">
+                      ¡Tu cuenta institucional está conectada!
+                    </h3>
+                    <p style="color: #475569; font-size: 0.94rem; max-width: 520px; margin: 0 auto 1.2rem; line-height: 1.55;">
+                      El administrador aún no ha publicado el examen asignado para <strong>${instGrp.name || 'tu grupo'}</strong>. Apenas lo asigne, aparecerá aquí automáticamente junto con tu panel de progreso.
+                    </p>
+                    <button type="button" class="btn btn-primary" onclick="window.appRouter.syncAdminGroupsWithCloud().then(() => window.appRouter.syncChallengesWithCloud(true))" style="padding: 0.65rem 1.35rem; border-radius: 999px; font-weight: 900; font-size: 0.88rem;">
+                      🔄 Comprobar si ya está disponible
+                    </button>
+                  </div>
+                `;
+              })() : (isStudent ? `
                 <div class="glass-panel" style="grid-column: 1 / -1; text-align: center; padding: 2.8rem 1.5rem; border: 2px dashed #6366f1; border-radius: 24px; background: rgba(99, 102, 241, 0.04); box-shadow: 0 8px 24px rgba(99, 102, 241, 0.08);">
                   <div style="width: 72px; height: 72px; margin: 0 auto 0.9rem; border-radius: 20px; background: linear-gradient(135deg, #e0e7ff, #ede9fe); display: flex; align-items: center; justify-content: center; font-size: 2.3rem; box-shadow: 0 6px 16px rgba(99, 102, 241, 0.18);">
                     🎓
@@ -580,7 +608,7 @@ window.HomeView = {
                   <button class="btn btn-cyan" onclick="window.appRouter.navigate('creator')" style="font-weight: 800;">🚀 Crear Reto</button>
                 </div>
               `
-            ) : filtered.map(c => this.renderCard(c)).join('')}
+            )) : filtered.map(c => this.renderCard(c)).join('')}
           </div>
         </section>
 
@@ -748,22 +776,22 @@ window.HomeView = {
                   onclick="event.stopPropagation(); window.appRouter.openVideo('${challenge.id}')">
                   🎬 Ver Video
                 </button>
-              ` : (challenge._isGroupAssigned ? `
+              ` : (challenge._isGroupAssigned ? (challenge._isReady === false ? `
+                <button 
+                  type="button"
+                  disabled
+                  style="padding: 0.56rem 1.1rem; font-size: 0.86rem; font-weight: 900; width: 100%; border-radius: 12px; background: #fef3c7; color: #b45309; border: 1.5px solid #fde68a; cursor: not-allowed;">
+                  ⏳ Programado: ${challenge._scheduledDate || 'Próximamente'}
+                </button>
+              ` : `
                 <button 
                   class="btn btn-primary" 
                   title="Presentar tu examen programado"
-                  style="padding: 0.52rem 1.1rem; font-size: 0.88rem; font-weight: 900; white-space: nowrap; flex: 1; background: linear-gradient(135deg, #0ea5e9, #10b981); border: none; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);"
+                  style="padding: 0.56rem 1.15rem; font-size: 0.9rem; font-weight: 900; white-space: nowrap; flex: 1; background: linear-gradient(135deg, #0ea5e9, #10b981); border: none; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);"
                   onclick="event.stopPropagation(); window.appRouter.startSinglePlayer('${challenge.id}', { fromGroup: true })">
-                  🚀 Presentar Examen
+                  🚀 Presentar Examen Ahora
                 </button>
-                <button 
-                  class="btn btn-outline" 
-                  title="Opciones de presentación (en vivo / pantalla completa)"
-                  style="padding: 0.52rem 0.85rem; font-size: 0.85rem; font-weight: 800; white-space: nowrap;"
-                  onclick="event.stopPropagation(); window.appRouter.openPresentExamModal('${challenge.id}')">
-                  ⚙️ Opciones
-                </button>
-              ` : `
+              `) : `
                 <button 
                   class="btn btn-cyan" 
                   title="Practicar y responder este examen tú solo"

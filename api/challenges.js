@@ -706,7 +706,16 @@ export default async function handler(req, res) {
             if (!s) return;
             const k = (s.email || s.id || s.name || '').toLowerCase();
             const prev = mergedMap.get(k);
-            mergedMap.set(k, prev ? { ...prev, ...s } : s);
+            mergedMap.set(k, prev ? {
+              ...prev,
+              ...s,
+              completed: Boolean(prev.completed || s.completed),
+              score: Math.max(Number(prev.score || 0), Number(s.score || 0)),
+              accuracy: Math.max(Number(prev.accuracy || 0), Number(s.accuracy || 0)),
+              attemptsCount: Math.max(Number(prev.attemptsCount || 0), Number(s.attemptsCount || 0)),
+              xpEarned: Math.max(Number(prev.xpEarned || 0), Number(s.xpEarned || 0)),
+              completedAt: s.completedAt || prev.completedAt || ''
+            } : s);
           });
           list[idx] = { ...list[idx], ...g, students: Array.from(mergedMap.values()), updatedAt: Date.now() };
         } else {

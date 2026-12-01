@@ -359,10 +359,14 @@ window.PodiumView = {
       const ch = room?.challenge;
       if (u && u.id && ch && ch.id) {
         const myPlayer = sorted.find(p => p.id === (window.realtimeEngine?.localPlayer?.id || 'solo_player')) || sorted[0];
+        const myCorrect = Number(myPlayer?.correctCount || 0);
+        const myAccuracy = totalQuestions > 0 ? Math.min(100, Math.max(0, Math.round((myCorrect / totalQuestions) * 100))) : avgAccuracy;
+        const myScore = Number(myPlayer?.score || 0);
         const resObj = {
           isCompleted: true,
-          score: myPlayer?.score || 100,
-          accuracy: avgAccuracy || 100,
+          completed: true,
+          score: myScore,
+          accuracy: myAccuracy,
           attemptsCount: 1,
           xpEarned: xpEarned,
           completedAt: new Date().toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
@@ -372,7 +376,8 @@ window.PodiumView = {
           try {
             const p = JSON.parse(prev);
             resObj.attemptsCount = (p.attemptsCount || 1) + 1;
-            resObj.score = Math.max(resObj.score, p.score || 0);
+            resObj.score = Math.max(resObj.score, Number(p.score || 0));
+            resObj.accuracy = Math.max(resObj.accuracy, Number(p.accuracy || 0));
           } catch(e) {}
         }
         localStorage.setItem(`mentix_exam_result_${u.id}_${ch.id}`, JSON.stringify(resObj));
