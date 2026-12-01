@@ -301,6 +301,57 @@ window.PodiumView = {
     const container = document.getElementById('view-podium');
     if (!container) return;
 
+    // Si es invitado o no ha iniciado sesión, bloquear los resultados hasta que se registre o inicie sesión
+    const isGuestUser = !localStorage.getItem('te_reto_session') || (window.appRouter && window.appRouter.isGuest());
+    if (isGuestUser) {
+      if (window.appRouter) {
+        window.appRouter._pendingGuestPodiumRoom = room;
+      }
+      const examTitle = room?.challenge?.title || 'la evaluación';
+      container.innerHTML = `
+        <div style="min-height: calc(100vh - 90px); display: flex; align-items: center; justify-content: center; padding: 2rem 1.25rem;">
+          <div style="width: 100%; max-width: 540px; background: #ffffff; border-radius: 28px; border: 2px solid #dbeafe; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16); padding: 2.5rem 2rem; text-align: center; color: #0f172a;">
+            <div style="margin: 0 auto 1rem; display: flex; justify-content: center;">
+              ${window.AvatarEngine ? window.AvatarEngine.renderGuestSilhouetteSVG(96, true) : '<div style="font-size:3.5rem;">👤</div>'}
+            </div>
+            <span style="display:inline-flex; align-items:center; gap:0.4rem; padding:0.35rem 0.95rem; border-radius:999px; background:#fef3c7; color:#b45309; font-weight:900; font-size:0.8rem; border:1px solid #fde68a; margin-bottom:0.85rem;">
+              🔒 Resultados Bloqueados para Invitados
+            </span>
+            <h1 style="margin: 0 0 0.55rem; font-size: 1.65rem; font-weight: 950; color: #0f172a;">
+              ¡Terminaste ${String(examTitle).replace(/</g, '&lt;')}!
+            </h1>
+            <p style="margin: 0 auto 1.6rem; max-width: 430px; font-size: 0.96rem; color: #475569; line-height: 1.55;">
+              Tus respuestas están listas, pero estás en <strong>modo Invitado</strong>. Para ver tu puntaje, tus aciertos, el podio y guardar tu progreso, <strong>regístrate o inicia sesión</strong>.
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem; max-width: 340px; margin: 0 auto;">
+              <button
+                type="button"
+                onclick="window.appRouter.openAuthModal('register')"
+                style="padding: 0.95rem 1.5rem; border-radius: 14px; border: none; background: linear-gradient(135deg, #4f46e5, #0ea5e9); color: #ffffff; font-weight: 900; font-size: 1rem; cursor: pointer; box-shadow: 0 10px 24px rgba(79, 70, 229, 0.3);"
+              >
+                ✨ Registrarme para ver resultados
+              </button>
+              <button
+                type="button"
+                onclick="window.appRouter.openAuthModal('login')"
+                style="padding: 0.85rem 1.5rem; border-radius: 14px; border: 2px solid #4f46e5; background: #eef2ff; color: #312e81; font-weight: 900; font-size: 0.95rem; cursor: pointer;"
+              >
+                🔑 Ya tengo cuenta (Iniciar sesión)
+              </button>
+              <button
+                type="button"
+                onclick="window.appRouter._pendingGuestPodiumRoom = null; window.appRouter.navigate('home');"
+                style="padding: 0.65rem 1.2rem; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; color: #64748b; font-weight: 800; font-size: 0.86rem; cursor: pointer; margin-top: 0.25rem;"
+              >
+                🏠 Volver al inicio
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
     window.soundEngine.playFanfare();
     this.launchConfetti();
 

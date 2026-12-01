@@ -828,9 +828,9 @@ class AppRouter {
         userSlot.innerHTML = `
           <button class="btn btn-outline" style="padding: 0.22rem 0.85rem 0.22rem 0.3rem; border-radius: 9999px; gap: 0.5rem;" onclick="window.appRouter.navigate('profile')">
             <span style="display:inline-flex; align-items:center;">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(user, 38) : user.avatar}</span>
-            <span style="font-weight: 700; font-size: 0.9rem;">${user.name}</span>
-            <span class="badge-tag" style="background: rgba(0,245,212,0.15); color: var(--neon-cyan); font-size: 0.7rem; padding: 0.15rem 0.4rem;">
-              Niv. ${user.level}
+            <span style="font-weight: 700; font-size: 0.9rem;">${user.isGuest ? 'Invitado' : user.name}</span>
+            <span class="badge-tag" style="background: ${user.isGuest ? 'rgba(148,163,184,0.2)' : 'rgba(0,245,212,0.15)'}; color: ${user.isGuest ? '#94a3b8' : 'var(--neon-cyan)'}; font-size: 0.7rem; padding: 0.15rem 0.4rem;">
+              ${user.isGuest ? 'Anónimo' : `Niv. ${user.level}`}
             </span>
           </button>
         `;
@@ -2327,6 +2327,26 @@ class AppRouter {
     this.applyBlockedOverlay(!!user.isBlocked);
     this.syncChallengesWithCloud(true);
     if (!user.isBlocked && message) alert(message);
+    if (!user.isBlocked && !user.isGuest && this._pendingGuestPodiumRoom) {
+      const pendingRoom = this._pendingGuestPodiumRoom;
+      this._pendingGuestPodiumRoom = null;
+      try {
+        const localId = window.realtimeEngine?.localPlayer?.id || 'solo_player';
+        if (pendingRoom && Array.isArray(pendingRoom.players)) {
+          const gp = pendingRoom.players.find(p => p && (p.id === localId || p.id === 'solo_player' || p.nickname === 'Invitado'));
+          if (gp) {
+            gp.nickname = user.name || gp.nickname;
+            gp.avatar = user.avatar || gp.avatar;
+          }
+        }
+        if (window.realtimeEngine?.localPlayer) {
+          window.realtimeEngine.localPlayer.nickname = user.name || window.realtimeEngine.localPlayer.nickname;
+          window.realtimeEngine.localPlayer.avatar = user.avatar || window.realtimeEngine.localPlayer.avatar;
+        }
+      } catch (e) {}
+      this.showPodium(pendingRoom);
+      return;
+    }
     if (!user.isBlocked) {
       setTimeout(() => this.checkAndShowScheduledExamsOnLogin(user), 450);
     }
@@ -2607,7 +2627,8 @@ class AppRouter {
       username: 'invitado',
       email: '',
       role: 'student',
-      avatar: '👤',
+      avatar: 'guest',
+      avatarConfig: { animal: 'guest' },
       xp: 0,
       level: 1,
       levelName: 'Invitado',

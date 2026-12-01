@@ -3576,6 +3576,47 @@ window.GameView = {
     const container = document.getElementById('view-game');
     if (!container) return;
 
+    // Si es invitado, pedirle que se registre o inicie sesión para ver sus resultados
+    if (window.appRouter && window.appRouter.isGuest()) {
+      window.appRouter._pendingGuestPodiumRoom = this.room;
+      if (window.soundEngine) window.soundEngine.playFanfare();
+      container.innerHTML = `
+        <div class="student-feedback-container" style="padding: 2rem 1rem;">
+          <div class="student-feedback-card" style="max-width: 560px; width: 100%; background: #ffffff; border: 2px solid #dbeafe; box-shadow: 0 24px 60px rgba(15,23,42,0.22); border-radius: 28px; padding: 2.5rem 2rem; color: #0f172a; text-align: center;">
+            <div style="margin: 0 auto 1rem; display: flex; justify-content: center;">
+              ${window.AvatarEngine ? window.AvatarEngine.renderGuestSilhouetteSVG(90, true) : '<div style="font-size:3.5rem;">👤</div>'}
+            </div>
+            <span style="display:inline-flex; padding:0.35rem 0.95rem; border-radius:999px; background:#fef3c7; color:#b45309; font-weight:900; font-size:0.8rem; border:1px solid #fde68a; margin-bottom:0.85rem;">
+              🔒 Examen Completado · Modo Invitado
+            </span>
+            <h2 style="font-size: 1.7rem; font-weight: 950; color: #0f172a; margin: 0 0 0.55rem;">
+              ¡Completaste el examen!
+            </h2>
+            <p style="color: #475569; font-size: 0.96rem; margin: 0 auto 1.5rem; max-width: 420px; line-height: 1.55;">
+              Tus respuestas ya fueron enviadas al profesor. Para ver tu <strong>puntaje, aciertos y podio</strong>, regístrate o inicia sesión.
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem; max-width: 340px; margin: 0 auto;">
+              <button
+                type="button"
+                onclick="window.appRouter.openAuthModal('register')"
+                style="padding: 0.95rem 1.5rem; border-radius: 14px; border: none; background: linear-gradient(135deg, #4f46e5, #0ea5e9); color: #ffffff; font-weight: 900; font-size: 1rem; cursor: pointer; box-shadow: 0 10px 24px rgba(79,70,229,0.3);"
+              >
+                ✨ Registrarme para ver resultados
+              </button>
+              <button
+                type="button"
+                onclick="window.appRouter.openAuthModal('login')"
+                style="padding: 0.85rem 1.5rem; border-radius: 14px; border: 2px solid #4f46e5; background: #eef2ff; color: #312e81; font-weight: 900; font-size: 0.95rem; cursor: pointer;"
+              >
+                🔑 Ya tengo cuenta (Iniciar sesión)
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
     const score = p?.score || 0;
     const correct = p?.correctCount || 0;
     const accuracy = Math.round((correct / totalQuestions) * 100);

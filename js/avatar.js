@@ -94,7 +94,7 @@ window.AvatarEngine = {
     '🐧': 'elena', '🦄': 'zara', '🐲': 'noor', '🤖': 'samira',
     '👩🏻': 'sofia', '🧑🏻': 'mateo', '👩🏽': 'valentina', '🧑🏽': 'lucas',
     '🧕🏽': 'amina', '👩🏾': 'zara', '🧔🏽': 'arjun', '👳🏽': 'leo',
-    '🎓': 'sofia', '👨‍🏫': 'arjun', '👩‍💻': 'valentina', '👤': 'mateo'
+    '🎓': 'sofia', '👨‍🏫': 'arjun', '👩‍💻': 'valentina', '👤': 'guest'
   },
 
   // Catálogo de 16 Personajes Humanos Modernos (misma clave `animals` por compatibilidad con el resto de la app)
@@ -332,6 +332,7 @@ window.AvatarEngine = {
   normalizeCharacterKey(key) {
     if (!key) return 'sofia';
     const clean = String(key).trim().toLowerCase();
+    if (clean === 'guest' || clean === 'unknown' || clean === 'invitado' || key === '👤') return 'guest';
     if (this.animals[clean]) return clean;
     if (this.legacyAnimalMap[clean]) return this.legacyAnimalMap[clean];
     if (this.emojiToAnimalMap[key]) return this.emojiToAnimalMap[key];
@@ -751,9 +752,33 @@ window.AvatarEngine = {
     }
   },
 
+  renderGuestSilhouetteSVG(size = 48, isHero = false) {
+    const shadow = isHero ? 'filter:drop-shadow(0 12px 24px rgba(15,23,42,0.28));' : '';
+    return `
+      <svg viewBox="0 0 120 120" width="${size}" height="${size}" style="display:inline-block;width:${size}px;height:${size}px;vertical-align:middle;border-radius:50%;${shadow}" aria-label="Persona desconocida (Invitado)">
+        <defs>
+          <linearGradient id="guestBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#334155"/>
+            <stop offset="100%" stop-color="#0f172a"/>
+          </linearGradient>
+        </defs>
+        <circle cx="60" cy="60" r="58" fill="url(#guestBgGrad)" stroke="#64748b" stroke-width="3"/>
+        <circle cx="60" cy="44" r="19" fill="#94a3b8"/>
+        <path d="M24 102 C26 76, 42 68, 60 68 C78 68, 94 76, 96 102 Z" fill="#94a3b8"/>
+        <circle cx="91" cy="30" r="14" fill="#4f46e5" stroke="#ffffff" stroke-width="2.5"/>
+        <text x="91" y="35" text-anchor="middle" fill="#ffffff" font-family="Outfit, Inter, sans-serif" font-size="16" font-weight="900">?</text>
+      </svg>
+    `;
+  },
+
   renderHumanPortraitSVG(rawCfg, size = 48, isHero = false) {
     const c = this.normalizeConfig(rawCfg);
+    const rawKey = String(rawCfg?.animal || rawCfg?.avatar || '').trim().toLowerCase();
+    if (rawKey === 'guest' || rawKey === 'unknown' || rawKey === 'invitado' || rawCfg?.isGuest || c.animal === 'guest') {
+      return this.renderGuestSilhouetteSVG(size, isHero);
+    }
     const charKey = this.normalizeCharacterKey(c.animal);
+    if (charKey === 'guest') return this.renderGuestSilhouetteSVG(size, isHero);
     const emoteClass = c.emote && c.emote !== 'idle' ? `anim-${c.emote}` : '';
     const shadow = isHero ? 'filter:drop-shadow(0 12px 24px rgba(15,23,42,0.28));' : '';
     return `<img src="assets/avatars/${charKey}.png?v=2" alt="${charKey}" decoding="async" class="${emoteClass}" width="${size}" height="${size}" style="display:inline-block;width:${size}px;height:${size}px;object-fit:contain;vertical-align:middle;border-radius:50%;image-rendering:-webkit-optimize-contrast;${shadow}" onerror="this.onerror=null;this.src='assets/avatars/sofia.png?v=2';" />`;
@@ -807,6 +832,9 @@ window.AvatarEngine = {
 
   renderPlayerIcon(player, size = 36) {
     try {
+      if (player && (player.isGuest || player.username === 'invitado' || player.avatar === 'guest' || player.avatar === '👤')) {
+        return this.renderGuestSilhouetteSVG(size, false);
+      }
       const cfg = player && (player.avatarConfig || player.avatar_config);
       if (cfg) return this.renderIconSVG(cfg, size);
       const charKey = this.normalizeCharacterKey(player && player.avatar);
