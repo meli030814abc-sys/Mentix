@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796130203261_gx52",
+    "examId": "reto_1795283678024",
+    "examTitle": "Casos Prácticos de Prueba Estado",
+    "studentName": "Pruebas",
+    "studentId": "solo_player",
+    "reason": "Salida de pantalla completa durante el examen",
+    "action": "WARNING",
+    "violationsCount": 2,
+    "maxViolations": 3,
+    "pin": "SOLO",
+    "timestamp": 1796130203261
+  },
+  {
     "id": "ac_1796130185404_rzrh",
     "examId": "reto_1795283678024",
     "examTitle": "Casos Prácticos de Prueba Estado",
