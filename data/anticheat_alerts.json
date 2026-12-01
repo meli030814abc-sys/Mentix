@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796164586507_9lib",
+    "examId": "reto_1796162068851",
+    "examTitle": "Transformación Digital",
+    "studentName": "Invitado",
+    "studentId": "solo_player",
+    "reason": "Intento de salir del examen (cursor hacia las pestañas)",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796164586507
+  },
+  {
     "id": "ac_1796162313003_6t36",
     "examId": "reto_1796162068851",
     "examTitle": "Transformación Digital",
