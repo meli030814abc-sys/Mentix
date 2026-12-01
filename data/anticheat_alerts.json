@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796130111163_q2qg",
+    "examId": "reto_1793469732116",
+    "examTitle": "Casos Prácticos de Funciones dian",
+    "studentName": "Carlos Canon",
+    "studentId": "solo_player",
+    "reason": "Salida de pantalla completa durante el examen",
+    "action": "ANNULLED",
+    "violationsCount": 3,
+    "maxViolations": 3,
+    "pin": "SOLO",
+    "timestamp": 1796130111163
+  },
+  {
     "id": "ac_1796130107514_jodx",
     "examId": "reto_1793469732116",
     "examTitle": "Casos Prácticos de Funciones dian",
