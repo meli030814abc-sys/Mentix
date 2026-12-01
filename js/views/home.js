@@ -178,6 +178,11 @@ window.HomeView = {
                           (currentUserEmail && c.authorEmail === currentUserEmail) ||
                           (currentUser?.name && c.author === currentUser.name);
 
+        // Ocultar completamente cualquier cuestionario institucional exclusivo a usuarios generales
+        if (!isTeacherOrAdmin && (c.isInstitutionalExclusive || mode === 'institutional_exclusive' || (window.appRouter && typeof window.appRouter.isChallengeInstitutionalExclusive === 'function' && window.appRouter.isChallengeInstitutionalExclusive(c)))) {
+          return false;
+        }
+
         // El creador siempre puede ver sus propios cuestionarios
         if (isCreator) return true;
 
@@ -235,6 +240,12 @@ window.HomeView = {
     // Resaltar pestaña Inicio activa en el navbar
     const navHome = document.getElementById('nav-home-link');
     if (navHome) navHome.classList.add('is-active');
+
+    // 🏛️ VISTA DEDICADA PARA USUARIOS INSTITUCIONALES (Regla activa por dominio verificado)
+    // Interfaz limpia, profesional y exclusiva: solo su único cuestionario asignado y su progreso, sin contenido ajeno.
+    if (isInstitutionalStudent) {
+      return this.renderInstitutionalHome(container, currentUser, matchedAdminGroups[0], assignedGroupExams[0] || null);
+    }
 
     container.innerHTML = `
       <!-- 1. HERO PRINCIPAL 50/50 (TEXTO MITAD IZQUIERDA · CHICA 3D MITAD DERECHA) -->
@@ -633,6 +644,195 @@ window.HomeView = {
             </button>
           </div>
         </section>
+      </div>
+    `;
+  },
+
+  renderInstitutionalHome(container, currentUser, instGroup, exam) {
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const groupName = instGroup?.name || 'Evaluación Institucional';
+    const domain = instGroup?.institutionDomain || '';
+    const userEmail = currentUser?.email || '';
+    const userName = currentUser?.name || 'Estudiante';
+
+    if (!exam) {
+      container.innerHTML = `
+        <div style="max-width: 820px; margin: 2.5rem auto 4rem; padding: 0 1.25rem;">
+          <div style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border-radius: 28px; border: 2px solid #e0e7ff; padding: 2.8rem 2rem; text-align: center; box-shadow: 0 20px 50px rgba(79, 70, 229, 0.1);">
+            <div style="width: 76px; height: 76px; margin: 0 auto 1.1rem; border-radius: 22px; background: linear-gradient(135deg, #4f46e5, #0ea5e9); display: flex; align-items: center; justify-content: center; font-size: 2.3rem; color: #fff; box-shadow: 0 10px 24px rgba(79,70,229,0.3);">
+              🏛️
+            </div>
+            <div style="display:inline-flex; align-items:center; gap:0.5rem; flex-wrap:wrap; justify-content:center; margin-bottom:0.85rem;">
+              <span style="padding:0.3rem 0.85rem; border-radius:999px; background:#eef2ff; color:#3730a3; font-weight:900; font-size:0.82rem; border:1px solid #c7d2fe;">
+                🏛️ ${esc(groupName)}
+              </span>
+              <span style="padding:0.3rem 0.85rem; border-radius:999px; background:#dcfce7; color:#15803d; font-weight:900; font-size:0.82rem; border:1px solid #bbf7d0;">
+                ✅ ${esc(userEmail)}
+              </span>
+            </div>
+            <h1 style="margin: 0 0 0.5rem; font-size: 1.65rem; font-weight: 950; color: #0f172a;">
+              Bienvenido, ${esc(userName)}
+            </h1>
+            <p style="margin: 0 auto 1.6rem; max-width: 520px; font-size: 0.96rem; color: #475569; line-height: 1.6;">
+              Tu acceso institucional para <strong>${esc(groupName)}</strong> (${esc(domain)}) está activo. Tu evaluación institucional aparecerá aquí tan pronto sea habilitada por el administrador.
+            </p>
+            <button
+              type="button"
+              onclick="window.appRouter.syncAdminGroupsWithCloud().then(() => window.appRouter.syncChallengesWithCloud(true))"
+              style="padding: 0.8rem 1.6rem; border-radius: 999px; border: none; background: linear-gradient(135deg, #4f46e5, #0ea5e9); color: #ffffff; font-weight: 900; font-size: 0.92rem; cursor: pointer; box-shadow: 0 8px 20px rgba(79,70,229,0.28);"
+            >
+              🔄 Verificar disponibilidad
+            </button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const progress = this.getStudentProgress(exam.id, currentUser);
+    const numQuestions = Array.isArray(exam.questions) ? exam.questions.length : 0;
+    const timeLabel = exam.timePerQuestion === 0 ? 'Sin límite' : `${exam.timePerQuestion || 20}s / preg.`;
+    const diffLabel = exam.difficulty || 'Estándar';
+    const title = window.fixMojibake ? window.fixMojibake(exam.title) : (exam.title || 'Evaluación Institucional');
+    const desc = window.fixMojibake ? window.fixMojibake(exam.description || 'Evaluación institucional exclusiva habilitada para tu organización.') : (exam.description || 'Evaluación institucional exclusiva habilitada para tu organización.');
+    const banner = exam.banner || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200';
+
+    container.innerHTML = `
+      <div style="max-width: 980px; margin: 1.6rem auto 4rem; padding: 0 1.25rem;">
+        <!-- Cabecera Institucional Limpia -->
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.85rem; margin-bottom:1.25rem; padding:1rem 1.35rem; background:#ffffff; border-radius:20px; border:1.5px solid #e2e8f0; box-shadow:0 6px 20px rgba(15,23,42,0.04);">
+          <div style="display:flex; align-items:center; gap:0.85rem;">
+            <div style="width:46px; height:46px; border-radius:14px; background:linear-gradient(135deg, #4f46e5, #0ea5e9); display:flex; align-items:center; justify-content:center; font-size:1.5rem; color:#fff; box-shadow:0 6px 14px rgba(79,70,229,0.28);">
+              🏛️
+            </div>
+            <div>
+              <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; letter-spacing:0.8px; color:#6366f1;">
+                Portal de Evaluación Institucional
+              </div>
+              <div style="font-size:1.15rem; font-weight:950; color:#0f172a;">
+                ${esc(groupName)}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <span style="padding:0.34rem 0.85rem; border-radius:999px; background:#ecfdf5; color:#047857; font-weight:850; font-size:0.78rem; border:1px solid #a7f3d0;">
+              ♾️ Disponible siempre
+            </span>
+            <span style="padding:0.34rem 0.85rem; border-radius:999px; background:#eef2ff; color:#3730a3; font-weight:850; font-size:0.78rem; border:1px solid #c7d2fe;">
+              ✅ ${esc(userEmail)}
+            </span>
+          </div>
+        </div>
+
+        <!-- Tarjeta Principal del Cuestionario Institucional Exclusivo -->
+        <div style="background:#ffffff; border-radius:26px; border:2px solid #dbeafe; box-shadow:0 18px 46px rgba(15,23,42,0.08); overflow:hidden; margin-bottom:1.45rem;">
+          <div style="position:relative; min-height:210px; background-image:url('${esc(banner)}'); background-size:cover; background-position:center; padding:1.75rem 2rem; display:flex; flex-direction:column; justify-content:flex-end;">
+            <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(15,23,42,0.28) 0%, rgba(15,23,42,0.88) 100%);"></div>
+            <div style="position:relative; z-index:2;">
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.65rem;">
+                <span style="padding:0.3rem 0.8rem; border-radius:999px; background:rgba(79,70,229,0.92); color:#ffffff; font-weight:900; font-size:0.78rem;">
+                  🔒 Exclusivo ${esc(domain)}
+                </span>
+                <span style="padding:0.3rem 0.8rem; border-radius:999px; background:rgba(15,23,42,0.75); color:#38bdf8; font-weight:850; font-size:0.78rem; border:1px solid rgba(56,189,248,0.4);">
+                  📝 ${numQuestions} pregunta${numQuestions === 1 ? '' : 's'}
+                </span>
+                <span style="padding:0.3rem 0.8rem; border-radius:999px; background:rgba(15,23,42,0.75); color:#fbbf24; font-weight:850; font-size:0.78rem; border:1px solid rgba(251,191,36,0.4);">
+                  ⏱️ ${esc(timeLabel)}
+                </span>
+              </div>
+              <h1 style="margin:0; font-size:clamp(1.5rem, 3vw, 2.2rem); font-weight:950; color:#ffffff; line-height:1.2; text-shadow:0 2px 14px rgba(0,0,0,0.6);">
+                ${esc(title)}
+              </h1>
+            </div>
+          </div>
+
+          <div style="padding:1.75rem 2rem; display:flex; align-items:center; justify-content:space-between; gap:1.5rem; flex-wrap:wrap;">
+            <div style="flex:1; min-width:260px;">
+              <p style="margin:0 0 0.9rem; font-size:0.98rem; color:#475569; line-height:1.6;">
+                ${esc(desc)}
+              </p>
+              <div style="display:flex; gap:0.9rem; flex-wrap:wrap; font-size:0.84rem; font-weight:750; color:#64748b;">
+                <span>⚡ Dificultad: <strong style="color:#0f172a;">${esc(diffLabel)}</strong></span>
+                <span>•</span>
+                <span>🏆 Recompensa: <strong style="color:#059669;">+${numQuestions * 50} XP</strong></span>
+                <span>•</span>
+                <span>👤 ${esc(userName)}</span>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; align-items:stretch; gap:0.5rem; min-width:240px;">
+              <button
+                type="button"
+                onclick="window.appRouter.startSinglePlayer('${esc(exam.id)}', { fromGroup: true })"
+                style="padding:1.05rem 1.85rem; border-radius:16px; border:none; background:linear-gradient(135deg, #4f46e5 0%, #0ea5e9 55%, #10b981 100%); color:#ffffff; font-weight:950; font-size:1.05rem; cursor:pointer; box-shadow:0 12px 28px rgba(79,70,229,0.34); display:inline-flex; align-items:center; justify-content:center; gap:0.6rem; transition:transform 0.15s ease;"
+                onmouseover="this.style.transform='translateY(-2px)'"
+                onmouseout="this.style.transform='translateY(0)'"
+              >
+                <span>🚀</span>
+                <span>${progress.isCompleted ? 'Presentar Nuevamente' : 'Iniciar Evaluación'}</span>
+              </button>
+              <div style="text-align:center; font-size:0.75rem; color:#64748b; font-weight:700;">
+                ${progress.isCompleted ? 'Tu último resultado ya está registrado' : 'Disponible en cualquier momento'}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel de Progreso Personal -->
+        <div style="background:linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border-radius:24px; border:1.5px solid #e0e7ff; padding:1.5rem 1.75rem; box-shadow:0 10px 28px rgba(79,70,229,0.06);">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.15rem;">
+            <div style="display:flex; align-items:center; gap:0.7rem;">
+              <span style="font-size:1.45rem;">📊</span>
+              <h2 style="margin:0; font-size:1.15rem; font-weight:950; color:#0f172a;">Mi Progreso</h2>
+            </div>
+            <span style="padding:0.35rem 0.95rem; border-radius:999px; font-weight:900; font-size:0.82rem; ${progress.isCompleted ? 'background:#dcfce7; color:#15803d; border:1.5px solid #bbf7d0;' : 'background:#fef3c7; color:#b45309; border:1.5px solid #fde68a;'}">
+              ${progress.isCompleted ? '✅ Evaluación Completada' : '⏳ Pendiente por Presentar'}
+            </span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:0.8rem; margin-bottom:1.15rem;">
+            <div style="background:#ffffff; border-radius:14px; padding:0.9rem; border:1.5px solid #e2e8f0; text-align:center;">
+              <div style="font-size:0.7rem; font-weight:850; color:#64748b; text-transform:uppercase;">Estado</div>
+              <div style="font-size:1.08rem; font-weight:950; color:${progress.isCompleted ? '#16a34a' : '#d97706'}; margin-top:0.2rem;">
+                ${progress.isCompleted ? 'Calificado' : 'Por iniciar'}
+              </div>
+            </div>
+            <div style="background:#ffffff; border-radius:14px; padding:0.9rem; border:1.5px solid #e2e8f0; text-align:center;">
+              <div style="font-size:0.7rem; font-weight:850; color:#64748b; text-transform:uppercase;">Calificación</div>
+              <div style="font-size:1.15rem; font-weight:950; color:#0f172a; margin-top:0.2rem;">
+                ${progress.isCompleted ? progress.scoreFormatted : '--'}
+              </div>
+            </div>
+            <div style="background:#ffffff; border-radius:14px; padding:0.9rem; border:1.5px solid #e2e8f0; text-align:center;">
+              <div style="font-size:0.7rem; font-weight:850; color:#64748b; text-transform:uppercase;">Precisión</div>
+              <div style="font-size:1.15rem; font-weight:950; color:#0ea5e9; margin-top:0.2rem;">
+                ${progress.isCompleted ? progress.accuracy + '%' : '0%'}
+              </div>
+            </div>
+            <div style="background:#ffffff; border-radius:14px; padding:0.9rem; border:1.5px solid #e2e8f0; text-align:center;">
+              <div style="font-size:0.7rem; font-weight:850; color:#64748b; text-transform:uppercase;">Intentos</div>
+              <div style="font-size:1.15rem; font-weight:950; color:#6366f1; margin-top:0.2rem;">
+                ${progress.attemptsCount}
+              </div>
+            </div>
+            <div style="background:#ffffff; border-radius:14px; padding:0.9rem; border:1.5px solid #e2e8f0; text-align:center;">
+              <div style="font-size:0.7rem; font-weight:850; color:#64748b; text-transform:uppercase;">Puntos XP</div>
+              <div style="font-size:1.15rem; font-weight:950; color:#f59e0b; margin-top:0.2rem;">
+                ${progress.isCompleted ? '+' + progress.xpEarned : '0'} XP
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:850; color:#475569; margin-bottom:0.35rem;">
+              <span>Avance general</span>
+              <span>${progress.isCompleted ? '100% Completado' : '0% Realizado'}</span>
+            </div>
+            <div style="width:100%; height:11px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+              <div style="width:${progress.isCompleted ? '100%' : '4%'}; height:100%; background:linear-gradient(90deg, #4f46e5, #0ea5e9, #10b981); border-radius:999px; transition:width 0.4s ease;"></div>
+            </div>
+          </div>
+        </div>
       </div>
     `;
   },

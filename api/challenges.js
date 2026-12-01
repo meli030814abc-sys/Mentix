@@ -43,6 +43,218 @@ function sealPwd(clientHash) {
 }
 function publicUser(x) { const c = { ...x, hasPwd: !!x.pwd }; delete c.pwd; delete c.passwordHash; return c; }
 
+// 🔐 Helpers de seguridad de sesión y control de acceso institucional por dominio verificado
+function getSessionSecret() {
+  return process.env.USERS_PEPPER || GITHUB_TOKEN || 'mentix-pepper';
+}
+
+function signSessionToken(userObj) {
+  if (!userObj || !userObj.email) return '';
+  const payload = {
+    id: String(userObj.id || ''),
+    email: String(userObj.email || '').trim().toLowerCase(),
+    role: String(userObj.role || 'student').trim().toLowerCase(),
+    iat: Date.now()
+  };
+  const dataB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = nodeCrypto.createHmac('sha256', getSessionSecret()).update(dataB64).digest('base64url');
+  return `${dataB64}.${sig}`;
+}
+
+function parseSessionToken(req) {
+  try {
+    const rawHeader = (req.headers && (req.headers['x-mentix-token'] || req.headers['X-Mentix-Token'])) || '';
+    let token = String(rawHeader || '').trim();
+    if (!token && req.headers && req.headers.authorization && String(req.headers.authorization).startsWith('Bearer ')) {
+      token = String(req.headers.authorization).slice(7).trim();
+    }
+    if (!token && req.query && req.query.sessionToken) {
+      token = String(req.query.sessionToken).trim();
+    }
+    if (!token || !token.includes('.')) return null;
+    const [dataB64, sig] = token.split('.');
+    if (!dataB64 || !sig) return null;
+    const expected = nodeCrypto.createHmac('sha256', getSessionSecret()).update(dataB64).digest('base64url');
+    if (sig.length !== expected.length) return null;
+    const bufA = Buffer.from(sig, 'utf8');
+    const bufB = Buffer.from(expected, 'utf8');
+    if (!nodeCryptoMod.timingSafeEqual(bufA, bufB)) return null;
+    const payload = JSON.parse(Buffer.from(dataB64, 'base64url').toString('utf8'));
+    if (!payload || !payload.email) return null;
+    return {
+      id: String(payload.id || ''),
+      email: String(payload.email || '').trim().toLowerCase(),
+      role: String(payload.role || 'student').trim().toLowerCase(),
+      verified: true
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+async function resolveVerifiedViewer(req) {
+  const tokenUser = parseSessionToken(req);
+  if (!tokenUser) {
+    return { verified: false, id: '', email: '', role: 'guest', isAdmin: false };
+  }
+  // Cross-verificar rol y bloqueo contra el registro del servidor (no confiar ciegamente en rol del cliente)
+  try {
+    const { data: usersNow } = await readGitHubJsonFile(USERS_PATH, inMemoryUsers || []);
+    if (Array.isArray(usersNow)) inMemoryUsers = usersNow;
+    const list = Array.isArray(inMemoryUsers) ? inMemoryUsers : [];
+    const found = list.find(u => u && String(u.email || '').trim().toLowerCase() === tokenUser.email);
+    if (found) {
+      const serverRole = String(found.role || 'student').trim().toLowerCase();
+      return {
+        verified: true,
+        id: String(found.id || tokenUser.id),
+        email: tokenUser.email,
+        role: serverRole,
+        isAdmin: serverRole === 'admin',
+        isBlocked: !!found.isBlocked
+      };
+    }
+  } catch (e) {}
+  return {
+    verified: true,
+    id: tokenUser.id,
+    email: tokenUser.email,
+    role: tokenUser.role,
+    isAdmin: tokenUser.role === 'admin',
+    isBlocked: false
+  };
+}
+
+function serverMatchDomain(email, domain) {
+  const uEmail = String(email || '').toLowerCase().trim();
+  const rawDomain = String(domain || '').toLowerCase().trim();
+  if (!uEmail || !rawDomain) return false;
+  const cleanDomain = rawDomain.replace(/^@/, '');
+  if (!cleanDomain) return false;
+  const atIdx = uEmail.lastIndexOf('@');
+  if (atIdx < 0) return false;
+  const userHost = uEmail.slice(atIdx + 1);
+  return userHost === cleanDomain || userHost.startsWith(cleanDomain + '.') || uEmail.endsWith('@' + cleanDomain);
+}
+
+function isQuizChallengeServer(c) {
+  if (!c || typeof c !== 'object') return false;
+  const pType = String(c.projectType || c.project_type || '').toLowerCase().trim();
+  if (pType === 'quiz') return true;
+  if (pType === 'presentation' || pType === 'video' || pType === 'document' || pType === 'url') return false;
+  if (c.isGovDataProject || c.is_gov_data_project) return false;
+  return Array.isArray(c.questions) && c.questions.length > 0;
+}
+
+function getInstitutionalExclusiveExamIds(rules) {
+  const set = new Set();
+  (Array.isArray(rules) ? rules : []).forEach(r => {
+    if (!r) return;
+    if (r.activeExamId) set.add(String(r.activeExamId).trim());
+    if (Array.isArray(r.assignedExamIds)) {
+      r.assignedExamIds.forEach(id => { if (id) set.add(String(id).trim()); });
+    }
+  });
+  return set;
+}
+
+function getActiveRuleForEmail(email, rules) {
+  if (!email || !Array.isArray(rules)) return null;
+  return rules.find(r => r && r.isActive !== false && serverMatchDomain(email, r.institutionDomain)) || null;
+}
+
+function filterChallengesForViewer(challenges, rules, viewer) {
+  const list = Array.isArray(challenges) ? challenges : [];
+  if (viewer && viewer.verified && viewer.isAdmin) {
+    return list;
+  }
+  const exclusiveIds = getInstitutionalExclusiveExamIds(rules);
+  const activeRule = (viewer && viewer.verified && viewer.email && !viewer.isAdmin && viewer.role !== 'teacher')
+    ? getActiveRuleForEmail(viewer.email, rules)
+    : null;
+
+  if (activeRule) {
+    const allowedExamId = String(activeRule.activeExamId || (Array.isArray(activeRule.assignedExamIds) ? activeRule.assignedExamIds[0] : '') || '').trim();
+    // Usuario institucional con regla activa:
+    // Solo puede recibir su único cuestionario institucional asignado; todos los cuestionarios públicos y demás evaluaciones se ocultan desde el backend.
+    return list.filter(c => {
+      if (!c) return false;
+      if (isQuizChallengeServer(c)) {
+        return allowedExamId && String(c.id || '').trim() === allowedExamId;
+      }
+      return true;
+    });
+  }
+
+  // Usuario general / invitado / docente no-admin / regla desactivada:
+  // Ocultar completamente cualquier cuestionario marcado como institucional exclusivo.
+  return list.filter(c => {
+    if (!c) return false;
+    const cid = String(c.id || '').trim();
+    const isExcl = Boolean(c.isInstitutionalExclusive || c.accessMode === 'institutional_exclusive' || exclusiveIds.has(cid));
+    if (isExcl && isQuizChallengeServer(c)) {
+      // Permitir únicamente al autor docente ver su propio cuestionario si fue quien lo creó
+      if (viewer && viewer.verified && viewer.role === 'teacher' && c.authorEmail && String(c.authorEmail).toLowerCase() === viewer.email) {
+        return true;
+      }
+      return false;
+    }
+    return true;
+  });
+}
+
+async function syncChallengesInstitutionalMetadata(rules) {
+  try {
+    const { data: current } = await readGitHubJsonFile(FILE_PATH, inMemoryChallenges || []);
+    const list = Array.isArray(current) ? [...current] : (Array.isArray(inMemoryChallenges) ? [...inMemoryChallenges] : []);
+    if (list.length === 0) return;
+
+    const examToRule = new Map();
+    (Array.isArray(rules) ? rules : []).forEach(r => {
+      if (!r || !r.activeExamId) return;
+      examToRule.set(String(r.activeExamId).trim(), r);
+    });
+
+    let changed = false;
+    const updated = list.map(c => {
+      if (!c || !isQuizChallengeServer(c)) return c;
+      const cid = String(c.id || '').trim();
+      const matchedRule = examToRule.get(cid);
+      if (matchedRule) {
+        const nextDomain = String(matchedRule.institutionDomain || '').toLowerCase().trim();
+        const nextActive = matchedRule.isActive !== false;
+        if (!c.isInstitutionalExclusive || c.institutionalDomain !== nextDomain || c.institutionalActive !== nextActive) {
+          changed = true;
+          return {
+            ...c,
+            isInstitutionalExclusive: true,
+            accessMode: 'institutional_exclusive',
+            institutionalDomain: nextDomain,
+            institutionalGroupName: matchedRule.name || '',
+            institutionalActive: nextActive
+          };
+        }
+      } else if (c.isInstitutionalExclusive || c.accessMode === 'institutional_exclusive') {
+        changed = true;
+        return {
+          ...c,
+          isInstitutionalExclusive: false,
+          accessMode: c.accessMode === 'institutional_exclusive' ? 'public' : (c.accessMode || 'public'),
+          institutionalDomain: '',
+          institutionalGroupName: '',
+          institutionalActive: false
+        };
+      }
+      return c;
+    });
+
+    if (changed) {
+      inMemoryChallenges = updated;
+      await writeGitHubJsonFile(FILE_PATH, updated, 'chore(institutional): sincronizar visibilidad institucional de cuestionarios');
+    }
+  } catch (e) {}
+}
+
 function ghHeaders() {
   const h = { 'Accept': 'application/vnd.github.v3+json', 'User-Agent': 'Mentix-App' };
   if (GITHUB_TOKEN) h['Authorization'] = `Bearer ${GITHUB_TOKEN}`;
@@ -192,7 +404,7 @@ async function addDeletedId(id) {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Mentix-Token');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -559,8 +771,76 @@ export default async function handler(req, res) {
     const { data } = await readGitHubJsonFile(ADMIN_GROUPS_PATH, inMemoryAdminGroups || []);
     if (Array.isArray(data)) inMemoryAdminGroups = data;
     const list = Array.isArray(inMemoryAdminGroups) ? inMemoryAdminGroups : [];
+    const viewer = await resolveVerifiedViewer(req);
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ adminGroups: list });
+
+    // Seguridad: Solo el Admin recibe la lista completa de configuraciones y estudiantes.
+    if (viewer.verified && viewer.isAdmin) {
+      return res.status(200).json({ adminGroups: list, viewerRole: 'admin' });
+    }
+    // Un estudiante autenticado cuyo dominio coincide con una regla ACTIVA recibe SOLO su regla y su propio registro de progreso (nunca datos de otros estudiantes ni otras instituciones).
+    if (viewer.verified && viewer.email && viewer.role !== 'teacher') {
+      const matched = list.filter(g => g && g.isActive !== false && serverMatchDomain(viewer.email, g.institutionDomain));
+      const sanitized = matched.map(g => {
+        const ownStudent = (Array.isArray(g.students) ? g.students : []).filter(
+          s => s && String(s.email || '').trim().toLowerCase() === viewer.email
+        );
+        return {
+          id: g.id,
+          type: 'institutional_admin',
+          name: g.name,
+          institutionDomain: g.institutionDomain,
+          activeExamId: g.activeExamId || null,
+          assignedExamIds: g.activeExamId ? [g.activeExamId] : [],
+          isActive: g.isActive !== false,
+          permanentAvailability: true,
+          students: ownStudent,
+          updatedAt: g.updatedAt || Date.now()
+        };
+      });
+      return res.status(200).json({ adminGroups: sanitized, viewerRole: viewer.role });
+    }
+    // Usuarios generales / invitados: sin referencias a configuraciones institucionales
+    return res.status(200).json({ adminGroups: [] });
+  }
+
+  // 🔐 Validación de acceso por backend antes de abrir o presentar cualquier cuestionario
+  if (req.method === 'GET' && req.query && req.query.checkExamAccess) {
+    const targetId = String(req.query.checkExamAccess || '').trim();
+    const viewer = await resolveVerifiedViewer(req);
+    const { data: rulesData } = await readGitHubJsonFile(ADMIN_GROUPS_PATH, inMemoryAdminGroups || []);
+    if (Array.isArray(rulesData)) inMemoryAdminGroups = rulesData;
+    const rules = Array.isArray(inMemoryAdminGroups) ? inMemoryAdminGroups : [];
+    const { data: chData } = await readGitHubJsonFile(FILE_PATH, inMemoryChallenges || []);
+    if (Array.isArray(chData)) inMemoryChallenges = chData;
+    const allChallenges = Array.isArray(inMemoryChallenges) ? inMemoryChallenges : [];
+    const exam = allChallenges.find(c => c && String(c.id || '').trim() === targetId);
+    res.setHeader('Cache-Control', 'no-store');
+
+    if (!exam) {
+      return res.status(404).json({ allowed: false, error: 'Cuestionario no encontrado' });
+    }
+    if (viewer.verified && viewer.isAdmin) {
+      return res.status(200).json({ allowed: true, challenge: exam });
+    }
+    const exclusiveIds = getInstitutionalExclusiveExamIds(rules);
+    const isExcl = Boolean(exam.isInstitutionalExclusive || exam.accessMode === 'institutional_exclusive' || exclusiveIds.has(targetId));
+    const activeRule = (viewer.verified && viewer.email && viewer.role !== 'teacher')
+      ? getActiveRuleForEmail(viewer.email, rules)
+      : null;
+
+    if (isExcl) {
+      if (activeRule && String(activeRule.activeExamId || '').trim() === targetId) {
+        return res.status(200).json({ allowed: true, challenge: exam, rule: { id: activeRule.id, name: activeRule.name, institutionDomain: activeRule.institutionDomain } });
+      }
+      return res.status(403).json({ allowed: false, error: 'Acceso no autorizado: este cuestionario es de uso institucional exclusivo.' });
+    }
+
+    if (activeRule && isQuizChallengeServer(exam)) {
+      return res.status(403).json({ allowed: false, error: 'Acceso restringido: tu cuenta institucional solo tiene acceso a su evaluación asignada.' });
+    }
+
+    return res.status(200).json({ allowed: true, challenge: exam });
   }
 
   if (req.method === 'GET' && req.query && (req.query.teacherGroups || req.query.groupCode)) {
@@ -584,6 +864,12 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     const deletedNow = (await readDeletedIds()).ids;
+    const viewer = await resolveVerifiedViewer(req);
+    const { data: rulesData } = await readGitHubJsonFile(ADMIN_GROUPS_PATH, inMemoryAdminGroups || []);
+    if (Array.isArray(rulesData)) inMemoryAdminGroups = rulesData;
+    const rulesList = Array.isArray(inMemoryAdminGroups) ? inMemoryAdminGroups : [];
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+
     // A. Consultar GitHub con el token de persistencia
     try {
       const headers = {
@@ -613,12 +899,8 @@ export default async function handler(req, res) {
           if (Array.isArray(challenges)) {
             const visible = challenges.filter(c => !deletedNow.includes(c.id));
             inMemoryChallenges = visible;
-            if (req.query && (req.query.t || req.query.fresh)) {
-              res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-            } else {
-              res.setHeader('Cache-Control', 'public, max-age=5, s-maxage=10, stale-while-revalidate=30');
-            }
-            return res.status(200).json(visible);
+            const filtered = filterChallengesForViewer(visible, rulesList, viewer);
+            return res.status(200).json(filtered);
           }
         }
       }
@@ -628,7 +910,7 @@ export default async function handler(req, res) {
 
     // B. Fallback a caché en memoria
     if (Array.isArray(inMemoryChallenges) && inMemoryChallenges.length > 0) {
-      return res.status(200).json(inMemoryChallenges);
+      return res.status(200).json(filterChallengesForViewer(inMemoryChallenges, rulesList, viewer));
     }
 
     // C. Fallback a lectura local de archivo con fs si está disponible
@@ -641,7 +923,7 @@ export default async function handler(req, res) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
           inMemoryChallenges = parsed;
-          return res.status(200).json(parsed);
+          return res.status(200).json(filterChallengesForViewer(parsed, rulesList, viewer));
         }
       }
     } catch (errFs) {
@@ -691,11 +973,28 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, total: remaining.length });
       }
 
-      // A00-ADMIN. Gestión de Grupos Institucionales del Administrador (separados de los grupos de profesor)
+      // A00-ADMIN. Gestión de Acceso Institucional por Dominio (exclusivo de Administrador)
       if (body && body.type === 'SAVE_ADMIN_GROUP' && body.group && body.group.id) {
+        const viewer = await resolveVerifiedViewer(req);
+        if (!viewer.verified || !viewer.isAdmin) {
+          return res.status(403).json({ error: 'Acceso denegado: solo el administrador puede configurar dominios institucionales.' });
+        }
         const { data } = await readGitHubJsonFile(ADMIN_GROUPS_PATH, inMemoryAdminGroups || []);
         const list = Array.isArray(data) ? [...data] : (Array.isArray(inMemoryAdminGroups) ? [...inMemoryAdminGroups] : []);
-        const g = body.group;
+        const rawG = body.group;
+        const cleanDomain = String(rawG.institutionDomain || '').trim().toLowerCase();
+        const normalizedDomain = cleanDomain ? (cleanDomain.startsWith('@') ? cleanDomain : '@' + cleanDomain) : '';
+        const singleExamId = rawG.activeExamId ? String(rawG.activeExamId).trim() : null;
+        const g = {
+          ...rawG,
+          type: 'institutional_admin',
+          institutionDomain: normalizedDomain,
+          activeExamId: singleExamId,
+          assignedExamIds: singleExamId ? [singleExamId] : [],
+          isActive: rawG.isActive !== false,
+          permanentAvailability: true,
+          scheduledAt: ''
+        };
         const idx = list.findIndex(x => x && x.id === g.id);
         if (idx >= 0) {
           const existingStudents = Array.isArray(list[idx].students) ? list[idx].students : [];
@@ -722,34 +1021,133 @@ export default async function handler(req, res) {
           list.unshift({ ...g, updatedAt: Date.now() });
         }
         inMemoryAdminGroups = list;
-        await writeGitHubJsonFile(ADMIN_GROUPS_PATH, list, `chore(admin-groups): guardar grupo institucional "${g.name || g.id}" [skip ci]`);
+        await writeGitHubJsonFile(ADMIN_GROUPS_PATH, list, `chore(admin-groups): guardar acceso institucional "${g.name || g.id}"`);
+        await syncChallengesInstitutionalMetadata(list);
         return res.status(200).json({ success: true, group: idx >= 0 ? list[idx] : list[0], adminGroups: list });
       }
 
+      if (body && body.type === 'TOGGLE_ADMIN_GROUP' && body.groupId) {
+        const viewer = await resolveVerifiedViewer(req);
+        if (!viewer.verified || !viewer.isAdmin) {
+          return res.status(403).json({ error: 'Acceso denegado: solo el administrador puede activar o desactivar accesos institucionales.' });
+        }
+        const { data } = await readGitHubJsonFile(ADMIN_GROUPS_PATH, inMemoryAdminGroups || []);
+        const list = Array.isArray(data) ? [...data] : (Array.isArray(inMemoryAdminGroups) ? [...inMemoryAdminGroups] : []);
+        const idx = list.findIndex(g => g && String(g.id) === String(body.groupId));
+        if (idx < 0) return res.status(404).json({ error: 'Configuración institucional no encontrada' });
+        const nextActive = typeof body.isActive === 'boolean' ? body.isActive : (list[idx].isActive === false);
+        list[idx] = { ...list[idx], isActive: nextActive, updatedAt: Date.now() };
+        inMemoryAdminGroups = list;
+        await writeGitHubJsonFile(ADMIN_GROUPS_PATH, list, `chore(admin-groups): ${nextActive ? 'activar' : 'desactivar'} "${list[idx].name || body.groupId}"`);
+        await syncChallengesInstitutionalMetadata(list);
+        return res.status(200).json({ success: true, group: list[idx], adminGroups: list });
+      }
+
+      if (body && body.type === 'SET_EXAM_VISIBILITY' && body.examId) {
+        const viewer = await resolveVerifiedViewer(req);
+        if (!viewer.verified || !viewer.isAdmin) {
+          return res.status(403).json({ error: 'Acceso denegado: solo el administrador puede cambiar la visibilidad del cuestionario.' });
+        }
+        const targetExamId = String(body.examId).trim();
+        const isExcl = Boolean(body.isInstitutionalExclusive);
+        let domain = String(body.institutionDomain || '').trim().toLowerCase();
+        if (domain && !domain.startsWith('@')) domain = '@' + domain;
+        const groupName = String(body.groupName || '').trim();
+
+        const { data } = await readGitHubJsonFile(ADMIN_GROUPS_PATH, inMemoryAdminGroups || []);
+        let list = Array.isArray(data) ? [...data] : (Array.isArray(inMemoryAdminGroups) ? [...inMemoryAdminGroups] : []);
+
+        if (isExcl) {
+          if (!domain) return res.status(400).json({ error: 'Debes indicar un dominio institucional autorizado (ej: @outlook.com).' });
+          // Quitar este examen de cualquier otra regla previa y asociarlo únicamente a este dominio
+          list = list.map(r => (r && String(r.activeExamId || '') === targetExamId && String(r.institutionDomain || '').toLowerCase() !== domain)
+            ? { ...r, activeExamId: null, assignedExamIds: [], updatedAt: Date.now() }
+            : r);
+          const existingIdx = list.findIndex(r => r && String(r.institutionDomain || '').toLowerCase() === domain);
+          if (existingIdx >= 0) {
+            list[existingIdx] = {
+              ...list[existingIdx],
+              name: groupName || list[existingIdx].name || domain.replace(/^@/, '').toUpperCase(),
+              activeExamId: targetExamId,
+              assignedExamIds: [targetExamId],
+              isActive: true,
+              permanentAvailability: true,
+              updatedAt: Date.now()
+            };
+          } else {
+            list.unshift({
+              id: 'adm_grp_' + Date.now(),
+              type: 'institutional_admin',
+              name: groupName || domain.replace(/^@/, '').toUpperCase(),
+              institutionDomain: domain,
+              activeExamId: targetExamId,
+              assignedExamIds: [targetExamId],
+              isActive: true,
+              permanentAvailability: true,
+              scheduledAt: '',
+              students: [],
+              createdBy: viewer.email || 'Admin',
+              createdAt: Date.now(),
+              updatedAt: Date.now()
+            });
+          }
+        } else {
+          // Volver público: desasociar este cuestionario de reglas institucionales
+          list = list.map(r => (r && String(r.activeExamId || '') === targetExamId)
+            ? { ...r, activeExamId: null, assignedExamIds: [], updatedAt: Date.now() }
+            : r);
+        }
+
+        inMemoryAdminGroups = list;
+        await writeGitHubJsonFile(ADMIN_GROUPS_PATH, list, `chore(institutional): visibilidad de examen ${targetExamId}`);
+        await syncChallengesInstitutionalMetadata(list);
+        return res.status(200).json({ success: true, adminGroups: list });
+      }
+
       if (body && body.type === 'DELETE_ADMIN_GROUP' && body.groupId) {
+        const viewer = await resolveVerifiedViewer(req);
+        if (!viewer.verified || !viewer.isAdmin) {
+          return res.status(403).json({ error: 'Acceso denegado: solo el administrador puede eliminar configuraciones institucionales.' });
+        }
         const { data } = await readGitHubJsonFile(ADMIN_GROUPS_PATH, inMemoryAdminGroups || []);
         const list = (Array.isArray(data) ? data : (Array.isArray(inMemoryAdminGroups) ? inMemoryAdminGroups : [])).filter(g => g && g.id !== body.groupId);
         inMemoryAdminGroups = list;
-        await writeGitHubJsonFile(ADMIN_GROUPS_PATH, list, `chore(admin-groups): eliminar grupo institucional "${body.groupId}" [skip ci]`);
+        await writeGitHubJsonFile(ADMIN_GROUPS_PATH, list, `chore(admin-groups): eliminar acceso institucional "${body.groupId}"`);
+        await syncChallengesInstitutionalMetadata(list);
         return res.status(200).json({ success: true, adminGroups: list });
       }
 
       if (body && body.type === 'SYNC_ADMIN_GROUP_STUDENT' && body.groupId && body.student) {
+        const viewer = await resolveVerifiedViewer(req);
+        if (!viewer.verified || !viewer.email) {
+          return res.status(401).json({ error: 'Sesión no verificada.' });
+        }
         const { data } = await readGitHubJsonFile(ADMIN_GROUPS_PATH, inMemoryAdminGroups || []);
         const list = Array.isArray(data) ? [...data] : (Array.isArray(inMemoryAdminGroups) ? [...inMemoryAdminGroups] : []);
         const idx = list.findIndex(g => g && String(g.id) === String(body.groupId));
-        if (idx < 0) return res.status(404).json({ error: 'Grupo institucional no encontrado' });
+        if (idx < 0) return res.status(404).json({ error: 'Configuración institucional no encontrada' });
         const grp = { ...list[idx] };
+
+        // Seguridad: Verificar que el correo verificado del usuario corresponde al dominio autorizado y la regla está activa
+        if (!viewer.isAdmin) {
+          if (grp.isActive === false) {
+            return res.status(403).json({ error: 'Este acceso institucional se encuentra desactivado.' });
+          }
+          if (!serverMatchDomain(viewer.email, grp.institutionDomain)) {
+            return res.status(403).json({ error: 'Acceso no autorizado: tu correo electrónico no pertenece al dominio institucional autorizado.' });
+          }
+        }
+
         const students = Array.isArray(grp.students) ? [...grp.students] : [];
-        const stEmail = String(body.student.email || '').toLowerCase().trim();
-        const stId = String(body.student.id || '').trim();
+        const stEmail = viewer.isAdmin ? String(body.student.email || viewer.email).toLowerCase().trim() : viewer.email;
+        const stId = viewer.isAdmin ? String(body.student.id || viewer.id).trim() : (viewer.id || String(body.student.id || '').trim());
         const existingIdx = students.findIndex(s => s && ((stEmail && String(s.email || '').toLowerCase().trim() === stEmail) || (stId && String(s.id || '').trim() === stId)));
         const prev = existingIdx >= 0 ? students[existingIdx] : {};
         const merged = {
           ...prev,
           ...body.student,
           id: prev.id || stId || ('st_' + Date.now()),
-          email: stEmail || prev.email || '',
+          email: stEmail,
           name: body.student.name || prev.name || 'Estudiante',
           avatar: body.student.avatar || prev.avatar || '🎓',
           completed: Boolean(body.student.completed || prev.completed),
@@ -766,8 +1164,8 @@ export default async function handler(req, res) {
         grp.updatedAt = Date.now();
         list[idx] = grp;
         inMemoryAdminGroups = list;
-        await writeGitHubJsonFile(ADMIN_GROUPS_PATH, list, `chore(admin-groups): progreso alumno "${merged.name}" en "${grp.name}" [skip ci]`);
-        return res.status(200).json({ success: true, group: grp, student: merged });
+        await writeGitHubJsonFile(ADMIN_GROUPS_PATH, list, `chore(admin-groups): progreso alumno "${merged.name}" en "${grp.name}"`);
+        return res.status(200).json({ success: true, student: merged });
       }
 
       // A00. Gestión de Grupos Docentes 3D (creación, edición, borrado e inscripción por código)
@@ -1080,7 +1478,7 @@ export default async function handler(req, res) {
         if (!found || !found.pwd) return res.status(404).json({ success: false, error: 'not_found' });
         if (found.pwd !== sealPwd(body.hash)) return res.status(401).json({ success: false, error: 'bad_password' });
         // Si esta bloqueada, devolvemos el usuario con isBlocked: true para que siga "presente" pero sin poder hacer nada
-        return res.status(200).json({ success: true, user: publicUser(found) });
+        return res.status(200).json({ success: true, user: publicUser(found), authToken: signSessionToken(found) });
       }
 
       // A1b. Registro global de cuentas de Mentix (para que el Admin vea a TODAS las personas registradas con su animal)
@@ -1125,9 +1523,13 @@ export default async function handler(req, res) {
           lastLoginAt: nowIso
         };
         const sealed = body.passwordHash ? sealPwd(body.passwordHash) : '';
+        const existingToken = parseSessionToken(req);
+        let issueTokenFor = null;
         if (idx >= 0) {
           const prev = list[idx];
           if (sealed && !prev.pwd) clean.pwd = sealed;
+          const verifiedProof = !prev.pwd || (sealed && prev.pwd === sealed) || (existingToken && existingToken.email === emailKey);
+          if (verifiedProof) issueTokenFor = { ...prev, ...clean, role: body.adminUpdate ? clean.role : (prev.role || clean.role) };
           // Solo el Admin puede cambiar rol / bloqueo de una cuenta ya registrada
           if (!body.adminUpdate) {
             clean.role = prev.role || clean.role;
@@ -1145,16 +1547,26 @@ export default async function handler(req, res) {
             !!prev.isBlocked === clean.isBlocked &&
             (!clean.pwd || prev.pwd === clean.pwd);
           if (sameData) {
-            return res.status(200).json({ success: true, persisted: true, unchanged: true });
+            return res.status(200).json({
+              success: true,
+              persisted: true,
+              unchanged: true,
+              ...(issueTokenFor ? { authToken: signSessionToken(issueTokenFor) } : {})
+            });
           }
           list[idx] = { ...prev, ...clean, createdAt: prev.createdAt || nowIso };
         } else {
           if (sealed) clean.pwd = sealed;
           list.push({ ...clean, createdAt: nowIso });
+          issueTokenFor = clean;
         }
         inMemoryUsers = list;
         const persisted = await writeGitHubJsonFile(USERS_PATH, list, `chore(data): cuenta ${clean.username || clean.email}`);
-        return res.status(200).json({ success: true, persisted });
+        return res.status(200).json({
+          success: true,
+          persisted,
+          ...(issueTokenFor ? { authToken: signSessionToken(issueTokenFor) } : {})
+        });
       }
 
       // A2. Sincronización global de miembros y solicitudes de ProjectHub (Detalles)

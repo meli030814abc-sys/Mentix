@@ -52,10 +52,20 @@ class AppRouter {
       window.supabaseService.syncChallenges(window.appState.challenges);
     }
 
-    // Sincronizar categorías, retos y grupos globales desde la nube para todos los usuarios
+    // Sincronizar token verificado, categorías, retos y accesos institucionales desde la nube
+    if (localStorage.getItem('te_reto_session') === '1' && window.appState?.currentUser && !window.appState.currentUser.isGuest) {
+      this.pushUserToRegistry(window.appState.currentUser).then(() => {
+        this.syncAdminGroupsWithCloud();
+        this.syncChallengesWithCloud(true);
+      }).catch(() => {
+        this.syncChallengesWithCloud(true);
+        this.syncGroupsWithCloud();
+      });
+    } else {
+      this.syncChallengesWithCloud(true);
+      this.syncGroupsWithCloud();
+    }
     this.syncCategoriesWithCloud();
-    this.syncChallengesWithCloud(true);
-    this.syncGroupsWithCloud();
 
     // Verificar estado de cuenta actual (bloqueo, cambio de rol o eliminación) al iniciar y periódicamente
     if (window.appState && window.appState.currentUser && window.appState.currentUser.isBlocked && localStorage.getItem('te_reto_session') === '1') {
@@ -818,15 +828,28 @@ class AppRouter {
     return found || null;
   }
 
-  startSinglePlayer(challengeId, options = {}) {
+  async startSinglePlayer(challengeId, options = {}) {
     let c = this.resolveChallenge(challengeId);
     if (!c && window.ExperienceView?.currentChallenge) c = window.ExperienceView.currentChallenge;
     if (!c && window.LobbyView?.pendingChallenge) c = window.LobbyView.pendingChallenge;
-    if (!c && Array.isArray(window.appState?.challenges) && window.appState.challenges.length > 0) {
+    if (!c && Array.isArray(window.appState?.challenges) && window.appState.challenges.length > 0 && !challengeId) {
       c = window.appState.challenges[0];
     }
     if (!c) {
       alert('⚠️ No se encontró la información del cuestionario para iniciar la prueba.');
+      return;
+    }
+
+    // Seguridad: Validar control de acceso institucional (cliente + backend)
+    if (!this.canUserAccessChallenge(c, window.appState?.currentUser)) {
+      alert('🚫 No tienes acceso autorizado a este cuestionario.');
+      this.navigate('home');
+      return;
+    }
+    const serverCheck = await this.verifyExamAccessOnServer(c.id);
+    if (serverCheck && serverCheck.allowed === false) {
+      alert('🚫 ' + (serverCheck.error || 'No tienes acceso autorizado a este cuestionario.'));
+      this.navigate('home');
       return;
     }
 
@@ -1168,6 +1191,13 @@ class AppRouter {
   startChallengePreview(challengeId, options = {}) {
     const c = this.resolveChallenge(challengeId);
     if (!c) return;
+
+    // Seguridad: Bloquear acceso directo a cuestionarios fuera del perfil autorizado
+    if (!this.canUserAccessChallenge(c, window.appState?.currentUser)) {
+      alert('🚫 No tienes acceso autorizado a este cuestionario.');
+      this.navigate('home');
+      return;
+    }
 
     const modal = document.getElementById('preview-modal');
     const content = document.getElementById('preview-modal-body');
@@ -1606,6 +1636,24 @@ class AppRouter {
   }
 
   // Registro global de cuentas: cada persona que crea cuenta / inicia sesión queda visible para el Admin con su animal
+  getAuthToken() {
+    try { return localStorage.getItem('mentix_auth_token') || ''; } catch (e) { return ''; }
+  }
+
+  setAuthToken(token) {
+    try {
+      if (token) localStorage.setItem('mentix_auth_token', String(token));
+      else localStorage.removeItem('mentix_auth_token');
+    } catch (e) {}
+  }
+
+  getAuthHeaders(extra = {}) {
+    const token = this.getAuthToken();
+    const h = { ...extra };
+    if (token) h['X-Mentix-Token'] = token;
+    return h;
+  }
+
   async pushUserToRegistry(user, adminUpdate = false, isNewRegistration = false) {
     if (!user || user.isGuest || /^guest_/.test(String(user.id || ''))) return;
     if (!user.email && !user.id) return;
@@ -1618,7 +1666,7 @@ class AppRouter {
       };
       const res = await fetch(`${this.getApiBase()}/api/challenges`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: this.getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           type: 'USER_SYNC',
           user: safe,
@@ -1629,6 +1677,9 @@ class AppRouter {
       });
       if (res && res.ok) {
         const j = await res.json().catch(() => ({}));
+        if (j && j.authToken && !adminUpdate) {
+          this.setAuthToken(j.authToken);
+        }
         if (j && j.deleted && !adminUpdate && !isNewRegistration) {
           this.handleAccountDeletedByAdmin(user.id, user.email);
         }
@@ -1857,21 +1908,14 @@ class AppRouter {
   async syncAdminGroupsWithCloud() {
     try {
       const base = this.getApiBase();
-      const res = await fetch(`${base}/api/challenges?adminGroups=1&t=${Date.now()}`, { cache: 'no-store' });
+      const res = await fetch(`${base}/api/challenges?adminGroups=1&t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: this.getAuthHeaders()
+      });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.adminGroups)) {
-          const localList = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
-          const map = new Map();
-          localList.forEach(g => { if (g && g.id) map.set(g.id, g); });
-          data.adminGroups.forEach(cg => {
-            if (!cg || !cg.id) return;
-            const local = map.get(cg.id);
-            if (!local || (cg.updatedAt || 0) >= (local.updatedAt || 0)) {
-              map.set(cg.id, cg);
-            }
-          });
-          window.appState.adminGroups = Array.from(map.values());
+          window.appState.adminGroups = data.adminGroups;
           if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
           if (this.currentView === 'home' && window.HomeView && typeof window.HomeView.render === 'function') {
             window.HomeView.render();
@@ -1925,12 +1969,66 @@ class AppRouter {
   getAdminGroupsForUser(user) {
     const u = user || window.appState?.currentUser;
     if (!u || u.isGuest || !u.email) return [];
+    const role = String(u.role || 'student').toLowerCase().trim();
+    if (role === 'admin' || role === 'administrador' || u.isAdmin === true || role === 'teacher' || role === 'docente' || role === 'profesor') {
+      return [];
+    }
     const adminGroups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
-    return adminGroups.filter(grp => grp && this.matchInstitutionalDomain(u.email, grp.institutionDomain));
+    return adminGroups.filter(grp => grp && grp.isActive !== false && this.matchInstitutionalDomain(u.email, grp.institutionDomain));
+  }
+
+  isChallengeInstitutionalExclusive(c) {
+    if (!c) return false;
+    if (c.isInstitutionalExclusive || c.accessMode === 'institutional_exclusive') return true;
+    const cid = String(c.id || '').trim();
+    const rules = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    return rules.some(r => r && (String(r.activeExamId || '').trim() === cid || (Array.isArray(r.assignedExamIds) && r.assignedExamIds.map(String).includes(cid))));
+  }
+
+  canUserAccessChallenge(c, user) {
+    if (!c) return false;
+    const u = user || window.appState?.currentUser;
+    const role = String(u?.role || 'student').toLowerCase().trim();
+    if (role === 'admin' || role === 'administrador' || u?.isAdmin === true) return true;
+    const isOwner = this.isChallengeOwner(c);
+    if (isOwner) return true;
+
+    const pType = String(c.projectType || c.project_type || '').toLowerCase().trim();
+    const isQuiz = pType === 'quiz' || (!['presentation', 'video', 'document', 'url'].includes(pType) && Array.isArray(c.questions) && c.questions.length > 0);
+    if (!isQuiz) return true;
+
+    const cid = String(c.id || '').trim();
+    const activeAdminGroups = this.getAdminGroupsForUser(u);
+    if (activeAdminGroups.length > 0) {
+      // Usuario institucional con regla activa: SOLO puede acceder a su único cuestionario asignado
+      return activeAdminGroups.some(grp => String(grp.activeExamId || '').trim() === cid);
+    }
+
+    // Usuario general: no puede acceder a ningún cuestionario institucional exclusivo
+    if (this.isChallengeInstitutionalExclusive(c)) return false;
+    return true;
+  }
+
+  async verifyExamAccessOnServer(examId) {
+    try {
+      const res = await fetch(`${this.getApiBase()}/api/challenges?checkExamAccess=${encodeURIComponent(String(examId))}&t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: this.getAuthHeaders()
+      });
+      if (res.status === 403) {
+        const j = await res.json().catch(() => ({}));
+        return { allowed: false, error: j.error || 'Acceso no autorizado a este cuestionario.' };
+      }
+      if (res.ok) {
+        const j = await res.json().catch(() => ({}));
+        return { allowed: j.allowed !== false, challenge: j.challenge || null, error: j.error || '' };
+      }
+    } catch (e) {}
+    return { allowed: true };
   }
 
   syncStudentToAdminGroup(grp, user, progressObj = null) {
-    if (!grp || !user || !user.email) return;
+    if (!grp || grp.isActive === false || !user || !user.email) return;
     if (!Array.isArray(grp.students)) grp.students = [];
     const uEmail = String(user.email || '').toLowerCase().trim();
     const uId = String(user.id || '').trim();
@@ -1955,12 +2053,12 @@ class AppRouter {
     grp.updatedAt = Date.now();
     try { if (typeof saveGlobalState === 'function') saveGlobalState(window.appState); } catch (e) {}
 
-    // Sincronizar con la nube para que el Admin vea al estudiante y su progreso en tiempo real
+    // Sincronizar con la nube con token verificado para validar dominio en backend
     try {
       const base = this.getApiBase();
       fetch(`${base}/api/challenges`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: this.getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ type: 'SYNC_ADMIN_GROUP_STUDENT', groupId: grp.id, student: studentEntry })
       }).catch(() => {});
     } catch (e) {}
@@ -2089,6 +2187,7 @@ class AppRouter {
 
   async checkAndShowScheduledExamsOnLogin(user) {
     try {
+      await this.pushUserToRegistry(user);
       await Promise.all([
         this.syncAdminGroupsWithCloud(),
         this.syncChallengesWithCloud(true),
@@ -2097,7 +2196,7 @@ class AppRouter {
           : Promise.resolve()
       ]);
 
-      // Auto-registrar entrada del estudiante institucional en su grupo de Admin
+      // Registrar acceso del usuario institucional (regla activa)
       const matchedAdminGroups = this.getAdminGroupsForUser(user);
       if (matchedAdminGroups.length > 0 && user) {
         user.adminGroupId = matchedAdminGroups[0].id;
@@ -2108,6 +2207,8 @@ class AppRouter {
       if (this.currentView === 'home' && window.HomeView && typeof window.HomeView.render === 'function') {
         window.HomeView.render();
       }
+      // Si es usuario institucional, su pantalla principal ya está adaptada de forma limpia y directa sin modales invasivos
+      if (matchedAdminGroups.length > 0) return;
 
       const scheduled = this.getScheduledExamsForUser(user);
       if (scheduled.length === 0) return;
@@ -2208,7 +2309,10 @@ class AppRouter {
         body: JSON.stringify({ type: 'USER_LOGIN', email: entry.email, hash })
       });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j && j.success && j.user) return { ok: true, user: j.user, hash };
+      if (r.ok && j && j.success && j.user) {
+        if (j.authToken) this.setAuthToken(j.authToken);
+        return { ok: true, user: j.user, hash };
+      }
       return { ok: false, reason: (j && j.error) || 'bad_password' };
     } catch (e) {
       return { ok: false, reason: 'offline' };
@@ -2488,6 +2592,8 @@ class AppRouter {
     } catch (e) {}
     localStorage.removeItem('te_reto_session');
     localStorage.removeItem('te_reto_current_user');
+    localStorage.removeItem('mentix_auth_token');
+    localStorage.removeItem('mentix_admin_groups');
     window.location.hash = '';
     window.location.reload();
   }
@@ -3076,22 +3182,27 @@ class AppRouter {
         }
       } catch (errCodes) {}
 
-      // 1. Consultar API global de retos en Vercel sin caché
+      // 1. Consultar API global de retos en Vercel sin caché (con token verificado para filtrado en backend)
+      let apiRespondedOk = false;
       try {
         const apiBase = this.getApiBase();
-        const res = await fetch(`${apiBase}/api/challenges?t=${Date.now()}&fresh=1`, { cache: 'no-store' });
+        const res = await fetch(`${apiBase}/api/challenges?t=${Date.now()}&fresh=1`, {
+          cache: 'no-store',
+          headers: this.getAuthHeaders()
+        });
         if (res.ok) {
           const json = await res.json();
-          if (Array.isArray(json) && json.length > 0) {
+          if (Array.isArray(json)) {
             cloudChallenges = json;
+            apiRespondedOk = true;
           }
         }
       } catch (errApi) {
         console.warn('No se pudo conectar a /api/challenges:', errApi);
       }
 
-      // 2. Fallback directo a la rama de base de datos global mentix-data en GitHub y luego a data/challenges.json local
-      if (!cloudChallenges) {
+      // 2. Fallback directo únicamente si el API no respondió (nunca si el API ya filtró y devolvió [])
+      if (!apiRespondedOk && !cloudChallenges) {
         try {
           const resRawGh = await fetch(`https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/challenges.json?t=${Date.now()}`, { cache: 'no-store' });
           if (resRawGh.ok) {
@@ -3201,14 +3312,26 @@ class AppRouter {
         window.ProjectsView.syncHeroBannerFromCloud().catch(() => {});
       }
 
-      if (Array.isArray(cloudChallenges) && cloudChallenges.length > 0) {
+      if (Array.isArray(cloudChallenges) && (cloudChallenges.length > 0 || apiRespondedOk)) {
         if (typeof window.deepCleanMojibake === 'function') {
           cloudChallenges = window.deepCleanMojibake(cloudChallenges);
         }
 
         const local = Array.isArray(window.appState.challenges) ? window.appState.challenges : [];
+        const cloudIdsSet = new Set(cloudChallenges.filter(c => c && c.id).map(c => String(c.id)));
+        const curRole = String(window.appState?.currentUser?.role || 'student').toLowerCase().trim();
+        const isStaffViewer = curRole === 'admin' || curRole === 'administrador' || window.appState?.currentUser?.isAdmin === true || curRole === 'teacher' || curRole === 'docente' || curRole === 'profesor';
         const map = new Map();
-        local.forEach(c => { if (c && c.id) map.set(c.id, c); });
+        local.forEach(c => {
+          if (!c || !c.id) return;
+          const pType = String(c.projectType || c.project_type || '').toLowerCase().trim();
+          const isQuizLocal = pType === 'quiz' || (!['presentation', 'video', 'document', 'url'].includes(pType) && Array.isArray(c.questions) && c.questions.length > 0);
+          // Si el backend respondió autoritativamente y este quiz local fue filtrado/ocultado para este usuario, no conservarlo en caché local
+          if (apiRespondedOk && !isStaffViewer && isQuizLocal && !cloudIdsSet.has(String(c.id))) {
+            return;
+          }
+          map.set(c.id, c);
+        });
 
         let appMap = {};
         let appMapDirty = false;
