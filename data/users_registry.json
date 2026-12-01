@@ -142,50 +142,5 @@
     "lastLoginAt": "2026-11-25T02:40:31.386Z",
     "pwd": "1fdc86bde0763bae4ad48176bdc17f23cf1fca2157b690dafd62abfcb5ac2df1",
     "createdAt": "2026-11-25T02:39:46.808Z"
-  },
-  {
-    "id": "u_adm_1796088151490",
-    "name": "QA Admin",
-    "username": "qaadm1796088151490",
-    "email": "qa_admin_1796088151490@mentix.test",
-    "avatar": "",
-    "role": "admin",
-    "xp": 0,
-    "level": 1,
-    "levelName": "",
-    "institution": "",
-    "isBlocked": false,
-    "lastLoginAt": "2026-12-01T01:22:33.061Z",
-    "createdAt": "2026-12-01T01:22:33.061Z"
-  },
-  {
-    "id": "u_inst_1796088151490",
-    "name": "QA Inst",
-    "username": "qainst1796088151490",
-    "email": "qa_inst_1796088151490@colegioqa.edu.co",
-    "avatar": "",
-    "role": "student",
-    "xp": 0,
-    "level": 1,
-    "levelName": "",
-    "institution": "",
-    "isBlocked": false,
-    "lastLoginAt": "2026-12-01T01:22:34.791Z",
-    "createdAt": "2026-12-01T01:22:34.791Z"
-  },
-  {
-    "id": "u_gen_1796088151490",
-    "name": "QA Gen",
-    "username": "qagen1796088151490",
-    "email": "qa_gen_1796088151490@gmail.com",
-    "avatar": "",
-    "role": "student",
-    "xp": 0,
-    "level": 1,
-    "levelName": "",
-    "institution": "",
-    "isBlocked": false,
-    "lastLoginAt": "2026-12-01T01:22:36.347Z",
-    "createdAt": "2026-12-01T01:22:36.347Z"
   }
 ]
