@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796130107514_jodx",
+    "examId": "reto_1793469732116",
+    "examTitle": "Casos Prácticos de Funciones dian",
+    "studentName": "Carlos Canon",
+    "studentId": "solo_player",
+    "reason": "Clic derecho (intento de copiar pregunta)",
+    "action": "WARNING",
+    "violationsCount": 2,
+    "maxViolations": 3,
+    "pin": "SOLO",
+    "timestamp": 1796130107514
+  },
+  {
     "id": "ac_1796130104124_bsgn",
     "examId": "reto_1793469732116",
     "examTitle": "Casos Prácticos de Funciones dian",
