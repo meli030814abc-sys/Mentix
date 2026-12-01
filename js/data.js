@@ -8,7 +8,7 @@ const DEFAULT_CATEGORIES = [
   { id: 'lenguaje', name: 'Lenguaje y Literatura', icon: '📚', color: '#f72585', count: 14 },
   { id: 'sociales', name: 'Ciencias Sociales', icon: '🌎', color: '#4361ee', count: 12 },
   { id: 'ciencias', name: 'Ciencias Naturales', icon: '🔬', color: '#06d6a0', count: 16 },
-  { id: 'tecnologia', name: 'Tecnología & Programación', icon: '💻', color: '#00f5d4', count: 24 },
+  { id: 'tecnologia', name: 'Tecnología', icon: '💻', color: '#00f5d4', count: 24 },
   { id: 'ingles', name: 'Inglés Práctico', icon: '🇬🇧', color: '#7209b7', count: 15 },
   { id: 'derecho', name: 'Derecho & Leyes', icon: '⚖️', color: '#fb5607', count: 9 },
   { id: 'admin', name: 'Administración Pública', icon: '🏛️', color: '#3a0ca3', count: 8 },
@@ -1540,17 +1540,7 @@ function loadInitialState() {
     const rawId = String(cat.id || '').trim();
     if (!rawId) return null;
     const def = defaultCatLookup.get(rawId.toLowerCase());
-    if (def) {
-      return {
-        ...cat,
-        id: def.id,
-        name: def.name,
-        icon: def.icon,
-        color: def.color,
-        count: typeof cat.count === 'number' ? cat.count : def.count
-      };
-    }
-    let cleanName = fixMojibake(String(cat.name || rawId))
+    let cleanName = fixMojibake(String(cat.name || (def ? def.name : rawId)))
       .replace(/Matem[^\s]*ticas/gi, 'Matemáticas')
       .replace(/Tecnolog[^\s]*a/gi, 'Tecnología')
       .replace(/Programaci[^\s]*n/gi, 'Programación')
@@ -1560,23 +1550,28 @@ function loadInitialState() {
       .replace(/P[^\s]*blica/gi, 'Pública')
       .replace(/\s+/g, ' ')
       .trim();
+    // Si venía con el viejo texto largo de Tecnología por defecto, limpiarlo a lo que puso el usuario
+    if (rawId.toLowerCase() === 'tecnologia' && cleanName === 'Tecnología & Programación') {
+      cleanName = 'Tecnología';
+    }
     if (rawId === 'gobierno_de__datos' || cleanName.toLowerCase() === 'gobierno de datos') {
       cleanName = 'Gobierno de Datos';
     }
-    let rawIcon = String(cat.icon || '📁').replace(/<[^>]*>/g, '').trim();
+    let rawIcon = String(cat.icon || (def ? def.icon : '📁')).replace(/<[^>]*>/g, '').trim();
     if (!rawIcon || /[\u0080-\u00FF\u2500-\u257F\u0192\u00AA\u00BA\u00AC\u00BD\u00BC\u00A1\u00AB\u00BB]|Ô|┬|├|ã|Æ/.test(rawIcon)) {
-      rawIcon = cleanName.toLowerCase().includes('datos') ? '📊' : '📁';
+      rawIcon = def ? def.icon : (cleanName.toLowerCase().includes('datos') ? '📊' : '📁');
     }
-    let cleanColor = String(cat.color || '#00f5d4').split('"')[0].split("'")[0].trim();
+    let cleanColor = String(cat.color || (def ? def.color : '#00f5d4')).split('"')[0].split("'")[0].trim();
     if (!cleanColor.startsWith('#') && !cleanColor.startsWith('rgb') && !cleanColor.startsWith('var(')) {
-      cleanColor = '#00f5d4';
+      cleanColor = def ? def.color : '#00f5d4';
     }
     return {
       ...cat,
-      id: rawId,
-      name: cleanName,
+      id: def ? def.id : rawId,
+      name: cleanName || (def ? def.name : rawId),
       icon: rawIcon,
-      color: cleanColor
+      color: cleanColor,
+      count: typeof cat.count === 'number' ? cat.count : (def ? def.count : 0)
     };
   };
 

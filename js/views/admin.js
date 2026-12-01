@@ -7323,15 +7323,14 @@ window.AdminView = {
       }
       window.appState.categories = window.appState.categories.map(function(cat) {
         if (!cat || !cat.id) return null;
-        if (defLookup[cat.id]) {
-          return { id: defLookup[cat.id].id, name: defLookup[cat.id].name, icon: defLookup[cat.id].icon, color: defLookup[cat.id].color, count: cat.count || defLookup[cat.id].count };
-        }
-        var cName = String(cat.name || cat.id).replace(/\s+/g, ' ').trim();
+        var def = defLookup[cat.id];
+        var cName = String(cat.name || (def ? def.name : cat.id)).replace(/\s+/g, ' ').trim();
+        if (cat.id === 'tecnologia' && cName === 'Tecnología & Programación') cName = 'Tecnología';
         if (cat.id === 'gobierno_de__datos' || cName.toLowerCase() === 'gobierno de datos') cName = 'Gobierno de Datos';
-        var cIcon = String(cat.icon || '📊').replace(/<[^>]*>/g, '').trim();
-        if (!cIcon || /Ô|┬|├|ã|Æ/.test(cIcon)) cIcon = '📊';
-        var cColor = String(cat.color || '#00f5d4').split('"')[0].trim();
-        return { id: cat.id, name: cName, icon: cIcon, color: cColor, count: cat.count || 0 };
+        var cIcon = String(cat.icon || (def ? def.icon : '📊')).replace(/<[^>]*>/g, '').trim();
+        if (!cIcon || /Ô|┬|├|ã|Æ/.test(cIcon)) cIcon = def ? def.icon : '📊';
+        var cColor = String(cat.color || (def ? def.color : '#00f5d4')).split('"')[0].trim();
+        return { id: cat.id, name: cName, icon: cIcon, color: cColor, count: cat.count || (def ? def.count : 0) };
       }).filter(Boolean);
       try { localStorage.setItem('te_reto_categories', JSON.stringify(window.appState.categories)); } catch(e) {}
       if (window.HomeView && document.getElementById('view-home') && document.getElementById('view-home').classList.contains('active')) {
