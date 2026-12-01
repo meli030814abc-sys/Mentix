@@ -25,7 +25,7 @@
       "blockDevTools": true,
       "autoAnnul": true,
       "unlimitedViolations": false,
-      "maxViolations": 3,
+      "maxViolations": 2,
       "notifyAdmin": true,
       "allowSpectatorOnAnnul": true
     },
@@ -706,7 +706,7 @@
     "authorRole": "admin",
     "plays": 0,
     "projectType": "quiz",
-    "updatedAt": "2026-12-01T21:23:10.751Z",
+    "updatedAt": "2026-12-01T21:27:35.737Z",
     "createdAt": "2026-12-01T20:49:33.178Z",
     "heroBanner": "",
     "mainImage": "",
@@ -776,7 +776,17 @@
         "leader": true
       }
     ],
-    "joinRequests": []
+    "joinRequests": [],
+    "randomizationConfig": {
+      "enabled": true,
+      "questionsPerStudent": 20,
+      "shuffleQuestions": true,
+      "shuffleOptions": true,
+      "mandatoryQuestionIds": [],
+      "distributionEnabled": false,
+      "distributionRules": [],
+      "customTopics": []
+    }
   },
   {
     "id": "proj_ai_society",
