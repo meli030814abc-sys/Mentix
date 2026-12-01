@@ -149,29 +149,50 @@ window.HomeView = {
     const currentUser = window.appState.currentUser;
     const currentUserId = currentUser?.id || '';
     const currentUserEmail = currentUser?.email || '';
+    const userRole = String(currentUser?.role || '').toLowerCase().trim();
+    const isTeacherOrAdmin = userRole === 'teacher' || userRole === 'docente' || userRole === 'profesor' ||
+                             userRole === 'admin' || userRole === 'administrador' || currentUser?.isAdmin === true;
+    const isStudent = !isTeacherOrAdmin;
 
-    // Filtrar cuestionarios según el modo de acceso configurado
-    quizChallenges = quizChallenges.filter(c => {
-      const mode = c.accessMode || (c.isPublic === false ? 'private' : 'public');
-      const isCreator = (currentUserId && c.authorId === currentUserId) || 
-                        (currentUserEmail && c.authorEmail === currentUserEmail) ||
-                        (currentUser?.name && c.author === currentUser.name);
+    // Obtener los exámenes programados/asignados de sus grupos si existen
+    const scheduledItems = (window.appRouter && typeof window.appRouter.getScheduledExamsForUser === 'function')
+      ? window.appRouter.getScheduledExamsForUser(currentUser)
+      : [];
+    const assignedGroupExams = scheduledItems.map(item => item.exam).filter(Boolean);
+    const hasAssignedGroupExams = isStudent && assignedGroupExams.length > 0;
 
-      // El creador siempre puede ver sus propios cuestionarios
-      if (isCreator) return true;
+    if (hasAssignedGroupExams) {
+      // 🎯 Para estudiantes con grupo y examen asignado:
+      // En la sección principal "Todos los Retos" aparece EXCLUSIVAMENTE el examen programado puesto para ellos,
+      // no todos los demás retos del catálogo general.
+      quizChallenges = assignedGroupExams;
+    } else {
+      // Filtrar cuestionarios según el modo de acceso configurado
+      quizChallenges = quizChallenges.filter(c => {
+        const mode = c.accessMode || (c.isPublic === false ? 'private' : 'public');
+        const isCreator = (currentUserId && c.authorId === currentUserId) || 
+                          (currentUserEmail && c.authorEmail === currentUserEmail) ||
+                          (currentUser?.name && c.author === currentUser.name);
 
-      // Si es temporal y ya expiró, no mostrarlo
-      if (mode === 'temporary' && c.expiresAt && Date.now() > new Date(c.expiresAt).getTime()) {
+        // El creador siempre puede ver sus propios cuestionarios
+        if (isCreator) return true;
+
+        // Docentes y administradores pueden ver sus propios cuestionarios y los aprobados
+        if (isTeacherOrAdmin) return true;
+
+        // Si es temporal y ya expiró, no mostrarlo
+        if (mode === 'temporary' && c.expiresAt && Date.now() > new Date(c.expiresAt).getTime()) {
+          return false;
+        }
+
+        // Modo 1 (Público) y Modo 6 (Temporal vigente): visibles públicamente en Home
+        if (mode === 'public' || mode === 'temporary') return true;
+
+        // Modo 2 (Privado), Modo 3 (Acceso por código de sala), Modo 4 (Acceso por enlace), Modo 5 (Privado con código o enlace):
+        // No aparecen en la cartelera pública de Home para usuarios que no son el autor
         return false;
-      }
-
-      // Modo 1 (Público) y Modo 6 (Temporal vigente): visibles públicamente en Home
-      if (mode === 'public' || mode === 'temporary') return true;
-
-      // Modo 2 (Privado), Modo 3 (Acceso por código de sala), Modo 4 (Acceso por enlace), Modo 5 (Privado con código o enlace):
-      // No aparecen en la cartelera pública de Home para usuarios que no son el autor
-      return false;
-    });
+      });
+    }
 
     // Reconciliar categorías: si un reto tiene categoryName pero category id no coincide,
     // intentar encontrar el id correcto por nombre automáticamente
@@ -204,7 +225,7 @@ window.HomeView = {
       return matchCat && matchSearch;
     });
 
-    const popularChallenges = [...quizChallenges].sort((a, b) => (b.plays || 0) - (a.plays || 0)).slice(0, 3);
+    const popularChallenges = hasAssignedGroupExams ? [] : [...quizChallenges].sort((a, b) => (b.plays || 0) - (a.plays || 0)).slice(0, 3);
     const pastelPalette = ['#ede9fe', '#fef3c7', '#dcfce7', '#e0f2fe', '#cffafe', '#ffedd5', '#fce7f3'];
 
     // Resaltar pestaña Inicio activa en el navbar
@@ -321,47 +342,7 @@ window.HomeView = {
           </button>
         </div>
 
-        <!-- Exámenes Programados de tus Grupos (aparece automáticamente al iniciar sesión si perteneces a un grupo) -->
-        ${(() => {
-          const scheduledItems = (window.appRouter && typeof window.appRouter.getScheduledExamsForUser === 'function')
-            ? window.appRouter.getScheduledExamsForUser(currentUser)
-            : [];
-          if (!scheduledItems || scheduledItems.length === 0) return '';
-          return `
-            <section style="margin-bottom: 2.2rem; padding: 1.35rem 1.5rem; border-radius: 22px; background: linear-gradient(135deg, #eef2ff 0%, #f0fdfa 100%); border: 2px solid #c7d2fe; box-shadow: 0 12px 30px rgba(79, 70, 229, 0.1);">
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:1rem; flex-wrap:wrap;">
-                <div>
-                  <h2 style="margin:0; font-size:1.3rem; font-weight:950; color:#1e1b4b; display:flex; align-items:center; gap:0.5rem;">
-                    <span>📅</span>
-                    <span>Tus Exámenes Programados</span>
-                  </h2>
-                  <p style="margin:0.18rem 0 0; font-size:0.86rem; color:#475569; font-weight:600;">Asignados directamente a tus grupos</p>
-                </div>
-              </div>
-              <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:1rem;">
-                ${scheduledItems.map(item => `
-                  <div style="background:#ffffff; border-radius:18px; padding:1.1rem 1.2rem; border:1.5px solid #dbeafe; box-shadow:0 6px 18px rgba(15,23,42,0.06); display:flex; flex-direction:column; gap:0.65rem;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
-                      <span style="padding:0.2rem 0.65rem; border-radius:999px; background:#ede9fe; color:#5b21b6; font-size:0.75rem; font-weight:850;">👥 ${item.group.name}</span>
-                      <span style="padding:0.2rem 0.65rem; border-radius:999px; font-size:0.74rem; font-weight:850; ${item.isReady ? 'background:#dcfce7; color:#15803d;' : 'background:#fef3c7; color:#b45309;'}">${item.isReady ? '🟢 Disponible' : '⏳ Programado'}</span>
-                    </div>
-                    <div style="font-size:1.05rem; font-weight:900; color:#0f172a;">${item.exam.title}</div>
-                    <div style="font-size:0.82rem; color:#475569; font-weight:650;">📅 ${item.formattedDate} · ${(item.exam.questions || []).length} preguntas</div>
-                    ${item.isReady ? `
-                      <button type="button" onclick="window.appRouter.startSinglePlayer('${item.exam.id}', { fromGroup: true })" style="margin-top:0.25rem; padding:0.65rem 1.1rem; border-radius:12px; border:none; background:linear-gradient(135deg, #10b981, #059669); color:#ffffff; font-weight:900; font-size:0.88rem; cursor:pointer; box-shadow:0 6px 16px rgba(16,185,129,0.28);">
-                        🚀 Presentar Examen Ahora
-                      </button>
-                    ` : `
-                      <div style="margin-top:0.25rem; padding:0.55rem 0.9rem; border-radius:12px; background:#fef3c7; color:#92400e; font-size:0.82rem; font-weight:800; text-align:center;">
-                        ⏰ Se abrirá el ${item.formattedDate}
-                      </div>
-                    `}
-                  </div>
-                `).join('')}
-              </div>
-            </section>
-          `;
-        })()}
+
 
         <!-- Explorar por Categorías (Píldoras Pastel Uniformes de Máx. 2 Líneas) -->
         <section style="margin-bottom: 2.3rem;">
@@ -458,21 +439,57 @@ window.HomeView = {
             <div>
               <h2 class="mx2-section-title">
                 <span>⚡</span>
-                <span>${this.searchQuery ? 'Resultados de búsqueda' : (this.activeCategory === 'all' ? 'Todos los Retos' : 'Retos de la categoría')}</span>
+                <span>${hasAssignedGroupExams ? (assignedGroupExams.length === 1 ? 'Tu Examen Programado' : 'Tus Exámenes Asignados') : (this.searchQuery ? 'Resultados de búsqueda' : (this.activeCategory === 'all' ? 'Todos los Retos' : 'Retos de la categoría'))}</span>
               </h2>
-              <p class="mx2-section-sub">Explora y demuestra tus habilidades en cualquier área</p>
+              <p class="mx2-section-sub">
+                ${hasAssignedGroupExams 
+                  ? `Examen asignado a tu grupo: <strong style="color:var(--text-primary);">${assignedGroupExams[0]._groupName || 'Tu Grupo'}</strong> · Programado por tu docente o administrador` 
+                  : 'Explora y demuestra tus habilidades en cualquier área'}
+              </p>
             </div>
           </div>
 
           <div class="mx2-cards-grid">
-            ${filtered.length === 0 ? `
-              <div class="glass-panel" style="grid-column: 1 / -1; text-align: center; padding: 2.5rem; border: 1.5px dashed var(--border-color); border-radius: 20px;">
-                <span style="font-size: 2.2rem; display: block; margin-bottom: 0.5rem;">🎮</span>
-                <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem;">No hay retos disponibles</h3>
-                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">Crea tu primer cuestionario interactivo para empezar a jugar con tus estudiantes.</p>
-                ${currentUser && currentUser.isGuest ? '' : `<button class="btn btn-cyan" onclick="window.appRouter.navigate('creator')" style="font-weight: 800;">🚀 Crear Reto</button>`}
-              </div>
-            ` : filtered.map(c => this.renderCard(c)).join('')}
+            ${filtered.length === 0 ? (
+              isStudent ? `
+                <div class="glass-panel" style="grid-column: 1 / -1; text-align: center; padding: 2.8rem 1.5rem; border: 2px dashed #6366f1; border-radius: 24px; background: rgba(99, 102, 241, 0.04); box-shadow: 0 8px 24px rgba(99, 102, 241, 0.08);">
+                  <div style="width: 72px; height: 72px; margin: 0 auto 0.9rem; border-radius: 20px; background: linear-gradient(135deg, #e0e7ff, #ede9fe); display: flex; align-items: center; justify-content: center; font-size: 2.3rem; box-shadow: 0 6px 16px rgba(99, 102, 241, 0.18);">
+                    🎓
+                  </div>
+                  <h3 style="font-size: 1.3rem; font-weight: 900; color: var(--text-primary); margin-bottom: 0.35rem;">
+                    ¡Hola${currentUser?.name ? ', ' + currentUser.name : ''}! Ingresa el código de tu examen
+                  </h3>
+                  <p style="color: var(--text-secondary); font-size: 0.92rem; max-width: 500px; margin: 0 auto 1.4rem; line-height: 1.5;">
+                    Si tu profesor o institución te asignó un examen con un <strong>código de grupo de 6 dígitos</strong>, escríbelo aquí para cargar inmediatamente tu examen programado.
+                  </p>
+                  <div style="display: inline-flex; align-items: center; gap: 0.6rem; max-width: 400px; width: 100%;">
+                    <input
+                      type="text"
+                      id="home-student-group-code"
+                      placeholder="Código (ej: 123456)"
+                      maxlength="12"
+                      style="flex: 1; padding: 0.8rem 1.1rem; border-radius: 14px; border: 2px solid #c7d2fe; font-size: 1.05rem; font-weight: 850; text-align: center; letter-spacing: 2px; color: #0f172a; background: #ffffff; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);"
+                      onkeypress="if(event.key==='Enter') window.HomeView.joinGroupByCodeInput()"
+                    />
+                    <button
+                      type="button"
+                      class="btn btn-cyan"
+                      onclick="window.HomeView.joinGroupByCodeInput()"
+                      style="padding: 0.8rem 1.3rem; border-radius: 14px; font-weight: 900; font-size: 0.92rem; white-space: nowrap; box-shadow: 0 6px 16px rgba(0, 245, 212, 0.35);"
+                    >
+                      🚀 Cargar Examen
+                    </button>
+                  </div>
+                </div>
+              ` : `
+                <div class="glass-panel" style="grid-column: 1 / -1; text-align: center; padding: 2.5rem; border: 1.5px dashed var(--border-color); border-radius: 20px;">
+                  <span style="font-size: 2.2rem; display: block; margin-bottom: 0.5rem;">🎮</span>
+                  <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem;">No hay retos disponibles</h3>
+                  <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">Crea tu primer cuestionario interactivo para empezar a jugar con tus estudiantes.</p>
+                  <button class="btn btn-cyan" onclick="window.appRouter.navigate('creator')" style="font-weight: 800;">🚀 Crear Reto</button>
+                </div>
+              `
+            ) : filtered.map(c => this.renderCard(c)).join('')}
           </div>
         </section>
 
@@ -514,7 +531,8 @@ window.HomeView = {
         <div class="challenge-banner" style="background-image: url('${challenge.banner || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600'}'); position: relative; height: 165px; border-radius: 16px 16px 0 0; overflow: hidden; display: flex; align-items: flex-end; padding: 1rem;">
           
           <!-- Insignia Superior Izquierda: Tipo de Proyecto o Dificultad -->
-          <div style="position: absolute; top: 0.75rem; left: 0.75rem; z-index: 4;">
+          <div style="position: absolute; top: 0.75rem; left: 0.75rem; z-index: 4; display: flex; gap: 0.4rem; flex-wrap: wrap;">
+            ${challenge._groupName ? `<span class="badge-tag" style="background: rgba(79, 70, 229, 0.94); color: white; font-weight: 900; font-size: 0.82rem; padding: 0.35rem 0.8rem; border-radius: 9999px; box-shadow: 0 4px 12px rgba(0,0,0,0.35);">👥 ${challenge._groupName}</span>` : ''}
             ${projectType === 'presentation' 
               ? '<span class="badge-tag" style="background: rgba(124, 58, 237, 0.9); color: white; font-weight: 800; font-size: 0.85rem; padding: 0.4rem 0.85rem; border-radius: 9999px;">📊 Diapositivas</span>' 
               : (projectType === 'video' 
@@ -639,6 +657,21 @@ window.HomeView = {
                   onclick="event.stopPropagation(); window.appRouter.openVideo('${challenge.id}')">
                   🎬 Ver Video
                 </button>
+              ` : (challenge._isGroupAssigned ? `
+                <button 
+                  class="btn btn-primary" 
+                  title="Presentar tu examen programado"
+                  style="padding: 0.52rem 1.1rem; font-size: 0.88rem; font-weight: 900; white-space: nowrap; flex: 1; background: linear-gradient(135deg, #0ea5e9, #10b981); border: none; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);"
+                  onclick="event.stopPropagation(); window.appRouter.startSinglePlayer('${challenge.id}', { fromGroup: true })">
+                  🚀 Presentar Examen
+                </button>
+                <button 
+                  class="btn btn-outline" 
+                  title="Opciones de presentación (en vivo / pantalla completa)"
+                  style="padding: 0.52rem 0.85rem; font-size: 0.85rem; font-weight: 800; white-space: nowrap;"
+                  onclick="event.stopPropagation(); window.appRouter.openPresentExamModal('${challenge.id}')">
+                  ⚙️ Opciones
+                </button>
               ` : `
                 <button 
                   class="btn btn-cyan" 
@@ -746,6 +779,99 @@ window.HomeView = {
       return;
     }
     window.appRouter.navigate('lobby-join', { pin: pin });
+  },
+
+  async joinGroupByCodeInput() {
+    const input = document.getElementById('home-student-group-code');
+    const rawCode = input ? input.value.trim() : '';
+    const cleanCode = rawCode.replace(/\D/g, '').trim();
+    if (!cleanCode) {
+      alert('⚠️ Escribe el código de tu grupo o examen (ej: 6 dígitos).');
+      return;
+    }
+    const user = window.appState?.currentUser;
+    if (!user || user.isGuest) {
+      alert('🔒 Inicia sesión o regístrate para vincular tu grupo y ver tu examen.');
+      if (window.appRouter) window.appRouter.openAuthModal('register');
+      return;
+    }
+
+    try {
+      if (window.TeacherView && typeof window.TeacherView.syncGroupsFromCloud === 'function') {
+        await window.TeacherView.syncGroupsFromCloud();
+      }
+    } catch(e) {}
+
+    let group = (window.appState?.groups || []).find(g =>
+      g && String(g.accessCode || '').replace(/\D/g, '').trim() === cleanCode
+    );
+
+    // Si no está en el estado local, consultar la nube
+    if (!group) {
+      try {
+        const base = window.appRouter ? window.appRouter.getApiBase() : '';
+        const res = await fetch(`${base}/api/challenges?groupCode=${encodeURIComponent(cleanCode)}&t=${Date.now()}`);
+        if (res.ok) {
+          const json = await res.json();
+          if (json && json.group) {
+            group = json.group;
+            if (!Array.isArray(window.appState.groups)) window.appState.groups = [];
+            window.appState.groups.unshift(group);
+          }
+        }
+      } catch(e) {}
+    }
+
+    if (!group) {
+      alert(`❌ No se encontró ningún grupo con el código "${cleanCode}". Verifica con tu profesor.`);
+      return;
+    }
+
+    // Agregar estudiante a la lista del grupo si aún no está
+    if (!Array.isArray(group.students)) group.students = [];
+    const exists = group.students.some(s => s && ((s.id && s.id === user.id) || (s.email && s.email.toLowerCase() === (user.email||'').toLowerCase()) || s.name === user.name));
+    if (!exists) {
+      group.students.push({
+        id: user.id || ('st_' + Date.now()),
+        name: user.name,
+        email: user.email || '',
+        avatar: user.avatar || '🎓',
+        points: user.xp || 0,
+        played: 0,
+        joinedAt: Date.now()
+      });
+      group.studentsCount = Math.max(group.students.length, parseInt(group.studentsCount) || 0);
+    }
+
+    user.groupId = group.id;
+    user.groupCode = group.accessCode;
+    try {
+      localStorage.setItem('mentix_student_group_code', cleanCode);
+      if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+    } catch(e) {}
+
+    // Notificar al servidor en la nube
+    try {
+      const base = window.appRouter ? window.appRouter.getApiBase() : '';
+      await fetch(`${base}/api/challenges`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'JOIN_TEACHER_GROUP',
+          accessCode: cleanCode,
+          groupId: group.id,
+          student: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            avatar: user.avatar
+          }
+        })
+      });
+    } catch(e) {}
+
+    alert(`🎉 ¡Te has unido al grupo "${group.name}"! Tu examen programado ya está listo en pantalla.`);
+    this.render();
   }
 };
 

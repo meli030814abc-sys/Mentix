@@ -24,7 +24,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta name="mentix-version" content="2026.11.30.245" />
+  <meta name="mentix-version" content="2026.11.30.246" />
   <script>
     // Si la app fue abierta como archivo local (file://), verificar si el servidor local está activo y redirigir automáticamente
     if (window.location.protocol === 'file:') {
@@ -418,6 +418,10 @@
         <div style="margin-bottom: 0.85rem;">
           <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Confirmar Contraseña</label>
           <input type="password" id="reg-password2" placeholder="Repite tu contraseña" minlength="6" required autocomplete="new-password" style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
+        </div>
+        <div style="margin-bottom: 0.85rem;">
+          <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Código de Grupo o Examen <span style="font-weight: 400; opacity: 0.75; font-size: 0.8rem;">(Opcional)</span></label>
+          <input type="text" id="reg-group-code" placeholder="Ej: 123456 (Si tu profesor te dio un código)" maxlength="12" style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white; letter-spacing: 1px;" />
         </div>
         <div style="margin-bottom: 1.25rem;">
           <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">¿Cuál es tu Rol Principal?</label>
@@ -1196,7 +1200,7 @@
   <script src="js/avatar.js?v=20261108_animal_avatars_v70"></script>
   <script src="js/minigames.js?v=20261016_utf8"></script>
   
-  <script src="js/views/home.js?v=20261130_admin_groups_scheduled_v245"></script>
+  <script src="js/views/home.js?v=20261130_student_exclusive_exam_v246"></script>
   <script src="js/views/creator.js?v=20261130_fix_creator_syntax_v227"></script>
   <script src="js/views/experience.js?v=20261016_utf8"></script>
   <script src="js/views/lobby.js?v=20261127_group_code_join_v202"></script>
@@ -1217,7 +1221,7 @@
   <script src="js/views/document-project.js?v=20261108_permissions_speed_v69"></script>
   <script src="js/views/url-project.js?v=20261108_permissions_speed_v69"></script>
   
-  <script src="js/app.js?v=20261130_admin_groups_scheduled_v245"></script>
+  <script src="js/app.js?v=20261130_student_exclusive_exam_v246"></script>
 </body>
 </html>
 

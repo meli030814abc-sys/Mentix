@@ -51,9 +51,10 @@ class AppRouter {
       window.supabaseService.syncChallenges(window.appState.challenges);
     }
 
-    // Sincronizar categorías y retos globales desde la nube para todos los usuarios
+    // Sincronizar categorías, retos y grupos globales desde la nube para todos los usuarios
     this.syncCategoriesWithCloud();
     this.syncChallengesWithCloud(true);
+    this.syncGroupsWithCloud();
 
     // Verificar estado de cuenta actual (bloqueo, cambio de rol o eliminación) al iniciar y periódicamente
     if (window.appState && window.appState.currentUser && window.appState.currentUser.isBlocked && localStorage.getItem('te_reto_session') === '1') {
@@ -839,7 +840,9 @@ class AppRouter {
       }
     }
 
-    if (!isOwner && !options.fromGroup) {
+    const isAssigned = this.isExamAssignedToUser(c, window.appState.currentUser);
+
+    if (!isOwner && !options.fromGroup && !isAssigned) {
       if (mode === 'private') {
         alert('🔒 Este cuestionario es privado: solo el creador puede ver el cuestionario.');
         return;
@@ -1830,50 +1833,120 @@ class AppRouter {
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
-  getScheduledExamsForUser(user) {
-    const u = user || window.appState?.currentUser;
-    if (!u || u.isGuest) return [];
-    const groups = Array.isArray(window.appState?.groups) ? window.appState.groups : [];
-    const challenges = Array.isArray(window.appState?.challenges) ? window.appState.challenges : [];
+  async syncGroupsWithCloud() {
+    try {
+      if (window.TeacherView && typeof window.TeacherView.syncGroupsFromCloud === 'function') {
+        await window.TeacherView.syncGroupsFromCloud();
+      } else {
+        const base = this.getApiBase();
+        const res = await fetch(`${base}/api/challenges?teacherGroups=1&t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.groups)) {
+            const localGroups = Array.isArray(window.appState?.groups) ? window.appState.groups : [];
+            const map = new Map();
+            localGroups.forEach(g => { if (g && g.id) map.set(g.id, g); });
+            data.groups.forEach(cg => {
+              if (!cg || !cg.id) return;
+              const local = map.get(cg.id);
+              if (!local || (cg.updatedAt || 0) >= (local.updatedAt || 0)) {
+                map.set(cg.id, cg);
+              }
+            });
+            window.appState.groups = Array.from(map.values());
+            if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+          }
+        }
+      }
+    } catch(e) {}
+  }
+
+  isUserInGroup(user, grp) {
+    if (!user || !grp) return false;
+    const u = user;
     const uId = String(u.id || '').trim().toLowerCase();
     const uEmail = String(u.email || '').trim().toLowerCase();
     const uName = String(u.name || '').trim().toLowerCase();
     const uUser = String(u.username || '').trim().toLowerCase();
+    const grpCode = String(grp.accessCode || '').replace(/\D/g, '').trim();
+
+    // 1. Vinculación directa por código o ID de grupo
+    if (u.groupId && String(u.groupId) === String(grp.id)) return true;
+    if (u.groupCode && grpCode && String(u.groupCode).replace(/\D/g, '').trim() === grpCode) return true;
+    const localCode = String(localStorage.getItem('mentix_student_group_code') || '').replace(/\D/g, '').trim();
+    if (localCode && grpCode && localCode === grpCode) return true;
+
+    // 2. Miembros registrados en el grupo
+    const members = Array.isArray(grp.students) ? grp.students : [];
+    return members.some(m => {
+      if (!m) return false;
+      const mId = String(m.id || '').trim().toLowerCase();
+      const mEmail = String(m.email || '').trim().toLowerCase();
+      const mName = String(m.name || '').trim().toLowerCase();
+      return (uId && mId && uId === mId) ||
+        (uEmail && mEmail && uEmail === mEmail) ||
+        (uName && mName && uName === mName) ||
+        (uUser && mName && uUser === mName) ||
+        (uUser && mId && uUser === mId);
+    });
+  }
+
+  isExamAssignedToUser(challenge, user) {
+    if (!challenge || !user) return false;
+    const scheduled = this.getScheduledExamsForUser(user);
+    const targetId = String(challenge.id || '').trim();
+    return scheduled.some(item => item && item.exam && String(item.exam.id || '').trim() === targetId);
+  }
+
+  getScheduledExamsForUser(user) {
+    const u = user || window.appState?.currentUser;
+    if (!u || u.isGuest) return [];
+    const groups = Array.isArray(window.appState?.groups) ? window.appState.groups : [];
     const now = Date.now();
-
     const result = [];
+    const seenExamIds = new Set();
+
     groups.forEach(grp => {
-      if (!grp) return;
-      const members = Array.isArray(grp.students) ? grp.students : [];
-      const isMember = members.some(m => {
-        if (!m) return false;
-        const mId = String(m.id || '').trim().toLowerCase();
-        const mEmail = String(m.email || '').trim().toLowerCase();
-        const mName = String(m.name || '').trim().toLowerCase();
-        return (uId && mId && uId === mId) ||
-          (uEmail && mEmail && uEmail === mEmail) ||
-          (uName && mName && uName === mName) ||
-          (uUser && mName && uUser === mName);
-      });
-      if (!isMember) return;
+      if (!grp || !this.isUserInGroup(u, grp)) return;
 
-      const examId = grp.activeExamId || (Array.isArray(grp.assignedExamIds) ? grp.assignedExamIds[0] : null);
-      if (!examId) return;
-      const exam = challenges.find(c => c && String(c.id) === String(examId));
-      if (!exam) return;
+      const examIds = [];
+      if (grp.activeExamId) examIds.push(grp.activeExamId);
+      if (Array.isArray(grp.assignedExamIds)) {
+        grp.assignedExamIds.forEach(id => { if (id && !examIds.includes(id)) examIds.push(id); });
+      }
 
-      const schedMs = grp.scheduledAt ? new Date(grp.scheduledAt).getTime() : 0;
-      const isFuture = !isNaN(schedMs) && schedMs > now;
-      const formattedDate = grp.scheduledAt && !isNaN(schedMs)
-        ? new Date(schedMs).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })
-        : 'Disponible ahora';
+      examIds.forEach(examId => {
+        const idStr = String(examId);
+        if (seenExamIds.has(idStr)) return;
+        seenExamIds.add(idStr);
 
-      result.push({
-        group: grp,
-        exam,
-        scheduledAt: grp.scheduledAt || '',
-        isReady: !isFuture,
-        formattedDate
+        let exam = this.resolveChallenge(examId);
+        if (!exam) return;
+
+        const schedMs = grp.scheduledAt ? new Date(grp.scheduledAt).getTime() : 0;
+        const isFuture = !isNaN(schedMs) && schedMs > now;
+        const formattedDate = grp.scheduledAt && !isNaN(schedMs)
+          ? new Date(schedMs).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })
+          : 'Disponible ahora';
+
+        const enriched = {
+          ...exam,
+          _groupName: grp.name || 'Tu Grupo',
+          _groupId: grp.id,
+          _groupCode: grp.accessCode,
+          _scheduledAt: grp.scheduledAt || '',
+          _scheduledDate: formattedDate,
+          _isGroupAssigned: true,
+          _isReady: !isFuture
+        };
+
+        result.push({
+          group: grp,
+          exam: enriched,
+          scheduledAt: grp.scheduledAt || '',
+          isReady: !isFuture,
+          formattedDate
+        });
       });
     });
     return result;
@@ -2074,6 +2147,7 @@ class AppRouter {
     const password = document.getElementById('reg-password').value;
     const password2 = document.getElementById('reg-password2').value;
     const role = document.getElementById('reg-role').value;
+    const groupCode = (document.getElementById('reg-group-code')?.value || '').replace(/\D/g, '').trim();
 
     if (password.length < 6) {
       alert('⚠️ La contraseña debe tener al menos 6 caracteres.');
@@ -2125,11 +2199,90 @@ class AppRouter {
       status: 'active'
     };
 
+    // Vincular al grupo si se ingresó código o si el docente ya lo registró previamente
+    let matchedGroup = null;
+    if (groupCode) {
+      matchedGroup = (window.appState?.groups || []).find(g =>
+        g && String(g.accessCode || '').replace(/\D/g, '').trim() === groupCode
+      );
+      if (!matchedGroup) {
+        try {
+          const base = this.getApiBase();
+          const res = await fetch(`${base}/api/challenges?groupCode=${encodeURIComponent(groupCode)}&t=${Date.now()}`);
+          if (res.ok) {
+            const j = await res.json();
+            if (j && j.group) {
+              matchedGroup = j.group;
+              if (!Array.isArray(window.appState.groups)) window.appState.groups = [];
+              window.appState.groups.unshift(matchedGroup);
+            }
+          }
+        } catch(e) {}
+      }
+    }
+
+    if (!matchedGroup) {
+      const emailLower = email.toLowerCase();
+      const nameLower = name.toLowerCase();
+      matchedGroup = (window.appState?.groups || []).find(g => {
+        if (!g || !Array.isArray(g.students)) return false;
+        return g.students.some(s => s && (
+          (s.email && s.email.toLowerCase() === emailLower) ||
+          (s.name && s.name.toLowerCase() === nameLower)
+        ));
+      });
+    }
+
+    if (matchedGroup) {
+      if (!Array.isArray(matchedGroup.students)) matchedGroup.students = [];
+      const alreadyIn = matchedGroup.students.some(s => s && ((s.id && s.id === newUser.id) || (s.email && s.email.toLowerCase() === email.toLowerCase())));
+      if (!alreadyIn) {
+        matchedGroup.students.push({
+          id: newUser.id,
+          name: newUser.name,
+          email: newUser.email,
+          avatar: newUser.avatar,
+          points: 100,
+          played: 0,
+          joinedAt: Date.now()
+        });
+        matchedGroup.studentsCount = Math.max(matchedGroup.students.length, parseInt(matchedGroup.studentsCount) || 0);
+      }
+      newUser.groupId = matchedGroup.id;
+      newUser.groupCode = matchedGroup.accessCode;
+      try {
+        localStorage.setItem('mentix_student_group_code', matchedGroup.accessCode);
+        if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+      } catch(e) {}
+
+      try {
+        fetch(`${this.getApiBase()}/api/challenges`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'JOIN_TEACHER_GROUP',
+            accessCode: matchedGroup.accessCode,
+            groupId: matchedGroup.id,
+            student: {
+              id: newUser.id,
+              name: newUser.name,
+              email: newUser.email,
+              avatar: newUser.avatar
+            }
+          })
+        }).catch(() => {});
+      } catch(e) {}
+    }
+
     window.appState.users.push(newUser);
     this.finishAuth(newUser, null, true);
     window.soundEngine.playFanfare();
-    alert(`🎉 ¡Cuenta creada con éxito! Bienvenido a MENTIX, ${name}.`);
-    this.navigate('profile');
+    if (matchedGroup) {
+      alert(`🎉 ¡Cuenta creada con éxito! Te has vinculado al grupo "${matchedGroup.name}". Tu examen ya está listo.`);
+    } else {
+      alert(`🎉 ¡Cuenta creada con éxito! Bienvenido a MENTIX, ${name}.`);
+    }
+    this.navigate('home');
   }
 
   guestLogin() {
