@@ -1788,7 +1788,7 @@ window.LobbyView = {
 
   getQuickCatalog() {
     const AE = window.AvatarEngine || {};
-    const charItems = Object.keys(AE.animals || {}).map(k => ({ id: k, label: AE.animals[k].name, animal: true }));
+    const charItems = Object.keys(AE.animals || {}).map(k => ({ id: k, label: '', animal: true }));
     return {
       animal: { title: 'Personajes', prop: 'animal', items: charItems },
       head: {

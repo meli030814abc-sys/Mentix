@@ -106,7 +106,7 @@ window.DocumentProjectView = {
           </p>
 
           <div style="display: flex; align-items: center; gap: 1rem; border-top: 1px solid var(--border-color); padding-top: 1rem; font-size: 0.85rem; color: var(--text-muted); flex-wrap: wrap;">
-            <span>${p.authorAvatar || '👤'} Creado por: <strong style="color: var(--text-primary);">${this.escapeHtml(p.author || 'Docente')}</strong></span>
+            <span style="display:inline-flex; align-items:center; gap:0.35rem;">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon({ avatar: p.authorAvatar }, 22) : '👤'} Creado por: <strong style="color: var(--text-primary);">${this.escapeHtml(p.author || 'Docente')}</strong></span>
             ${p.docFileUrl ? `<span>• <a href="${this.escapeHtml(p.docFileUrl)}" target="_blank" style="color: var(--neon-cyan); text-decoration: underline;">Descargar Archivo Adjunto 📥</a></span>` : ''}
           </div>
         </div>

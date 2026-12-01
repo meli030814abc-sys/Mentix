@@ -1512,7 +1512,7 @@ window.AdminView = {
 
                     <div class="t3d-quiz-author-bar">
                       <div class="t3d-author-info">
-                        <span>${c.authorAvatar || '👨‍🏫'}</span>
+                        <span style="display:inline-flex; align-items:center;">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon({ avatar: c.authorAvatar }, 22) : '👨‍🏫'}</span>
                         <span>Autor: <strong>${c.author || 'Docente'}</strong></span>
                       </div>
                       <div style="display: inline-flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">

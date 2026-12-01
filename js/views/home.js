@@ -929,7 +929,7 @@ window.HomeView = {
 
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.85rem; flex-wrap: wrap;">
             <div style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-              <span>${challenge.authorAvatar || '👤'}</span>
+              <span style="display:inline-flex; align-items:center;">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon({ avatar: challenge.authorAvatar }, 22) : '👤'}</span>
               <span style="font-weight: 600;">${challenge.author || 'Profesor'}</span>
             </div>
             ${isOwner ? `

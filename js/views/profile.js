@@ -1034,9 +1034,8 @@ window.ProfileView = {
             const ch = AE.animals[k];
             const isSel = AE.normalizeCharacterKey(cur?.animal || window.appState?.currentUser?.avatar) === k;
             return `
-              <button type="button" onclick="window.ProfileView.selectHumanAvatar('${k}')" style="display:flex; flex-direction:column; align-items:center; gap:0.45rem; padding:0.75rem 0.5rem; border-radius:18px; border:2.5px solid ${isSel ? '#6366f1' : '#e2e8f0'}; background:${isSel ? '#eef2ff' : '#f8fafc'}; cursor:pointer;">
+              <button type="button" onclick="window.ProfileView.selectHumanAvatar('${k}')" style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0.75rem 0.5rem; border-radius:18px; border:2.5px solid ${isSel ? '#6366f1' : '#e2e8f0'}; background:${isSel ? '#eef2ff' : '#f8fafc'}; cursor:pointer;">
                 ${AE.renderIconSVG({ ...(ch.defaults || {}), animal: k }, 88)}
-                <span style="font-weight:900; font-size:0.86rem; color:#0f172a;">${ch.name}</span>
               </button>
             `;
           }).join('')}

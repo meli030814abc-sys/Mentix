@@ -781,7 +781,7 @@ window.AvatarEngine = {
     if (charKey === 'guest') return this.renderGuestSilhouetteSVG(size, isHero);
     const emoteClass = c.emote && c.emote !== 'idle' ? `anim-${c.emote}` : '';
     const shadow = isHero ? 'filter:drop-shadow(0 12px 24px rgba(15,23,42,0.28));' : '';
-    return `<img src="assets/avatars/${charKey}.png?v=2" alt="${charKey}" decoding="async" class="${emoteClass}" width="${size}" height="${size}" style="display:inline-block;width:${size}px;height:${size}px;object-fit:contain;vertical-align:middle;border-radius:50%;image-rendering:-webkit-optimize-contrast;${shadow}" onerror="this.onerror=null;this.src='assets/avatars/sofia.png?v=2';" />`;
+    return `<img src="assets/avatars/${charKey}.png?v=2" alt="" decoding="async" class="${emoteClass}" width="${size}" height="${size}" style="display:inline-block;width:${size}px;height:${size}px;object-fit:contain;vertical-align:middle;border-radius:50%;image-rendering:-webkit-optimize-contrast;${shadow}" onerror="this.onerror=null;this.src='assets/avatars/sofia.png?v=2';" />`;
   },
 
   renderIconSVG(cfg, size = 32) {

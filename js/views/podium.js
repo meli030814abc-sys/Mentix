@@ -257,7 +257,7 @@ window.PodiumView = {
                   <tr class="t3d-live-cheat-row ${rowCls}">
                     <td>
                       <div style="display:flex; align-items:center; gap:0.7rem;">
-                        <span class="t3d-live-cheat-avatar">${r.avatar}</span>
+                        <span class="t3d-live-cheat-avatar">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon({ avatar: r.avatar }, 24) : (r.avatar || '👤')}</span>
                         <div>
                           <div class="t3d-live-cheat-name">${this.esc(r.name)}</div>
                           <div class="t3d-live-cheat-role">${r.annulled ? 'Examen anulado' : (r.count > 0 ? 'Con alertas registradas' : 'Sin infracciones')}</div>

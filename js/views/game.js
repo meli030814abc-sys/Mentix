@@ -3911,7 +3911,7 @@ window.GameView = {
                         <tr class="t3d-live-cheat-row ${rowCls}">
                           <td>
                             <div style="display:flex; align-items:center; gap:0.7rem;">
-                              <span class="t3d-live-cheat-avatar">${r.avatar}</span>
+                              <span class="t3d-live-cheat-avatar">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon({ avatar: r.avatar }, 24) : (r.avatar || '👤')}</span>
                               <div>
                                 <div class="t3d-live-cheat-name">${String(r.name).replace(/</g, '&lt;')}</div>
                                 <div class="t3d-live-cheat-role">${r.spectator ? 'Solo observando' : (r.annulled ? 'Examen bloqueado' : 'Presentando examen')}</div>
