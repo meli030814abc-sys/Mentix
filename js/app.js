@@ -114,7 +114,33 @@ class AppRouter {
     }
   }
 
+  formatRouteUrl(hashStr) {
+    const raw = String(hashStr || '#home');
+    const isRootSite = !window.location.pathname.startsWith('/Mentix');
+    if (/^#projects(?=$|\?)/i.test(raw) || /^#innovalab(?=$|\?)/i.test(raw)) {
+      const qIdx = raw.indexOf('?');
+      const query = qIdx >= 0 ? raw.slice(qIdx) : '';
+      return isRootSite ? (`/InnovaLab${query}`) : (`#InnovaLab${query}`);
+    }
+    if (isRootSite && window.location.pathname.toLowerCase() === '/innovalab') {
+      return '/' + raw;
+    }
+    return raw;
+  }
+
   restoreInitialRoute(fromPopState = false) {
+    const pathLower = (window.location.pathname || '').toLowerCase();
+    if (pathLower === '/innovalab' && (!window.location.hash || window.location.hash === '#')) {
+      this.navigate('projects', {}, false);
+      if (window.ProjectsView) {
+        window.ProjectsView.viewMode = 'list';
+        const navEl = document.getElementById('main-navbar');
+        if (navEl) navEl.style.display = 'none';
+        document.body.classList.add('projects-pure-white-theme');
+        window.ProjectsView.render();
+      }
+      return true;
+    }
     const hash = window.location.hash;
     if (hash && hash.length > 1) {
       const cleanHash = hash.replace(/^#/, '');
@@ -146,7 +172,7 @@ class AppRouter {
           }
           return true;
         }
-        if (viewPart === 'projects') {
+        if (viewPart === 'projects' || viewPart.toLowerCase() === 'innovalab') {
           if (!fromPopState) {
             try { sessionStorage.removeItem('mentix_last_route'); } catch (e) {}
             document.body.classList.remove('projects-pure-white-theme');
@@ -220,11 +246,13 @@ class AppRouter {
     if (this._isPopStateNav) return;
     try {
       const payload = { mentix: true, ...(stateObj || {}) };
-      const targetHash = hash || window.location.hash || ('#' + (payload.view || this.currentView || 'home'));
-      if (replace || window.location.hash === targetHash) {
-        history.replaceState(payload, '', targetHash);
+      const rawTarget = hash || window.location.hash || ('#' + (payload.view || this.currentView || 'home'));
+      const targetUrl = this.formatRouteUrl(rawTarget);
+      const curUrl = window.location.pathname + window.location.search + window.location.hash;
+      if (replace || curUrl === targetUrl || window.location.hash === targetUrl) {
+        history.replaceState(payload, '', targetUrl);
       } else {
-        history.pushState(payload, '', targetHash);
+        history.pushState(payload, '', targetUrl);
       }
       sessionStorage.setItem('mentix_last_route', JSON.stringify({
         view: payload.view || this.currentView,
@@ -447,10 +475,12 @@ class AppRouter {
         subMode: viewName === 'projects' ? (window.ProjectsView?.viewMode || 'list') : undefined,
         params: safeParams
       };
-      if (pushToHistory && !this._isPopStateNav && window.location.hash !== hash) {
-        history.pushState(statePayload, '', hash);
+      const targetUrl = this.formatRouteUrl(hash);
+      const curUrl = window.location.pathname + window.location.search + window.location.hash;
+      if (pushToHistory && !this._isPopStateNav && curUrl !== targetUrl && window.location.hash !== targetUrl) {
+        history.pushState(statePayload, '', targetUrl);
       } else {
-        history.replaceState(statePayload, '', hash);
+        history.replaceState(statePayload, '', targetUrl);
       }
     } catch (e) {}
 

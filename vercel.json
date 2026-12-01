@@ -1,5 +1,9 @@
 {
   "version": 2,
+  "rewrites": [
+    { "source": "/InnovaLab", "destination": "/index.html" },
+    { "source": "/innovalab", "destination": "/index.html" }
+  ],
   "git": {
     "deploymentEnabled": {
       "main": true,
