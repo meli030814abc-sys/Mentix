@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796160249353_wmyg",
+    "examId": "reto_1796158084445",
+    "examTitle": "Examen de Gobierno de datos",
+    "studentName": "Melisa",
+    "studentId": "solo_player",
+    "reason": "Intento de salir del examen (cursor hacia las pestañas)",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 3,
+    "pin": "SOLO",
+    "timestamp": 1796160249353
+  },
+  {
     "id": "ac_1796158343740_fzki",
     "examId": "reto_1796158084445",
     "examTitle": "Examen de Gobierno de datos",
