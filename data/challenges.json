@@ -1,5 +1,24 @@
 [
   {
+    "id": "qa_pub_exam_1796088151490",
+    "accessMode": "public",
+    "questions": [
+      {
+        "correct": 0,
+        "question": "1+1?",
+        "options": [
+          "2",
+          "3"
+        ]
+      }
+    ],
+    "projectType": "quiz",
+    "title": "QA Public Quiz",
+    "isPublic": true,
+    "updatedAt": "2026-12-01T01:22:37.610Z",
+    "createdAt": "2026-12-01T01:22:37.610Z"
+  },
+  {
     "id": "proj_presentation_1795607130865",
     "slug": "diagnostico-gobierno-de-datos-colegio-tecnico-jaime-pardo-leal-i",
     "title": "Diagnostico gobierno de datos Colegio Tecnico Jaime Pardo Leal IED",
