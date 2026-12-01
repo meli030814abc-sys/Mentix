@@ -326,16 +326,16 @@
       "email": "gatitaxd6f79@gmail.com",
       "role": "admin",
       "joinedAt": "2026-11-23T04:35:10.065Z",
-      "updatedAt": "2026-12-01T17:04:14.432Z",
+      "updatedAt": "2026-12-01T17:04:15.570Z",
       "projectId": "proj_presentation_1795566554804",
       "projectTitle": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
       "projectDescription": "Diagnóstico de gobierno de datos de la Universidad Colegio Mayor de Cundinamarca. Con base en DAMA-DMBOK se midió una madurez de 2 sobre 5 y se propuso un modelo de roles, comité y políticas que fija reglas a los proyectos de datos ya aprobados. El modelo se implementó en la plataforma GovData Nexus.",
       "currentStep": 16,
       "completedStepsCount": 16,
       "progress": 100,
-      "status": "approved",
-      "approvalStatus": "approved",
-      "publicationStatus": "published",
+      "status": "submitted",
+      "approvalStatus": "pending",
+      "publicationStatus": "pending_approval",
       "slidesCount": 1,
       "resourcesCount": 3,
       "snapshot": {
@@ -350,8 +350,8 @@
         "projectType": "presentation",
         "isGovDataProject": true,
         "status": "completed",
-        "publicationStatus": "published",
-        "approvalStatus": "approved",
+        "publicationStatus": "pending_approval",
+        "approvalStatus": "pending",
         "currentStep": 16,
         "completedSteps": [
           1,
@@ -435,7 +435,7 @@
             }
           ]
         },
-        "updatedAt": "2026-12-01T17:04:14.432Z"
+        "updatedAt": "2026-12-01T17:04:15.570Z"
       }
     },
     {
