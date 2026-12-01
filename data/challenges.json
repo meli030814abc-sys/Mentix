@@ -107,23 +107,6 @@
         "format": "PPT",
         "thumbnailUrl": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795607078265_tkil_asset.jpg",
         "description": "Diagnostico de gobierno y gestion de datos bajo el marco DAMA-DMBOK para el Colegio Técnico Jaime Pardo Leal IED (Bogotá). Dirigido a directivos, docentes y area administrativa con el objetivo de formalizar roles y politicas, inventariar activos de la información y proteger los datos sensibles de niños, niñas y adolecentes (NNA)."
-      },
-      {
-        "id": "res_1795610217734_h6xw",
-        "name": "Diagnóstico de Gobierno de Datos v3 (Taller)",
-        "fileName": "Diagnóstico de Gobierno de Datos_v3 (Taller).zip",
-        "description": "Recurso oficial en formato ZIP (163.6 KB).",
-        "type": "zip",
-        "url": "https://mentixs.vercel.app/api/challenges?file=data%2Fuploads%2Fproj_presentation_1795607130865%2F1795610217715_dmqo_Diagn_stico_de_Gobierno_de_Datos_v3__Tal.zip",
-        "format": "ZIP",
-        "sizeBytes": 167572,
-        "sizeLabel": "163.6 KB",
-        "category": "Otros recursos",
-        "visibility": "public",
-        "order": 4,
-        "status": "verified",
-        "extractedText": "",
-        "uploadedAt": "2026-11-25T12:36:59.449Z"
       }
     ],
     "visualAssets": [
@@ -1428,7 +1411,7 @@
         "collaborators": ""
       },
       "createdAt": "2026-11-25T11:45:30.865Z",
-      "updatedAt": "2026-12-01T00:53:52.909Z",
+      "updatedAt": "2026-12-01T00:55:12.123Z",
       "progress": 100,
       "calculatedProgress": 100
     },
@@ -1442,7 +1425,7 @@
     "authorAvatar": "🦊",
     "authorRole": "Estudiante / Creador",
     "createdAt": "2026-11-25T11:45:30.865Z",
-    "updatedAt": "2026-12-01T00:53:53.385Z"
+    "updatedAt": "2026-12-01T00:55:11.882Z"
   },
   {
     "id": "proj_presentation_1795566554804",
