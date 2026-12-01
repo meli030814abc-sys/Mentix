@@ -700,12 +700,48 @@
     "authorRole": "admin",
     "plays": 0,
     "projectType": "quiz",
-    "updatedAt": "2026-12-01T21:50:31.602Z",
+    "updatedAt": "2026-12-01T21:50:58.446Z",
     "createdAt": "2026-12-01T21:50:31.219Z",
     "heroBanner": "",
     "mainImage": "",
     "thumbnailImage": "",
-    "image": ""
+    "image": "",
+    "customProjectCodes": [
+      {
+        "code": "804263",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:27:35 p.m."
+      },
+      {
+        "code": "371850",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:27:35 p.m."
+      },
+      {
+        "code": "926407",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:23:09 p.m."
+      },
+      {
+        "code": "583194",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:22:51 p.m."
+      }
+    ],
+    "randomizationConfig": {
+      "enabled": true,
+      "questionsPerStudent": 10,
+      "shuffleQuestions": true,
+      "shuffleOptions": true,
+      "mandatoryQuestionIds": [],
+      "distributionEnabled": false,
+      "distributionRules": [],
+      "customTopics": []
+    }
   },
   {
     "id": "reto_1796158084445",
