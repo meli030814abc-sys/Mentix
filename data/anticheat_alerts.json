@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796164593023_s7se",
+    "examId": "reto_1796162068851",
+    "examTitle": "Transformación Digital",
+    "studentName": "Invitado",
+    "studentId": "solo_player",
+    "reason": "Clic derecho (intento de copiar pregunta)",
+    "action": "ANNULLED",
+    "violationsCount": 2,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796164593023
+  },
+  {
     "id": "ac_1796164586507_9lib",
     "examId": "reto_1796162068851",
     "examTitle": "Transformación Digital",
