@@ -1580,6 +1580,36 @@ export default async function handler(req, res) {
         }
         inMemoryUsers = list;
         const persisted = await writeGitHubJsonFile(USERS_PATH, list, `chore(data): cuenta ${clean.username || clean.email}`);
+
+        // Si el avatar cambió, propagar también a miembros en grupos institucionales para que todos vean el nuevo avatar
+        if (clean.avatar) {
+          try {
+            const { data: prevGroups } = await readGitHubJsonFile(ADMIN_GROUPS_PATH, inMemoryAdminGroups || []);
+            if (Array.isArray(prevGroups) && prevGroups.length > 0) {
+              let groupsChanged = false;
+              const nextGroups = prevGroups.map(g => {
+                if (!g || !Array.isArray(g.members)) return g;
+                let memChanged = false;
+                const nextMembers = g.members.map(m => {
+                  if (!m) return m;
+                  const match = (idKey && String(m.id || '').trim() === idKey) || (emailKey && String(m.email || '').trim().toLowerCase() === emailKey);
+                  if (match && m.avatar !== clean.avatar) {
+                    memChanged = true;
+                    groupsChanged = true;
+                    return { ...m, avatar: clean.avatar };
+                  }
+                  return m;
+                });
+                return memChanged ? { ...g, members: nextMembers } : g;
+              });
+              if (groupsChanged) {
+                inMemoryAdminGroups = nextGroups;
+                await writeGitHubJsonFile(ADMIN_GROUPS_PATH, nextGroups, `chore(data): avatar actualizado para ${clean.username || clean.email}`);
+              }
+            }
+          } catch (e) {}
+        }
+
         return res.status(200).json({
           success: true,
           persisted,

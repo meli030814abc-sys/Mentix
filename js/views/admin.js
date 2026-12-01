@@ -1118,7 +1118,7 @@ window.AdminView = {
                         ${members.map(st => `
                           <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; padding:0.42rem 0.65rem; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0;">
                             <div style="display:flex; align-items:center; gap:0.45rem; min-width:0;">
-                              <span style="display:inline-flex; flex-shrink:0;">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(st, 30) : (st.avatar || '🎓')}</span>
+                              <span style="display:inline-flex; flex-shrink:0;">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(st, 38) : (st.avatar || '🎓')}</span>
                               <div style="min-width:0;">
                                 <div style="font-size:0.82rem; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(st.name || st.email)}</div>
                                 ${st.email ? `<div style="font-size:0.71rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(st.email)}</div>` : ''}
@@ -2773,7 +2773,7 @@ window.AdminView = {
                       <tr>
                         <td>
                           <div class="roles-v2-user-cell">
-                            <div class="roles-v2-avatar" style="background:transparent; border:none; box-shadow:none; padding:0;">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(u, 42) : avatarTo3D(u.avatar)}</div>
+                            <div class="roles-v2-avatar" style="background:transparent; border:none; box-shadow:none; padding:0; width:56px; height:56px;">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(u, 54) : avatarTo3D(u.avatar)}</div>
                             <div class="roles-v2-user-meta">
                               <strong>${u.name}</strong>
                               <span>@${handleTxt}</span>

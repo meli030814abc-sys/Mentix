@@ -35,13 +35,13 @@ window.ProfileView = {
           <div style="position: absolute; top: -30px; right: -30px; width: 140px; height: 140px; background: radial-gradient(circle, rgba(0,245,212,0.2) 0%, transparent 70%); border-radius: 50%;"></div>
 
           <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem;">
-            <div style="display: flex; align-items: center; gap: 1.25rem;">
-              <div style="width: 84px; height: 84px; border-radius: 50%; background: #131b2e; border: 3px solid var(--neon-cyan); display: flex; align-items: center; justify-content: center; font-size: 3rem; box-shadow: 0 0 25px rgba(0,245,212,0.3);">
-                ${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(u, 64) : u.avatar}
+            <div style="display: flex; align-items: center; gap: 1.5rem;">
+              <div onclick="window.ProfileView.editAvatar()" title="Haz clic para cambiar tu avatar" style="width: 148px; height: 148px; flex-shrink: 0; border-radius: 50%; background: transparent; border: 4px solid #ffffff; outline: 3px solid var(--neon-cyan); padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 12px 32px rgba(6,182,212,0.32); transition: transform 0.2s ease;">
+                ${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(u, 144) : u.avatar}
               </div>
               <div>
-                <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.25rem;">
-                  <h1 style="font-size: 1.8rem; margin: 0;">${u.name}</h1>
+                <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.3rem;">
+                  <h1 style="font-size: 1.75rem; margin: 0;">${u.name}</h1>
                   <span class="badge-tag" style="background: rgba(247,37,133,0.2); color: var(--neon-magenta); border: 1px solid var(--neon-magenta);">
                     ${u.role === 'teacher' ? '👨‍🏫 Profesor' : u.role === 'admin' ? '🛡️ Administrador' : '🎒 Estudiante'}
                   </span>
@@ -1029,14 +1029,14 @@ window.ProfileView = {
           <h3 style="margin:0; font-size:1.2rem; font-weight:950;">🎨 Elige tu Personaje</h3>
           <button type="button" onclick="document.getElementById('profile-avatar-picker-modal')?.remove()" style="width:32px; height:32px; border-radius:50%; border:1.5px solid #cbd5e1; background:#fff; font-weight:900; cursor:pointer;">✕</button>
         </div>
-        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:0.75rem;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(124px, 1fr)); gap:0.8rem;">
           ${chars.map(k => {
             const ch = AE.animals[k];
             const isSel = AE.normalizeCharacterKey(cur?.animal || window.appState?.currentUser?.avatar) === k;
             return `
-              <button type="button" onclick="window.ProfileView.selectHumanAvatar('${k}')" style="display:flex; flex-direction:column; align-items:center; gap:0.35rem; padding:0.7rem 0.5rem; border-radius:18px; border:2px solid ${isSel ? '#6366f1' : '#e2e8f0'}; background:${isSel ? '#eef2ff' : '#f8fafc'}; cursor:pointer;">
-                ${AE.renderIconSVG({ ...(ch.defaults || {}), animal: k }, 62)}
-                <span style="font-weight:900; font-size:0.84rem; color:#0f172a;">${ch.name}</span>
+              <button type="button" onclick="window.ProfileView.selectHumanAvatar('${k}')" style="display:flex; flex-direction:column; align-items:center; gap:0.45rem; padding:0.75rem 0.5rem; border-radius:18px; border:2.5px solid ${isSel ? '#6366f1' : '#e2e8f0'}; background:${isSel ? '#eef2ff' : '#f8fafc'}; cursor:pointer;">
+                ${AE.renderIconSVG({ ...(ch.defaults || {}), animal: k }, 88)}
+                <span style="font-weight:900; font-size:0.86rem; color:#0f172a;">${ch.name}</span>
               </button>
             `;
           }).join('')}
@@ -1049,13 +1049,52 @@ window.ProfileView = {
   selectHumanAvatar(charKey) {
     const AE = window.AvatarEngine;
     const ch = AE?.animals?.[charKey];
-    const nextCfg = AE ? AE.saveAvatar({ ...(ch?.defaults || {}), animal: charKey, alias: window.appState?.currentUser?.name || 'Eimy' }) : { animal: charKey };
-    if (window.appState?.currentUser) {
-      window.appState.currentUser.avatar = charKey;
-      window.appState.currentUser.avatarConfig = nextCfg;
+    const u = window.appState?.currentUser;
+    const nextCfg = AE ? AE.saveAvatar({ ...(ch?.defaults || {}), animal: charKey, alias: u?.name || 'Eimy' }) : { animal: charKey };
+    if (u) {
+      u.avatar = charKey;
+      u.avatarConfig = nextCfg;
+
+      const uId = String(u.id || '').trim();
+      const uEmail = String(u.email || '').trim().toLowerCase();
+      const uName = String(u.name || '').trim().toLowerCase();
+      const sameUser = (item) => item && (
+        (uId && String(item.id || '').trim() === uId) ||
+        (uEmail && String(item.email || '').trim().toLowerCase() === uEmail) ||
+        (!uId && !uEmail && uName && String(item.name || '').trim().toLowerCase() === uName)
+      );
+
+      // Propagar el nuevo avatar a la lista global de usuarios local (Admin, Docente, Ranking)
+      if (Array.isArray(window.appState.users)) {
+        window.appState.users.forEach(item => {
+          if (sameUser(item)) {
+            item.avatar = charKey;
+            item.avatarConfig = nextCfg;
+          }
+        });
+        try { localStorage.setItem('mentix_users', JSON.stringify(window.appState.users)); } catch (e) {}
+        try { localStorage.setItem('te_reto_users', JSON.stringify(window.appState.users)); } catch (e) {}
+      }
+
+      // Propagar también a miembros dentro de grupos institucionales y de docentes
+      ['adminGroups', 'teacherGroups'].forEach(gKey => {
+        if (Array.isArray(window.appState[gKey])) {
+          window.appState[gKey].forEach(g => {
+            if (g && Array.isArray(g.members)) {
+              g.members.forEach(m => {
+                if (sameUser(m)) {
+                  m.avatar = charKey;
+                  m.avatarConfig = nextCfg;
+                }
+              });
+            }
+          });
+        }
+      });
+
       saveGlobalState(window.appState);
       if (window.appRouter && typeof window.appRouter.pushUserToRegistry === 'function') {
-        window.appRouter.pushUserToRegistry(window.appState.currentUser);
+        window.appRouter.pushUserToRegistry(u);
       }
     }
     document.getElementById('profile-avatar-picker-modal')?.remove();
