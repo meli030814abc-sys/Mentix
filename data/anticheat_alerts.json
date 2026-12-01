@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796162302652_gqdx",
+    "examId": "reto_1796162068851",
+    "examTitle": "Transformación Digital",
+    "studentName": "Melisa",
+    "studentId": "solo_player",
+    "reason": "Pérdida de foco / apertura de otra ventana o aplicación",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796162302652
+  },
+  {
     "id": "ac_1796160491420_yyq3",
     "examId": "reto_1796158084445",
     "examTitle": "Examen de Gobierno de datos",
