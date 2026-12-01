@@ -1006,7 +1006,7 @@ window.HomeView = {
                   onclick="event.stopPropagation(); window.appRouter.openPresentExamModal('${challenge.id}')">
                   📝 Presentar examen
                 </button>
-              `)}
+              `))}
             </div>
           </div>
         </div>
