@@ -144,21 +144,6 @@
     "createdAt": "2026-11-25T02:39:46.808Z"
   },
   {
-    "id": "u_adm_1796087732840",
-    "name": "QA Admin",
-    "username": "qaadm1796087732840",
-    "email": "qa_admin_1796087732840@mentix.test",
-    "avatar": "",
-    "role": "admin",
-    "xp": 0,
-    "level": 1,
-    "levelName": "",
-    "institution": "",
-    "isBlocked": false,
-    "lastLoginAt": "2026-12-01T01:15:33.289Z",
-    "createdAt": "2026-12-01T01:15:33.289Z"
-  },
-  {
     "id": "u_inst_1796087732840",
     "name": "QA Inst",
     "username": "qainst1796087732840",
