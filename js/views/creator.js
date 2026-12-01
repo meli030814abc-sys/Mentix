@@ -984,6 +984,22 @@ window.CreatorView = {
           </div>
         </div>
 
+        ${(c.isInstitutionalExclusive || c.accessMode === 'institutional_exclusive') ? `
+          <div style="margin-bottom: 1.25rem; padding: 1rem 1.25rem; border-radius: 16px; background: linear-gradient(135deg, #eef2ff 0%, #ecfdf5 100%); border: 2px solid #818cf8; color: #1e1b4b; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+            <div style="display:flex; align-items:center; gap:0.75rem; flex:1; min-width:240px;">
+              <span style="font-size:1.55rem;">🏛️</span>
+              <div style="font-size:0.88rem; line-height:1.45;">
+                <strong>Modo Dominio Institucional activo (solo 3 opciones: A, B, C):</strong>
+                ${this._domainThreeOptNotice ? `Se ajustaron <strong>${this._domainThreeOptNotice} pregunta(s)</strong> que tenían 4+ opciones a <strong>3 opciones</strong> conservando la respuesta correcta. ` : ''}
+                Revisa o ajusta tus preguntas aquí y cuando estés listo pulsa <strong>"Siguiente: Dominio de Correo →"</strong>.
+              </div>
+            </div>
+            <button type="button" class="cwiz-btn-next" style="padding:0.55rem 1.05rem; font-size:0.84rem;" onclick="window.CreatorView.nextWizardStep()">
+              <span>Volver al Paso 4 (Dominio) →</span>
+            </button>
+          </div>
+        ` : ''}
+
         ${this.renderPaginationControls(totalCount)}
 
         <div id="questions-list">
@@ -1004,6 +1020,30 @@ window.CreatorView = {
     `;
   },
 
+  enforceThreeOptionsForInstitutional(c) {
+    if (!c || !Array.isArray(c.questions)) return 0;
+    let adjustedCount = 0;
+    c.questions.forEach(q => {
+      if (!q || !Array.isArray(q.options) || q.options.length <= 3) return;
+      const origLen = q.options.length;
+      const correctIdx = Array.isArray(q.correctAnswer)
+        ? (typeof q.correctAnswer[0] === 'number' ? q.correctAnswer[0] : 0)
+        : (typeof q.correctAnswer === 'number' ? q.correctAnswer : 0);
+      const safeCorrect = (correctIdx >= 0 && correctIdx < origLen) ? correctIdx : 0;
+
+      const keepIndices = new Set([safeCorrect]);
+      for (let i = 0; i < origLen && keepIndices.size < 3; i++) {
+        if (i !== safeCorrect) keepIndices.add(i);
+      }
+      const sorted = Array.from(keepIndices).sort((a, b) => a - b);
+      q.options = sorted.map(idx => q.options[idx]);
+      const newCorrectIdx = sorted.indexOf(safeCorrect);
+      q.correctAnswer = Array.isArray(q.correctAnswer) ? [newCorrectIdx] : newCorrectIdx;
+      adjustedCount++;
+    });
+    return adjustedCount;
+  },
+
   setDomainAccessChoice(isInstitutional) {
     if (!this.currentChallenge) return;
     const c = this.currentChallenge;
@@ -1020,6 +1060,17 @@ window.CreatorView = {
         c.institutionalGroupId = groups[0].id || '';
         c.institutionalGroupName = groups[0].name || '';
       }
+
+      // Si hay preguntas con más de 3 opciones (ej. 4), ajustarlas a 3 opciones y llevar al usuario de nuevo al Paso 3 para revisarlas/arreglarlas
+      const adjusted = this.enforceThreeOptionsForInstitutional(c);
+      if (adjusted > 0) {
+        this._domainThreeOptNotice = adjusted;
+        this.wizardStep = 3;
+        this.currentPage = 1;
+        this.render();
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+        return;
+      }
     } else {
       c.accessMode = 'public';
       c.isInstitutionalExclusive = false;
@@ -1028,6 +1079,7 @@ window.CreatorView = {
       c.allowedDomain = '';
       c.institutionalGroupId = '';
       c.institutionalGroupName = '';
+      this._domainThreeOptNotice = 0;
     }
     this.render();
   },
@@ -1734,6 +1786,22 @@ window.CreatorView = {
           </div>
         </div>
 
+        ${(c.isInstitutionalExclusive || c.accessMode === 'institutional_exclusive') ? `
+          <div style="margin-bottom: 1.25rem; padding: 1rem 1.25rem; border-radius: 16px; background: linear-gradient(135deg, #eef2ff 0%, #ecfdf5 100%); border: 2px solid #818cf8; color: #1e1b4b; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+            <div style="display:flex; align-items:center; gap:0.75rem; flex:1; min-width:240px;">
+              <span style="font-size:1.55rem;">🏛️</span>
+              <div style="font-size:0.88rem; line-height:1.45;">
+                <strong>Modo Dominio Institucional activo (solo 3 opciones: A, B, C):</strong>
+                ${this._domainThreeOptNotice ? `Se ajustaron <strong>${this._domainThreeOptNotice} pregunta(s)</strong> que tenían 4+ opciones a <strong>3 opciones</strong> conservando la respuesta correcta. ` : ''}
+                Revisa o ajusta tus preguntas aquí y cuando estés listo pulsa <strong>"Siguiente: Dominio de Correo →"</strong>.
+              </div>
+            </div>
+            <button type="button" class="cwiz-btn-next" style="padding:0.55rem 1.05rem; font-size:0.84rem;" onclick="window.CreatorView.nextWizardStep()">
+              <span>Volver al Paso 4 (Dominio) →</span>
+            </button>
+          </div>
+        ` : ''}
+
         ${this.renderPaginationControls(totalCount)}
 
         <div id="questions-list">
@@ -2368,6 +2436,10 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
 
   addQuestion(type = 'single') {
     const newQ = this.createBlankQuestion(this.currentChallenge.questions.length + 1, type);
+    if ((this.currentChallenge?.isInstitutionalExclusive || this.currentChallenge?.accessMode === 'institutional_exclusive') && Array.isArray(newQ.options) && newQ.options.length > 3) {
+      newQ.options = newQ.options.slice(0, 3);
+      if (typeof newQ.correctAnswer === 'number' && newQ.correctAnswer >= 3) newQ.correctAnswer = 0;
+    }
     this.currentChallenge.questions.push(newQ);
     this.currentPage = Math.ceil(this.currentChallenge.questions.length / this.pageSize);
     this.render();
