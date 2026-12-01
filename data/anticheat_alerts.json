@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796164655318_rl56",
+    "examId": "reto_1796161839114",
+    "examTitle": "La Tecnología",
+    "studentName": "Invitado",
+    "studentId": "solo_player",
+    "reason": "Intento de salir del examen (cursor hacia las pestañas)",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796164655318
+  },
+  {
     "id": "ac_1796164636408_bb5p",
     "examId": "reto_1796158084445",
     "examTitle": "Prueba de Gobierno de datos",
