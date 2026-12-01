@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796130207260_51t9",
+    "examId": "reto_1795283678024",
+    "examTitle": "Casos Prácticos de Prueba Estado",
+    "studentName": "Pruebas",
+    "studentId": "solo_player",
+    "reason": "Pérdida de foco / apertura de otra ventana o aplicación",
+    "action": "ANNULLED",
+    "violationsCount": 3,
+    "maxViolations": 3,
+    "pin": "SOLO",
+    "timestamp": 1796130207260
+  },
+  {
     "id": "ac_1796130203261_gx52",
     "examId": "reto_1795283678024",
     "examTitle": "Casos Prácticos de Prueba Estado",
