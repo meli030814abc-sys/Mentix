@@ -775,7 +775,7 @@ window.TeacherView = {
                       return `
                         <div class="t3d-student-card ${podiumClass}">
                           ${medalHtml}
-                          <div class="t3d-student-avatar">${st.avatar || '🦊'}</div>
+                          <div class="t3d-student-avatar" style="background:transparent;">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(st, 34) : (st.avatar || '🧑')}</div>
                           <div style="min-width: 0; flex: 1;">
                             <div class="t3d-student-name">${st.name}</div>
                             <div class="t3d-student-pts">⚡ ${(st.points || 0).toLocaleString()} pts</div>

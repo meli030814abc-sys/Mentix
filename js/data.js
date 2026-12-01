@@ -61,7 +61,7 @@ const DEFAULT_USERS = [
     username: 'prof_carlos',
     email: 'carlos.ruiz@colegio.edu',
     role: 'teacher',
-    avatar: '👨‍🏫',
+    avatar: 'arjun',
     xp: 8400,
     level: 5,
     levelName: 'Maestro',
@@ -80,7 +80,7 @@ const DEFAULT_USERS = [
     username: 'admin_laura',
     email: 'laura@te-reto.app',
     role: 'admin',
-    avatar: '🛡️',
+    avatar: 'sofia',
     xp: 14200,
     level: 6,
     levelName: 'Leyenda',
@@ -104,11 +104,11 @@ const DEFAULT_GROUPS = [
     avgScore: 78,
     lastChallenge: 'Mega Quiz de Tecnología y Código Web',
     students: [
-      { id: 'st_7b_1', name: 'Andrea Valderrama', email: 'andrea.valderrama@colegio.edu.co', points: 9850, played: 8, avatar: '🦄' },
-      { id: 'st_7b_2', name: 'Juan Sebastián Mora', email: 'juan.mora@colegio.edu.co', points: 8920, played: 8, avatar: '🐯' },
-      { id: 'st_7b_3', name: 'María Camila Gómez', email: 'maria.gomez@colegio.edu.co', points: 8430, played: 7, avatar: '🐼' },
-      { id: 'st_7b_4', name: 'Santiago López', email: 'santiago.lopez@colegio.edu.co', points: 7650, played: 8, avatar: '🦁' },
-      { id: 'st_7b_5', name: 'Valentina Díaz', email: 'valentina.diaz@colegio.edu.co', points: 7120, played: 6, avatar: '🐰' }
+      { id: 'st_7b_1', name: 'Andrea Valderrama', email: 'andrea.valderrama@colegio.edu.co', points: 9850, played: 8, avatar: 'valentina' },
+      { id: 'st_7b_2', name: 'Juan Sebastián Mora', email: 'juan.mora@colegio.edu.co', points: 8920, played: 8, avatar: 'lucas' },
+      { id: 'st_7b_3', name: 'María Camila Gómez', email: 'maria.gomez@colegio.edu.co', points: 8430, played: 7, avatar: 'camila' },
+      { id: 'st_7b_4', name: 'Santiago López', email: 'santiago.lopez@colegio.edu.co', points: 7650, played: 8, avatar: 'santiago' },
+      { id: 'st_7b_5', name: 'Valentina Díaz', email: 'valentina.diaz@colegio.edu.co', points: 7120, played: 6, avatar: 'mei' }
     ]
   },
   {
@@ -119,9 +119,9 @@ const DEFAULT_GROUPS = [
     avgScore: 84,
     lastChallenge: 'Desafío Relámpago de Matemáticas & Lógica',
     students: [
-      { id: 'st_10a_1', name: 'Daniel Restrepo', email: 'daniel.restrepo@colegio.edu.co', points: 10400, played: 11, avatar: '🦅' },
-      { id: 'st_10a_2', name: 'Estefanía Torres', email: 'estefania.torres@colegio.edu.co', points: 9850, played: 10, avatar: '🐱' },
-      { id: 'st_10a_3', name: 'Felipe Mendoza', email: 'felipe.mendoza@colegio.edu.co', points: 9100, played: 9, avatar: '🐺' }
+      { id: 'st_10a_1', name: 'Daniel Restrepo', email: 'daniel.restrepo@colegio.edu.co', points: 10400, played: 11, avatar: 'daniel' },
+      { id: 'st_10a_2', name: 'Estefanía Torres', email: 'estefania.torres@colegio.edu.co', points: 9850, played: 10, avatar: 'noor' },
+      { id: 'st_10a_3', name: 'Felipe Mendoza', email: 'felipe.mendoza@colegio.edu.co', points: 9100, played: 9, avatar: 'leo' }
     ]
   }
 ];
@@ -1610,6 +1610,29 @@ function loadInitialState() {
   try { if (storedUsers) parsedUsers = JSON.parse(storedUsers); } catch(e) {}
   let parsedCurrentUser = DEFAULT_USERS[0];
   try { if (storedCurrentUser) parsedCurrentUser = JSON.parse(storedCurrentUser); } catch(e) {}
+
+  // Migrar automáticamente avatares antiguos de animales a personajes humanos modernos
+  const animalToHumanMap = {
+    '🦊': 'sofia', '🐼': 'mateo', '🐱': 'valentina', '🐶': 'lucas',
+    '🦁': 'arjun', '🐰': 'mei', '🐨': 'amina', '🦉': 'daniel',
+    '🐵': 'santiago', '🐻': 'diego', '🐺': 'leo', '🐯': 'camila',
+    '🐧': 'elena', '🦄': 'noor', '🐲': 'zara', '🤖': 'samira',
+    '👨‍🏫': 'arjun', '🛡️': 'sofia', '🦅': 'daniel',
+    'fox': 'sofia', 'panda': 'mateo', 'cat': 'valentina', 'dog': 'lucas',
+    'lion': 'arjun', 'rabbit': 'mei', 'koala': 'amina', 'owl': 'daniel',
+    'monkey': 'santiago', 'bear': 'diego', 'wolf': 'leo', 'tiger': 'camila',
+    'penguin': 'elena', 'unicorn': 'noor', 'dragon': 'zara', 'robot': 'samira'
+  };
+  const migrateUserAvatar = (u) => {
+    if (!u || typeof u !== 'object') return u;
+    if (u.avatar && animalToHumanMap[u.avatar]) u.avatar = animalToHumanMap[u.avatar];
+    if (u.avatarConfig && u.avatarConfig.animal && animalToHumanMap[u.avatarConfig.animal]) {
+      u.avatarConfig.animal = animalToHumanMap[u.avatarConfig.animal];
+    }
+    return u;
+  };
+  if (Array.isArray(parsedUsers)) parsedUsers = parsedUsers.map(migrateUserAvatar);
+  if (parsedCurrentUser) parsedCurrentUser = migrateUserAvatar(parsedCurrentUser);
 
   const storedHeroBanner = localStorage.getItem('mentix_projects_hero_banner') || localStorage.getItem('te_reto_projects_hero_banner') || '';
 
