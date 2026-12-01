@@ -35,7 +35,7 @@
     "isPublic": false,
     "startDate": "2026-08-30",
     "endDate": "2026-11-25",
-    "currentStep": 5,
+    "currentStep": 6,
     "completedSteps": [
       1,
       2,
@@ -1401,7 +1401,7 @@
         15,
         16
       ],
-      "currentStep": 5,
+      "currentStep": 6,
       "author": "Jhomar Alejandra Cano Ramirez",
       "authorId": "user_1795557081139",
       "ownerId": "user_1795557081139",
@@ -1428,7 +1428,7 @@
         "collaborators": ""
       },
       "createdAt": "2026-11-25T11:45:30.865Z",
-      "updatedAt": "2026-12-01T00:40:33.717Z",
+      "updatedAt": "2026-12-01T00:40:41.232Z",
       "progress": 100,
       "calculatedProgress": 100
     },
@@ -1442,7 +1442,7 @@
     "authorAvatar": "🦊",
     "authorRole": "Estudiante / Creador",
     "createdAt": "2026-11-25T11:45:30.865Z",
-    "updatedAt": "2026-12-01T00:40:33.517Z"
+    "updatedAt": "2026-12-01T00:40:40.776Z"
   },
   {
     "id": "proj_presentation_1795566554804",
