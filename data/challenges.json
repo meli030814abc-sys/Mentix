@@ -1237,8 +1237,8 @@
       {
         "title": "Desarrollo",
         "description": "Construcción de la solución y prototipos.",
-        "progress": 0,
-        "status": "pending",
+        "progress": 50,
+        "status": "active",
         "icon": "code",
         "emoji": "💻"
       },
@@ -1351,8 +1351,8 @@
         {
           "title": "Desarrollo",
           "description": "Construcción de la solución y prototipos.",
-          "progress": 0,
-          "status": "pending",
+          "progress": 50,
+          "status": "active",
           "icon": "code",
           "emoji": "💻"
         },
@@ -1426,7 +1426,7 @@
         "authorsInstitution": "Universidad Politecnico Grancolombiano"
       },
       "createdAt": "2026-11-25T11:45:30.865Z",
-      "updatedAt": "2026-12-01T00:37:03.519Z",
+      "updatedAt": "2026-12-01T00:37:06.243Z",
       "progress": 100,
       "calculatedProgress": 100
     },
@@ -1440,7 +1440,7 @@
     "authorAvatar": "🦊",
     "authorRole": "Estudiante / Creador",
     "createdAt": "2026-11-25T11:45:30.865Z",
-    "updatedAt": "2026-12-01T00:37:03.214Z"
+    "updatedAt": "2026-12-01T00:37:05.997Z"
   },
   {
     "id": "proj_presentation_1795566554804",
