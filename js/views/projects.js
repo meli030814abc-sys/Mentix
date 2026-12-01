@@ -4365,14 +4365,51 @@ window.ProjectsView = {
                   </div>
                 </div>
 
-                <!-- Tarjeta de Elogio / Trofeo -->
-                <div class="saas-praise-card" style="background: #fefce8; border: 1.5px solid #fef08a; border-radius: 12px; padding: 0.75rem 0.95rem; display: flex; align-items: center; gap: 0.75rem;">
-                  <span class="praise-trophy" style="font-size: 1.6rem; flex-shrink: 0;">🏆</span>
-                  <div class="praise-body">
-                    <div class="praise-head" style="font-size: 0.85rem; font-weight: 800; color: #854d0e; margin-bottom: 2px;">¡Excelente trabajo!</div>
-                    <div class="praise-desc" style="font-size: 0.76rem; color: #a16207; line-height: 1.35;">Vas en el camino correcto. Mantén el ritmo.</div>
-                  </div>
-                </div>
+                <!-- Tarjeta Motivacional Personalizada por Usuario -->
+                ${(() => {
+                  const u = window.appState?.currentUser || {};
+                  const rawName = (u.isGuest ? 'Explorador(a)' : (u.name || u.username || 'Creador(a)')).trim();
+                  const firstName = rawName.split(/\s+/)[0] || 'Creador(a)';
+                  const escN = this.escapeHtml ? this.escapeHtml(firstName) : firstName;
+                  const seedStr = String(u.id || u.email || u.username || rawName || 'mentix');
+                  let hash = 0;
+                  for (let i = 0; i < seedStr.length; i++) {
+                    hash = ((hash << 5) - hash) + seedStr.charCodeAt(i);
+                    hash |= 0;
+                  }
+                  const idx = Math.abs(hash);
+                  const palettes = [
+                    { bg: 'linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)', border: '#818cf8', head: '#312e81', desc: '#4338ca', icon: '🚀' },
+                    { bg: 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)', border: '#34d399', head: '#065f46', desc: '#047857', icon: '🔬' },
+                    { bg: 'linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%)', border: '#f472b6', head: '#831843', desc: '#be185d', icon: '💡' },
+                    { bg: 'linear-gradient(135deg, #ecfeff 0%, #cffafe 100%)', border: '#22d3ee', head: '#164e63', desc: '#0e7490', icon: '🧭' },
+                    { bg: 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)', border: '#a78bfa', head: '#4c1d95', desc: '#6d28d9', icon: '✨' },
+                    { bg: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)', border: '#fb923c', head: '#7c2d12', desc: '#c2410c', icon: '🔥' },
+                    { bg: 'linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%)', border: '#2dd4bf', head: '#134e4a', desc: '#0f766e', icon: '🌱' },
+                    { bg: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)', border: '#60a5fa', head: '#1e3a8a', desc: '#1d4ed8', icon: '🔭' }
+                  ];
+                  const messages = [
+                    { title: `¡Crea tu próximo proyecto, ${escN}!`, body: 'Atrévete a investigar más a fondo y transforma tus ideas en nuevos proyectos en InnovaLab.' },
+                    { title: `¡Tu curiosidad te lleva lejos, ${escN}!`, body: 'Cada proyecto que construyes abre nuevas preguntas por descubrir. ¡Sigue indagando y creando!' },
+                    { title: `¡Hora de innovar, ${escN}!`, body: 'Explora nuevos temas, investiga a profundidad y lánzate a diseñar un proyecto aún más grande.' },
+                    { title: `¡Gran impulso, ${escN}!`, body: 'No te detengas aquí: indaga, experimenta y publica más proyectos para inspirar a tu comunidad.' },
+                    { title: `¡Mente investigadora, ${escN}!`, body: 'Las mejores ideas nacen cuando te atreves a preguntar más. ¡Crea un nuevo proyecto hoy!' },
+                    { title: `¡Construye sin límites, ${escN}!`, body: 'Cada investigación suma experiencia. Sigue explorando y da vida a tu siguiente proyecto.' },
+                    { title: `¡Excelente avance, ${escN}!`, body: 'Sigue indagando en nuevas fuentes y convierte ese conocimiento en proyectos reales.' },
+                    { title: `¡Sigue descubriendo, ${escN}!`, body: 'Tu creatividad marca la diferencia: investiga un nuevo reto y crea tu próximo proyecto.' }
+                  ];
+                  const pal = palettes[idx % palettes.length];
+                  const msg = messages[(idx + new Date().getDate()) % messages.length];
+                  return `
+                    <div class="saas-praise-card" style="background: ${pal.bg}; border: 1.5px solid ${pal.border}; border-radius: 14px; padding: 0.85rem 1rem; display: flex; align-items: center; gap: 0.8rem; box-shadow: 0 6px 18px rgba(15,23,42,0.06);">
+                      <span class="praise-trophy" style="font-size: 1.7rem; flex-shrink: 0;">${pal.icon}</span>
+                      <div class="praise-body">
+                        <div class="praise-head" style="font-size: 0.88rem; font-weight: 900; color: ${pal.head}; margin-bottom: 3px;">${msg.title}</div>
+                        <div class="praise-desc" style="font-size: 0.78rem; color: ${pal.desc}; line-height: 1.4; font-weight: 600;">${msg.body}</div>
+                      </div>
+                    </div>
+                  `;
+                })()}
               </div>
 
               <!-- Widget 2: Accesos Rápidos -->
