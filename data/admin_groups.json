@@ -1,0 +1,12 @@
+[
+  {
+    "id": "adm_grp_smoke_1796085845364",
+    "name": "SMOKE_TEST",
+    "activeExamId": null,
+    "institutionDomain": "@outlook.com",
+    "type": "institutional_admin",
+    "students": [],
+    "assignedExamIds": [],
+    "updatedAt": 1796085846202
+  }
+]
