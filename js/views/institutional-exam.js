@@ -122,6 +122,13 @@ window.InstitutionalExamView = {
         this.secondsLeft--;
         const el = document.getElementById('inst-eval-timer-text');
         if (el) el.textContent = this.formatTime(this.secondsLeft);
+        const ring = document.getElementById('inst-eval-timer-ring');
+        if (ring && this.totalSeconds > 0) {
+          const r = 46;
+          const circ = 2 * Math.PI * r;
+          const pct = Math.max(0, Math.min(1, this.secondsLeft / this.totalSeconds));
+          ring.setAttribute('stroke-dashoffset', (circ * (1 - pct)).toFixed(2));
+        }
       } else {
         this.finishExam(true);
       }
@@ -140,7 +147,7 @@ window.InstitutionalExamView = {
     const mins = Math.floor((s % 3600) / 60);
     const rem = s % 60;
     const pad = (n) => String(n).padStart(2, '0');
-    return `${pad(hrs)}:${pad(mins)}:${pad(rem)}`;
+    return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(rem)}` : `${pad(mins)}:${pad(rem)}`;
   },
 
   selectOption(qIndex, optIndex) {
@@ -745,27 +752,45 @@ window.InstitutionalExamView = {
 
         <!-- Columna Derecha: Tiempo, Progreso y Navegación -->
         <aside style="display:flex; flex-direction:column; gap:1rem;">
-          <!-- Tiempo Restante -->
-          <div class="ieval-card" style="padding:1.15rem 1.25rem; display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
-            <div style="display:flex; align-items:center; gap:0.75rem;">
-              <div style="width:42px; height:42px; border-radius:12px; background:#ede9fe; color:#4f46e5; display:flex; align-items:center; justify-content:center; font-size:1.35rem;">
-                ⏱️
-              </div>
-              <div>
-                <div style="font-size:0.76rem; font-weight:800; color:#64748b;">Tiempo restante</div>
-                <div id="inst-eval-timer-text" style="font-size:1.35rem; font-weight:950; color:#1e1b4b; font-variant-numeric:tabular-nums;">
-                  ${this.formatTime(this.secondsLeft)}
-                </div>
-              </div>
+          <!-- Tiempo Restante (Temporizador Circular Neón) -->
+          <div class="ieval-card" style="padding:1.15rem 1.25rem; background:radial-gradient(circle at 30% 20%, #09357a 0%, #031333 75%, #01091b 100%); border:1.5px solid rgba(56,189,248,0.45); color:#ffffff; display:flex; flex-direction:column; align-items:center; gap:0.75rem; position:relative; box-shadow:0 12px 30px rgba(3,19,51,0.3);">
+            <div style="width:100%; display:flex; align-items:center; justify-content:space-between;">
+              <span style="font-size:0.76rem; font-weight:850; color:#7dd3fc; text-transform:uppercase; letter-spacing:0.6px;">Tiempo restante</span>
+              <button
+                type="button"
+                onclick="window.InstitutionalExamView.togglePause()"
+                title="${this.isPaused ? 'Reanudar' : 'Pausar'}"
+                style="width:34px; height:34px; border-radius:10px; border:1.5px solid rgba(56,189,248,0.45); background:rgba(255,255,255,0.1); color:#ffffff; font-weight:900; cursor:pointer; font-size:0.88rem;"
+              >
+                ${this.isPaused ? '▶' : '⏸'}
+              </button>
             </div>
-            <button
-              type="button"
-              onclick="window.InstitutionalExamView.togglePause()"
-              title="${this.isPaused ? 'Reanudar' : 'Pausar'}"
-              style="width:38px; height:38px; border-radius:11px; border:1.5px solid #cbd5e1; background:#ffffff; color:#312e81; font-weight:900; cursor:pointer; font-size:0.95rem;"
-            >
-              ${this.isPaused ? '▶' : '⏸'}
-            </button>
+            ${(() => {
+              const r = 46;
+              const circ = 2 * Math.PI * r;
+              const pct = this.totalSeconds > 0 ? Math.max(0, Math.min(1, this.secondsLeft / this.totalSeconds)) : 1;
+              const offset = circ * (1 - pct);
+              return `
+                <div style="position:relative; width:114px; height:114px; display:flex; align-items:center; justify-content:center;">
+                  <svg viewBox="0 0 110 110" width="114" height="114" style="position:absolute; inset:0; transform:rotate(-90deg); overflow:visible;">
+                    <circle cx="55" cy="55" r="${r}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6"/>
+                    <circle id="inst-eval-timer-ring" cx="55" cy="55" r="${r}" fill="none" stroke="#00e5ff" stroke-width="6.5" stroke-linecap="round"
+                      stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"
+                      style="filter:drop-shadow(0 0 8px rgba(0,229,255,0.8)); transition:stroke-dashoffset 0.5s linear;"/>
+                  </svg>
+                  <div style="position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; text-align:center;">
+                    <svg viewBox="0 0 24 24" width="20" height="20" style="margin-bottom:2px; filter:drop-shadow(0 0 6px rgba(0,229,255,0.75));">
+                      <path d="M6 2h12v3.2c0 1.8-.9 3.4-2.4 4.4L13.5 11l2.1 1.4c1.5 1 2.4 2.6 2.4 4.4V20H6v-3.2c0-1.8.9-3.4 2.4-4.4L10.5 11 8.4 9.6C6.9 8.6 6 7 6 5.2V2z" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+                      <path d="M8.5 5h7L12 8.8 8.5 5zm0 13.5L12 15l3.5 3.5h-7z" fill="#00e5ff"/>
+                    </svg>
+                    <div id="inst-eval-timer-text" style="font-size:1.32rem; font-weight:950; color:#ffffff; line-height:1; font-variant-numeric:tabular-nums; text-shadow:0 2px 10px rgba(0,229,255,0.5);">
+                      ${this.formatTime(this.secondsLeft)}
+                    </div>
+                    <div style="width:38px; height:2px; margin-top:4px; border-radius:999px; background:linear-gradient(90deg, transparent, #00e5ff, transparent); box-shadow:0 0 6px rgba(0,229,255,0.8);"></div>
+                  </div>
+                </div>
+              `;
+            })()}
           </div>
 
           <!-- Progreso General -->

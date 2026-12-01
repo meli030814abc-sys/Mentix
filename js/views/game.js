@@ -897,21 +897,48 @@ window.GameView = {
     const mins = parseInt(c.globalTimeMinutes, 10) || 0;
     if (mins <= 0) return;
 
-    this.globalTimeLeft = mins * 60;
+    const totalSec = mins * 60;
+    this.globalTimeLeft = totalSec;
     const renderBadge = () => {
       let badge = document.getElementById('mentix-global-exam-timer');
       if (!badge) {
         badge = document.createElement('div');
         badge.id = 'mentix-global-exam-timer';
-        badge.style.cssText = 'position:fixed; top:0.75rem; left:0.9rem; z-index:10300; display:inline-flex; align-items:center; gap:0.45rem; padding:0.4rem 0.9rem; border-radius:999px; background:linear-gradient(180deg,#0ea5e9,#0369a1); color:#fff; font-weight:950; font-size:0.86rem; border:1.5px solid rgba(255,255,255,0.45); box-shadow:0 3px 0 #0c4a6e, 0 8px 18px rgba(3,105,161,0.4);';
+        badge.style.cssText = 'position:fixed; top:0.75rem; left:0.9rem; z-index:10300; width:108px; height:108px; border-radius:50%; background:radial-gradient(circle at 35% 25%, #073b8c 0%, #021436 70%, #010a1f 100%); display:flex; align-items:center; justify-content:center; box-shadow:0 0 24px rgba(0,212,255,0.45), 0 10px 24px rgba(2,6,23,0.55); border:1.5px solid rgba(56,189,248,0.45); pointer-events:none; user-select:none;';
         document.body.appendChild(badge);
       }
-      const m = Math.floor(Math.max(0, this.globalTimeLeft) / 60);
-      const s = Math.max(0, this.globalTimeLeft) % 60;
-      badge.innerHTML = `<span>⏳</span><span>Tiempo examen: ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}</span>`;
-      if (this.globalTimeLeft <= 60) {
-        badge.style.background = 'linear-gradient(180deg,#ef4444,#b91c1c)';
+      const left = Math.max(0, this.globalTimeLeft);
+      const m = Math.floor(left / 60);
+      const s = left % 60;
+      const pct = totalSec > 0 ? Math.max(0, Math.min(1, left / totalSec)) : 0;
+      const r = 44;
+      const circ = 2 * Math.PI * r;
+      const offset = circ * (1 - pct);
+      const isUrgent = left <= 60;
+      const ringColor = isUrgent ? '#ff4d6d' : '#00e5ff';
+      const glowColor = isUrgent ? 'rgba(255,77,109,0.7)' : 'rgba(0,229,255,0.75)';
+      if (isUrgent) {
+        badge.style.boxShadow = '0 0 26px rgba(239,68,68,0.65), 0 10px 24px rgba(2,6,23,0.6)';
+        badge.style.borderColor = 'rgba(248,113,113,0.7)';
       }
+      badge.innerHTML = `
+        <svg viewBox="0 0 104 104" width="104" height="104" style="position:absolute; inset:2px; transform:rotate(-90deg); overflow:visible;">
+          <circle cx="52" cy="52" r="${r}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5.5"/>
+          <circle cx="52" cy="52" r="${r}" fill="none" stroke="${ringColor}" stroke-width="6" stroke-linecap="round"
+            stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"
+            style="filter:drop-shadow(0 0 7px ${glowColor}); transition:stroke-dashoffset 0.5s linear;"/>
+        </svg>
+        <div style="position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;">
+          <svg viewBox="0 0 24 24" width="19" height="19" style="margin-bottom:2px; filter:drop-shadow(0 0 5px ${glowColor});">
+            <path d="M6 2h12v3.2c0 1.8-.9 3.4-2.4 4.4L13.5 11l2.1 1.4c1.5 1 2.4 2.6 2.4 4.4V20H6v-3.2c0-1.8.9-3.4 2.4-4.4L10.5 11 8.4 9.6C6.9 8.6 6 7 6 5.2V2z" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M8.5 5h7L12 8.8 8.5 5zm0 13.5L12 15l3.5 3.5h-7z" fill="${ringColor}"/>
+          </svg>
+          <span style="color:#ffffff; font-weight:950; font-size:1.18rem; line-height:1; letter-spacing:0.5px; font-variant-numeric:tabular-nums; text-shadow:0 2px 10px rgba(0,229,255,0.5);">
+            ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}
+          </span>
+          <div style="width:34px; height:2px; margin-top:4px; border-radius:999px; background:linear-gradient(90deg, transparent, ${ringColor}, transparent); box-shadow:0 0 6px ${glowColor};"></div>
+        </div>
+      `;
     };
     renderBadge();
 
