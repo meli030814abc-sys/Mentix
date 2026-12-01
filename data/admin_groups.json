@@ -11,6 +11,21 @@
     ],
     "permanentAvailability": true,
     "scheduledAt": "",
-    "updatedAt": 1796087743256
+    "updatedAt": 1796087751357,
+    "students": [
+      {
+        "email": "qa_inst_1796087732840@colegioqa.edu.co",
+        "accuracy": 100,
+        "score": 95,
+        "completed": true,
+        "id": "u_inst_1796087732840",
+        "name": "Estudiante",
+        "avatar": "🎓",
+        "attemptsCount": 0,
+        "xpEarned": 0,
+        "completedAt": "",
+        "lastSeenAt": 1796087751357
+      }
+    ]
   }
 ]
