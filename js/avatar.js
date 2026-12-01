@@ -417,10 +417,11 @@ window.AvatarEngine = {
       if (cfg && cfg.animal) charKey = this.normalizeCharacterKey(cfg.animal);
       else if (userOrAvatar.avatar) charKey = this.normalizeCharacterKey(userOrAvatar.avatar);
     } else if (typeof userOrAvatar === 'string') {
-      charKey = this.normalizeCharacterKey(userOrAvatar);
+      const clean = userOrAvatar.trim();
+      if (clean.includes('assets/avatars/')) return clean;
+      charKey = this.normalizeCharacterKey(clean);
     }
-    const svg = this.renderIconSVG({ animal: charKey }, 96);
-    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    return `assets/avatars/${charKey}.png?v=1`;
   },
 
   awardXP(amount, reason = '') {
@@ -752,119 +753,10 @@ window.AvatarEngine = {
 
   renderHumanPortraitSVG(rawCfg, size = 48, isHero = false) {
     const c = this.normalizeConfig(rawCfg);
-    const S = '#2a1810';
-    const skin = c.skinTone || '#f6c9a5';
-    const neckShadow = this.darkenHex(skin, 0.8);
-    const hair = c.hairColor || '#2b1d16';
-    const hairHi = this.lightenHex(hair, 32);
-    const bg = (this.themeColorMap[c.themeColor]?.primary) || c.bgColor || '#ddd6fe';
-    const uid = 'hp_' + Math.random().toString(36).slice(2, 8);
-    const hasBeard = c.hairstyle === 'curly_beard' || c.hairstyle === 'turban';
-
-    // Ojos según expresión
-    let eyesSvg = '';
-    if (c.expression === 'wink') {
-      eyesSvg = `
-        <path d="M 90 112 Q 99 104 108 112" fill="none" stroke="${S}" stroke-width="3.2" stroke-linecap="round"/>
-        <ellipse cx="141" cy="111" rx="7.5" ry="8.5" fill="#ffffff" stroke="${S}" stroke-width="2.2"/>
-        <circle cx="141" cy="111" r="5.5" fill="#3b2314"/>
-        <circle cx="139" cy="109" r="2" fill="#ffffff"/>
-        <path d="M 131 105 Q 141 100 151 105" fill="none" stroke="${S}" stroke-width="3" stroke-linecap="round"/>
-      `;
-    } else {
-      eyesSvg = `
-        <!-- Ojo izquierdo -->
-        <ellipse cx="99" cy="111" rx="7.5" ry="8.5" fill="#ffffff" stroke="${S}" stroke-width="2"/>
-        <circle cx="100" cy="111" r="5.6" fill="#3b2314"/>
-        <circle cx="98" cy="109" r="2.1" fill="#ffffff"/>
-        <circle cx="102" cy="113.5" r="1" fill="#ffffff"/>
-        <path d="M 89 105 Q 99 99 109 105" fill="none" stroke="${S}" stroke-width="3.1" stroke-linecap="round"/>
-        <!-- Ojo derecho -->
-        <ellipse cx="141" cy="111" rx="7.5" ry="8.5" fill="#ffffff" stroke="${S}" stroke-width="2"/>
-        <circle cx="140" cy="111" r="5.6" fill="#3b2314"/>
-        <circle cx="138" cy="109" r="2.1" fill="#ffffff"/>
-        <circle cx="142" cy="113.5" r="1" fill="#ffffff"/>
-        <path d="M 131 105 Q 141 99 151 105" fill="none" stroke="${S}" stroke-width="3.1" stroke-linecap="round"/>
-      `;
-    }
-
+    const charKey = this.normalizeCharacterKey(c.animal);
     const emoteClass = c.emote && c.emote !== 'idle' ? `anim-${c.emote}` : '';
-
-    return `
-      <svg viewBox="0 0 240 240" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg" class="${emoteClass}" style="display:inline-block; vertical-align:middle; overflow:visible;">
-        <defs>
-          <clipPath id="${uid}_clip">
-            <circle cx="120" cy="120" r="112"/>
-          </clipPath>
-        </defs>
-
-        <!-- Círculo pastel de fondo -->
-        <circle cx="120" cy="120" r="113" fill="${bg}" stroke="#ffffff" stroke-width="${isHero ? 5 : 4}"/>
-
-        <g clip-path="url(#${uid}_clip)">
-          <!-- Cabello trasero -->
-          ${this.renderBackHairSVG(c.hairstyle, hair, hairHi)}
-
-          <!-- Hombros y Ropa -->
-          ${this.renderOutfitSVG(c.outfit, c.outfitColor)}
-
-          <!-- Cuello y sombra bajo la barbilla -->
-          <path d="M 105 148 L 105 178 Q 120 186 135 178 L 135 148 Z" fill="${skin}" stroke="${S}" stroke-width="2.2"/>
-          <path d="M 106 154 Q 120 168 134 154 L 134 164 Q 120 174 106 164 Z" fill="${neckShadow}" opacity="0.65"/>
-
-          <!-- Orejas -->
-          <ellipse cx="74" cy="116" rx="7.5" ry="11" fill="${skin}" stroke="${S}" stroke-width="2.2"/>
-          <ellipse cx="166" cy="116" rx="7.5" ry="11" fill="${skin}" stroke="${S}" stroke-width="2.2"/>
-
-          <!-- Aros dorados opcionales -->
-          ${c.earrings === 'hoops' ? `
-            <circle cx="72" cy="132" r="6.5" fill="none" stroke="#f59e0b" stroke-width="2.6"/>
-            <circle cx="168" cy="132" r="6.5" fill="none" stroke="#f59e0b" stroke-width="2.6"/>
-          ` : ''}
-
-          <!-- Rostro -->
-          <path d="M 76 102 C 76 62, 164 62, 164 102 C 164 134, 146 158, 120 162 C 94 158, 76 134, 76 102 Z" fill="${skin}" stroke="${S}" stroke-width="2.4"/>
-
-          <!-- Rubor suave -->
-          <ellipse cx="90" cy="124" rx="10" ry="5" fill="#fb7185" opacity="0.34"/>
-          <ellipse cx="150" cy="124" rx="10" ry="5" fill="#fb7185" opacity="0.34"/>
-
-          <!-- Cejas -->
-          <path d="M 88 94 Q 99 88 109 93" fill="none" stroke="${hair}" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M 131 93 Q 141 88 152 94" fill="none" stroke="${hair}" stroke-width="3.2" stroke-linecap="round"/>
-
-          <!-- Ojos -->
-          ${eyesSvg}
-
-          <!-- Nariz -->
-          <path d="M 119 117 Q 123 124 118 126" fill="none" stroke="${neckShadow}" stroke-width="2.2" stroke-linecap="round"/>
-
-          <!-- Barba opcional -->
-          ${hasBeard ? `
-            <path d="M 79 124 C 82 152, 102 164, 120 164 C 138 164, 158 152, 161 124 C 154 138, 140 144, 120 144 C 100 144, 86 138, 79 124 Z" fill="${hair}" opacity="0.92"/>
-            <path d="M 104 134 Q 120 129 136 134" fill="none" stroke="${hair}" stroke-width="4.5" stroke-linecap="round"/>
-          ` : ''}
-
-          <!-- Sonrisa alegre -->
-          <path d="M 106 136 Q 120 141 134 136 Q 130 148 120 148 Q 110 148 106 136 Z" fill="#ffffff" stroke="${S}" stroke-width="2.1" stroke-linejoin="round"/>
-
-          <!-- Cabello frontal -->
-          ${this.renderFrontHairSVG(c.hairstyle, hair, hairHi)}
-
-          <!-- Gafas y Accesorios -->
-          ${this.renderEyewearHumanSVG(c.eyewear)}
-          ${this.renderHeadwearHumanSVG(c.headwear, c.headwearColor)}
-        </g>
-
-        ${isHero ? `
-          <!-- Destellos decorativos alrededor del retrato principal -->
-          <line x1="36" y1="68" x2="26" y2="62" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
-          <line x1="34" y1="84" x2="22" y2="84" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
-          <line x1="204" y1="68" x2="214" y2="62" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
-          <line x1="206" y1="84" x2="218" y2="84" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
-        ` : ''}
-      </svg>
-    `;
+    const shadow = isHero ? 'filter:drop-shadow(0 12px 24px rgba(15,23,42,0.28));' : '';
+    return `<img src="assets/avatars/${charKey}.png?v=1" alt="${charKey}" class="${emoteClass}" width="${size}" height="${size}" style="display:inline-block;width:${size}px;height:${size}px;object-fit:contain;vertical-align:middle;border-radius:50%;${shadow}" onerror="this.onerror=null;this.src='assets/avatars/sofia.png?v=1';" />`;
   },
 
   renderIconSVG(cfg, size = 32) {
