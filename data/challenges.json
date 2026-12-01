@@ -3469,7 +3469,7 @@
     "accessMode": "public",
     "displayOrder": 1,
     "createdAt": "2026-11-24T02:08:03.167Z",
-    "updatedAt": "2026-12-01T17:00:34.786Z",
+    "updatedAt": "2026-12-01T17:00:40.837Z",
     "landingConfig": {
       "publicName": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S.",
       "slug": "propuesta-gobierno-de-datos-gpc-pharma",
@@ -3554,7 +3554,7 @@
     "submittedForApproval": true,
     "startDate": "2026-08-03",
     "endDate": "2026-11-25",
-    "currentStep": 13,
+    "currentStep": 15,
     "completedSteps": [
       1,
       2,
@@ -3711,7 +3711,8 @@
         "order": 5,
         "status": "verified",
         "extractedText": "",
-        "uploadedAt": "2026-11-26T00:11:29.470Z"
+        "uploadedAt": "2026-11-26T00:11:29.470Z",
+        "thumbnailUrl": ""
       }
     ],
     "visualAssets": [
@@ -4707,7 +4708,7 @@
         15,
         16
       ],
-      "currentStep": 13,
+      "currentStep": 15,
       "author": "Laura Sofía Hernández Chaparro",
       "authorId": "user_1795437974586",
       "ownerId": "user_1795437974586",
@@ -4734,9 +4735,13 @@
         "collaborators": ""
       },
       "createdAt": "2026-11-24T02:08:03.167Z",
-      "updatedAt": "2026-12-01T17:00:34.190Z",
+      "updatedAt": "2026-12-01T17:00:40.329Z",
       "progress": 100,
-      "calculatedProgress": 100
+      "calculatedProgress": 100,
+      "heroBanner": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fproj_video_1795486083167%2F1795546503582_z8rr_hero_banner.jpg",
+      "banner": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fproj_video_1795486083167%2F1795546503582_z8rr_hero_banner.jpg",
+      "image": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fproj_video_1795486083167%2F1795546503582_z8rr_hero_banner.jpg",
+      "coverImage": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fproj_video_1795486083167%2F1795546503582_z8rr_hero_banner.jpg"
     },
     "ownerId": "user_1795437974586",
     "ownerUsername": "laurasofiahz",
@@ -4779,8 +4784,8 @@
       "offsetY": -14.1,
       "fit": "contain"
     },
-    "_cardCropUpdatedAt": 1796144417049,
-    "_heroCropUpdatedAt": 1796144417049,
+    "_cardCropUpdatedAt": 1796144440339,
+    "_heroCropUpdatedAt": 1796144440339,
     "_cardCoverUpdatedAt": 1795551501359,
     "_heroBannerUpdatedAt": 1795653428888,
     "customProjectCodes": [
