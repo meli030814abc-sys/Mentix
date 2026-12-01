@@ -2438,7 +2438,7 @@
     "accessMode": "public",
     "displayOrder": 1,
     "createdAt": "2026-11-25T00:29:14.804Z",
-    "updatedAt": "2026-12-01T17:03:06.854Z",
+    "updatedAt": "2026-12-01T17:03:19.320Z",
     "landingConfig": {
       "publicName": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
       "slug": "diagnostico-de-gobierno-de-datos-universidad-colegio-mayor-de-cu",
@@ -3049,7 +3049,7 @@
         "collaborators": ""
       },
       "createdAt": "2026-11-25T00:29:14.804Z",
-      "updatedAt": "2026-12-01T17:03:06.357Z",
+      "updatedAt": "2026-12-01T17:03:18.804Z",
       "progress": 100,
       "calculatedProgress": 100
     },
