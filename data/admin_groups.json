@@ -4,14 +4,14 @@
     "name": "Colegio QA",
     "id": "adm_grp_qa_1796088151490",
     "institutionDomain": "@colegioqa.edu.co",
-    "isActive": true,
+    "isActive": false,
     "type": "institutional_admin",
     "assignedExamIds": [
       "qa_inst_exam_1796088151490"
     ],
     "permanentAvailability": true,
     "scheduledAt": "",
-    "updatedAt": 1796088170866,
+    "updatedAt": 1796088172346,
     "students": [
       {
         "email": "qa_inst_1796088151490@colegioqa.edu.co",
