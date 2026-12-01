@@ -2438,7 +2438,7 @@
     "accessMode": "public",
     "displayOrder": 1,
     "createdAt": "2026-11-25T00:29:14.804Z",
-    "updatedAt": "2026-12-01T17:03:55.983Z",
+    "updatedAt": "2026-12-01T17:04:08.941Z",
     "landingConfig": {
       "publicName": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
       "slug": "diagnostico-de-gobierno-de-datos-universidad-colegio-mayor-de-cu",
@@ -2508,14 +2508,6 @@
       }
     ],
     "resources": [
-      {
-        "name": "Presentación del Proyecto",
-        "url": "",
-        "type": "ppt",
-        "format": "PPT",
-        "thumbnailUrl": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795566538564_r3c9_asset.jpg",
-        "description": "Diagnóstico de gobierno de datos de la Universidad Colegio Mayor de Cundinamarca. Con base en DAMA-DMBOK se midió una madurez de 2 sobre 5 y se propuso un modelo de roles, comité y políticas que fija reglas a los proyectos de datos ya aprobados. El modelo se implementó en la plataforma GovData Nexus."
-      },
       {
         "id": "res_1795568637157_ekdn",
         "name": "Roadmap con Costos Gobierno Datos UCMC",
@@ -3049,7 +3041,7 @@
         "collaborators": ""
       },
       "createdAt": "2026-11-25T00:29:14.804Z",
-      "updatedAt": "2026-12-01T17:03:55.453Z",
+      "updatedAt": "2026-12-01T17:04:08.421Z",
       "progress": 100,
       "calculatedProgress": 100
     },
