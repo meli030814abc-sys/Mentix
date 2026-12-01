@@ -165,13 +165,13 @@
     "username": "Mentilonagh",
     "email": "canonsat@gmail.com",
     "avatar": "amina",
-    "role": "admin",
+    "role": "student",
     "xp": 100,
     "level": 1,
     "levelName": "Principiante",
     "institution": "Comunidad MENTIX",
     "isBlocked": false,
-    "lastLoginAt": "2026-12-01T19:14:40.566Z",
+    "lastLoginAt": "2026-12-01T19:16:11.540Z",
     "pwd": "19e98d854080648370df4e3241e2a2ff63357a160a5981066566d96d3dee1051",
     "createdAt": "2026-12-01T19:13:52.200Z"
   }
