@@ -31,6 +31,8 @@ const DELETED_USERS_PATH = 'data/deleted_users.json';
 let inMemoryDeletedUsers = null;
 const TEACHER_GROUPS_PATH = 'data/teacher_groups.json';
 let inMemoryTeacherGroups = null;
+const ADMIN_GROUPS_PATH = 'data/admin_groups.json';
+let inMemoryAdminGroups = null;
 const ANTICHEAT_PATH = 'data/anticheat_alerts.json';
 let inMemoryAntiCheatAlerts = null;
 const nodeCrypto = { createHmac: (...a) => nodeCryptoMod.createHmac(...a) };
@@ -553,6 +555,14 @@ export default async function handler(req, res) {
     return res.status(200).json(codes);
   }
 
+  if (req.method === 'GET' && req.query && req.query.adminGroups) {
+    const { data } = await readGitHubJsonFile(ADMIN_GROUPS_PATH, inMemoryAdminGroups || []);
+    if (Array.isArray(data)) inMemoryAdminGroups = data;
+    const list = Array.isArray(inMemoryAdminGroups) ? inMemoryAdminGroups : [];
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ adminGroups: list });
+  }
+
   if (req.method === 'GET' && req.query && (req.query.teacherGroups || req.query.groupCode)) {
     const { data } = await readGitHubJsonFile(TEACHER_GROUPS_PATH, inMemoryTeacherGroups || []);
     if (Array.isArray(data)) inMemoryTeacherGroups = data;
@@ -679,6 +689,76 @@ export default async function handler(req, res) {
         inMemoryAntiCheatAlerts = remaining;
         await writeGitHubJsonFile(ANTICHEAT_PATH, remaining, `chore(anticheat): limpiar alertas [skip ci]`);
         return res.status(200).json({ success: true, total: remaining.length });
+      }
+
+      // A00-ADMIN. Gestión de Grupos Institucionales del Administrador (separados de los grupos de profesor)
+      if (body && body.type === 'SAVE_ADMIN_GROUP' && body.group && body.group.id) {
+        const { data } = await readGitHubJsonFile(ADMIN_GROUPS_PATH, inMemoryAdminGroups || []);
+        const list = Array.isArray(data) ? [...data] : (Array.isArray(inMemoryAdminGroups) ? [...inMemoryAdminGroups] : []);
+        const g = body.group;
+        const idx = list.findIndex(x => x && x.id === g.id);
+        if (idx >= 0) {
+          const existingStudents = Array.isArray(list[idx].students) ? list[idx].students : [];
+          const incomingStudents = Array.isArray(g.students) ? g.students : [];
+          const mergedMap = new Map();
+          existingStudents.forEach(s => { if (s) mergedMap.set((s.email || s.id || s.name || '').toLowerCase(), s); });
+          incomingStudents.forEach(s => {
+            if (!s) return;
+            const k = (s.email || s.id || s.name || '').toLowerCase();
+            const prev = mergedMap.get(k);
+            mergedMap.set(k, prev ? { ...prev, ...s } : s);
+          });
+          list[idx] = { ...list[idx], ...g, students: Array.from(mergedMap.values()), updatedAt: Date.now() };
+        } else {
+          list.unshift({ ...g, updatedAt: Date.now() });
+        }
+        inMemoryAdminGroups = list;
+        await writeGitHubJsonFile(ADMIN_GROUPS_PATH, list, `chore(admin-groups): guardar grupo institucional "${g.name || g.id}" [skip ci]`);
+        return res.status(200).json({ success: true, group: idx >= 0 ? list[idx] : list[0], adminGroups: list });
+      }
+
+      if (body && body.type === 'DELETE_ADMIN_GROUP' && body.groupId) {
+        const { data } = await readGitHubJsonFile(ADMIN_GROUPS_PATH, inMemoryAdminGroups || []);
+        const list = (Array.isArray(data) ? data : (Array.isArray(inMemoryAdminGroups) ? inMemoryAdminGroups : [])).filter(g => g && g.id !== body.groupId);
+        inMemoryAdminGroups = list;
+        await writeGitHubJsonFile(ADMIN_GROUPS_PATH, list, `chore(admin-groups): eliminar grupo institucional "${body.groupId}" [skip ci]`);
+        return res.status(200).json({ success: true, adminGroups: list });
+      }
+
+      if (body && body.type === 'SYNC_ADMIN_GROUP_STUDENT' && body.groupId && body.student) {
+        const { data } = await readGitHubJsonFile(ADMIN_GROUPS_PATH, inMemoryAdminGroups || []);
+        const list = Array.isArray(data) ? [...data] : (Array.isArray(inMemoryAdminGroups) ? [...inMemoryAdminGroups] : []);
+        const idx = list.findIndex(g => g && String(g.id) === String(body.groupId));
+        if (idx < 0) return res.status(404).json({ error: 'Grupo institucional no encontrado' });
+        const grp = { ...list[idx] };
+        const students = Array.isArray(grp.students) ? [...grp.students] : [];
+        const stEmail = String(body.student.email || '').toLowerCase().trim();
+        const stId = String(body.student.id || '').trim();
+        const existingIdx = students.findIndex(s => s && ((stEmail && String(s.email || '').toLowerCase().trim() === stEmail) || (stId && String(s.id || '').trim() === stId)));
+        const prev = existingIdx >= 0 ? students[existingIdx] : {};
+        const merged = {
+          ...prev,
+          ...body.student,
+          id: prev.id || stId || ('st_' + Date.now()),
+          email: stEmail || prev.email || '',
+          name: body.student.name || prev.name || 'Estudiante',
+          avatar: body.student.avatar || prev.avatar || '🎓',
+          completed: Boolean(body.student.completed || prev.completed),
+          score: Math.max(Number(prev.score || 0), Number(body.student.score || 0)),
+          accuracy: Math.max(Number(prev.accuracy || 0), Number(body.student.accuracy || 0)),
+          attemptsCount: Math.max(Number(prev.attemptsCount || 0), Number(body.student.attemptsCount || 0)),
+          xpEarned: Math.max(Number(prev.xpEarned || 0), Number(body.student.xpEarned || 0)),
+          completedAt: body.student.completedAt || prev.completedAt || '',
+          lastSeenAt: Date.now()
+        };
+        if (existingIdx >= 0) students[existingIdx] = merged;
+        else students.push(merged);
+        grp.students = students;
+        grp.updatedAt = Date.now();
+        list[idx] = grp;
+        inMemoryAdminGroups = list;
+        await writeGitHubJsonFile(ADMIN_GROUPS_PATH, list, `chore(admin-groups): progreso alumno "${merged.name}" en "${grp.name}" [skip ci]`);
+        return res.status(200).json({ success: true, group: grp, student: merged });
       }
 
       // A00. Gestión de Grupos Docentes 3D (creación, edición, borrado e inscripción por código)

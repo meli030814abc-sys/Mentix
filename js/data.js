@@ -1613,11 +1613,21 @@ function loadInitialState() {
 
   const storedHeroBanner = localStorage.getItem('mentix_projects_hero_banner') || localStorage.getItem('te_reto_projects_hero_banner') || '';
 
+  let adminGroups = [];
+  try {
+    const storedAdminGroups = localStorage.getItem('mentix_admin_groups');
+    if (storedAdminGroups) {
+      const parsed = JSON.parse(storedAdminGroups);
+      if (Array.isArray(parsed)) adminGroups = parsed;
+    }
+  } catch (e) {}
+
   return {
     challenges: challenges,
     users: parsedUsers,
     currentUser: parsedCurrentUser,
     groups: groups,
+    adminGroups: adminGroups,
     categories: categories,
     projectsHeroBanner: storedHeroBanner
   };
@@ -1655,6 +1665,7 @@ function saveGlobalState(state) {
     if (state.users) localStorage.setItem('te_reto_users', JSON.stringify(state.users));
     if (state.currentUser) localStorage.setItem('te_reto_current_user', JSON.stringify(state.currentUser));
     if (state.groups) localStorage.setItem('te_reto_groups', JSON.stringify(state.groups));
+    if (Array.isArray(state.adminGroups)) localStorage.setItem('mentix_admin_groups', JSON.stringify(state.adminGroups));
     if (state.categories) {
       const cleanCats = state.categories.filter(c => {
         if (!c || !c.id) return false;

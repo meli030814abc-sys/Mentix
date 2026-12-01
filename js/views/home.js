@@ -155,16 +155,20 @@ window.HomeView = {
     const isStudent = !isTeacherOrAdmin;
 
     // Obtener los exámenes programados/asignados de sus grupos si existen
+    const matchedAdminGroups = (isStudent && window.appRouter && typeof window.appRouter.getAdminGroupsForUser === 'function')
+      ? window.appRouter.getAdminGroupsForUser(currentUser)
+      : [];
+    const isInstitutionalStudent = isStudent && matchedAdminGroups.length > 0;
     const scheduledItems = (window.appRouter && typeof window.appRouter.getScheduledExamsForUser === 'function')
       ? window.appRouter.getScheduledExamsForUser(currentUser)
       : [];
     const assignedGroupExams = scheduledItems.map(item => item.exam).filter(Boolean);
     const hasAssignedGroupExams = isStudent && assignedGroupExams.length > 0;
 
-    if (hasAssignedGroupExams) {
-      // 🎯 Para estudiantes con grupo y examen asignado:
-      // En la sección principal "Todos los Retos" aparece EXCLUSIVAMENTE el examen programado puesto para ellos,
-      // no todos los demás retos del catálogo general.
+    if (hasAssignedGroupExams || isInstitutionalStudent) {
+      // 🎯 Para estudiantes de Grupo Institucional (o con examen asignado):
+      // En la sección principal "Todos los Retos" aparece EXCLUSIVAMENTE el examen puesto para su grupo,
+      // nunca todos los demás retos del catálogo general.
       quizChallenges = assignedGroupExams;
     } else {
       // Filtrar cuestionarios según el modo de acceso configurado
@@ -902,6 +906,30 @@ window.HomeView = {
             attemptsCount: match.attemptsCount || 1,
             xpEarned: score || 250,
             completedAt: match.dateFormatted || match.updatedAt || 'Reciente'
+          };
+        }
+      }
+    } catch(e) {}
+
+    // 3. Revisar progreso sincronizado en la nube en el Grupo Institucional del Admin
+    try {
+      const uEmail = String(u.email || '').toLowerCase().trim();
+      const adminGroups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+      for (const grp of adminGroups) {
+        if (!grp || !Array.isArray(grp.students)) continue;
+        const grpExams = [grp.activeExamId, ...(Array.isArray(grp.assignedExamIds) ? grp.assignedExamIds : [])].filter(Boolean).map(String);
+        if (grpExams.length > 0 && !grpExams.includes(cleanExamId)) continue;
+        const st = grp.students.find(s => s && ((uEmail && String(s.email || '').toLowerCase().trim() === uEmail) || (uId && String(s.id || '') === uId)));
+        if (st && (st.completed || (st.score && st.score > 0))) {
+          const score = Number(st.score || 0);
+          return {
+            isCompleted: true,
+            score,
+            scoreFormatted: score >= 100 ? `${score.toLocaleString()} pts` : `${score} / 100`,
+            accuracy: Number(st.accuracy || 100),
+            attemptsCount: Number(st.attemptsCount || 1),
+            xpEarned: Number(st.xpEarned || score || 250),
+            completedAt: st.completedAt || 'Completado'
           };
         }
       }

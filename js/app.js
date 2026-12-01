@@ -1833,8 +1833,36 @@ class AppRouter {
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  async syncAdminGroupsWithCloud() {
+    try {
+      const base = this.getApiBase();
+      const res = await fetch(`${base}/api/challenges?adminGroups=1&t=${Date.now()}`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.adminGroups)) {
+          const localList = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+          const map = new Map();
+          localList.forEach(g => { if (g && g.id) map.set(g.id, g); });
+          data.adminGroups.forEach(cg => {
+            if (!cg || !cg.id) return;
+            const local = map.get(cg.id);
+            if (!local || (cg.updatedAt || 0) >= (local.updatedAt || 0)) {
+              map.set(cg.id, cg);
+            }
+          });
+          window.appState.adminGroups = Array.from(map.values());
+          if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+          if (this.currentView === 'home' && window.HomeView && typeof window.HomeView.render === 'function') {
+            window.HomeView.render();
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
   async syncGroupsWithCloud() {
     try {
+      await this.syncAdminGroupsWithCloud();
       if (window.TeacherView && typeof window.TeacherView.syncGroupsFromCloud === 'function') {
         await window.TeacherView.syncGroupsFromCloud();
       } else {
@@ -1861,6 +1889,75 @@ class AppRouter {
     } catch(e) {}
   }
 
+  matchInstitutionalDomain(email, domain) {
+    const uEmail = String(email || '').toLowerCase().trim();
+    const rawDomain = String(domain || '').toLowerCase().trim();
+    if (!uEmail || !rawDomain) return false;
+    const cleanDomain = rawDomain.replace(/^@/, '');
+    if (!cleanDomain) return false;
+    const atIdx = uEmail.lastIndexOf('@');
+    if (atIdx < 0) return false;
+    const userHost = uEmail.slice(atIdx + 1);
+    return userHost === cleanDomain || userHost.startsWith(cleanDomain + '.') || uEmail.endsWith('@' + cleanDomain);
+  }
+
+  getAdminGroupsForUser(user) {
+    const u = user || window.appState?.currentUser;
+    if (!u || u.isGuest || !u.email) return [];
+    const adminGroups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    return adminGroups.filter(grp => grp && this.matchInstitutionalDomain(u.email, grp.institutionDomain));
+  }
+
+  syncStudentToAdminGroup(grp, user, progressObj = null) {
+    if (!grp || !user || !user.email) return;
+    if (!Array.isArray(grp.students)) grp.students = [];
+    const uEmail = String(user.email || '').toLowerCase().trim();
+    const uId = String(user.id || '').trim();
+    const idx = grp.students.findIndex(s => s && ((uEmail && String(s.email || '').toLowerCase().trim() === uEmail) || (uId && String(s.id || '').trim() === uId)));
+    const prev = idx >= 0 ? grp.students[idx] : {};
+    const studentEntry = {
+      ...prev,
+      id: prev.id || uId || ('st_' + Date.now()),
+      name: user.name || user.username || prev.name || 'Estudiante',
+      email: uEmail,
+      avatar: user.avatar || prev.avatar || '🎓',
+      completed: Boolean((progressObj && progressObj.isCompleted) || (progressObj && progressObj.completed) || prev.completed),
+      score: Math.max(Number(prev.score || 0), Number(progressObj?.score || 0)),
+      accuracy: Math.max(Number(prev.accuracy || 0), Number(progressObj?.accuracy || 0)),
+      attemptsCount: Math.max(Number(prev.attemptsCount || 0), Number(progressObj?.attemptsCount || 0)),
+      xpEarned: Math.max(Number(prev.xpEarned || 0), Number(progressObj?.xpEarned || 0)),
+      completedAt: progressObj?.completedAt || prev.completedAt || '',
+      lastSeenAt: Date.now()
+    };
+    if (idx >= 0) grp.students[idx] = studentEntry;
+    else grp.students.push(studentEntry);
+    grp.updatedAt = Date.now();
+    try { if (typeof saveGlobalState === 'function') saveGlobalState(window.appState); } catch (e) {}
+
+    // Sincronizar con la nube para que el Admin vea al estudiante y su progreso en tiempo real
+    try {
+      const base = this.getApiBase();
+      fetch(`${base}/api/challenges`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'SYNC_ADMIN_GROUP_STUDENT', groupId: grp.id, student: studentEntry })
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
+  reportInstitutionalExamProgress(user, challenge, resObj) {
+    const u = user || window.appState?.currentUser;
+    if (!u || !u.email) return;
+    const matchedGroups = this.getAdminGroupsForUser(u);
+    matchedGroups.forEach(grp => {
+      const targetId = String(challenge?.id || '').trim();
+      const grpExamIds = [grp.activeExamId, ...(Array.isArray(grp.assignedExamIds) ? grp.assignedExamIds : [])].filter(Boolean).map(String);
+      if (!targetId || grpExamIds.length === 0 || grpExamIds.includes(targetId)) {
+        this.syncStudentToAdminGroup(grp, u, resObj);
+      }
+    });
+  }
+
   isUserInGroup(user, grp) {
     if (!user || !grp) return false;
     const u = user;
@@ -1870,34 +1967,13 @@ class AppRouter {
     const uUser = String(u.username || '').trim().toLowerCase();
     const grpCode = String(grp.accessCode || '').replace(/\D/g, '').trim();
 
-    // 0. Filtro Automático por Dominio o Correo Institucional (ej: @outlook.com, outlook, @colegio.edu.co)
-    const rawDomain = String(grp.institutionDomain || grp.institution_domain || grp.domain || '').toLowerCase().trim();
-    if (rawDomain && uEmail) {
-      const cleanDomain = rawDomain.replace(/^@/, '');
-      if (cleanDomain && (uEmail.endsWith('@' + cleanDomain) || uEmail.includes('@' + cleanDomain) || uEmail.endsWith(rawDomain))) {
-        if (!Array.isArray(grp.students)) grp.students = [];
-        const inList = grp.students.some(m => m && ((m.email && m.email.toLowerCase() === uEmail) || (m.id && m.id === u.id)));
-        if (!inList && u.id) {
-          grp.students.push({
-            id: u.id,
-            name: u.name || u.username || 'Estudiante',
-            email: uEmail,
-            avatar: u.avatar || '🎓',
-            score: 0
-          });
-          grp.studentsCount = Math.max(30, grp.students.length);
-        }
-        return true;
-      }
-    }
-
-    // 1. Vinculación directa por código o ID de grupo
+    // 1. Vinculación directa por código o ID de grupo (grupos de profesor)
     if (u.groupId && String(u.groupId) === String(grp.id)) return true;
     if (u.groupCode && grpCode && String(u.groupCode).replace(/\D/g, '').trim() === grpCode) return true;
     const localCode = String(localStorage.getItem('mentix_student_group_code') || '').replace(/\D/g, '').trim();
     if (localCode && grpCode && localCode === grpCode) return true;
 
-    // 2. Miembros registrados en el grupo
+    // 2. Miembros registrados en el grupo docente
     const members = Array.isArray(grp.students) ? grp.students : [];
     return members.some(m => {
       if (!m) return false;
@@ -1922,18 +1998,19 @@ class AppRouter {
   getScheduledExamsForUser(user) {
     const u = user || window.appState?.currentUser;
     if (!u || u.isGuest) return [];
-    const groups = Array.isArray(window.appState?.groups) ? window.appState.groups : [];
     const now = Date.now();
     const result = [];
     const seenExamIds = new Set();
 
-    groups.forEach(grp => {
-      if (!grp || !this.isUserInGroup(u, grp)) return;
-
+    const pushGroupExams = (grp, isInstitutionalAdmin = false) => {
       const examIds = [];
       if (grp.activeExamId) examIds.push(grp.activeExamId);
       if (Array.isArray(grp.assignedExamIds)) {
         grp.assignedExamIds.forEach(id => { if (id && !examIds.includes(id)) examIds.push(id); });
+      }
+      if (grp.examId && !examIds.includes(grp.examId)) examIds.push(grp.examId);
+      if (Array.isArray(grp.examIds)) {
+        grp.examIds.forEach(id => { if (id && !examIds.includes(id)) examIds.push(id); });
       }
 
       examIds.forEach(examId => {
@@ -1954,8 +2031,9 @@ class AppRouter {
           ...exam,
           _groupName: grp.name || 'Tu Grupo',
           _groupId: grp.id,
-          _groupCode: grp.accessCode,
+          _groupCode: grp.accessCode || '',
           _institutionDomain: grp.institutionDomain || '',
+          _isInstitutionalAdmin: isInstitutionalAdmin,
           _scheduledAt: grp.scheduledAt || '',
           _scheduledDate: formattedDate,
           _isGroupAssigned: true,
@@ -1970,15 +2048,34 @@ class AppRouter {
           formattedDate
         });
       });
+    };
+
+    // 1. Primero revisar Grupos Institucionales del Admin (por dominio de correo institucional)
+    const adminMatched = this.getAdminGroupsForUser(u);
+    if (adminMatched.length > 0) {
+      adminMatched.forEach(grp => pushGroupExams(grp, true));
+      return result;
+    }
+
+    // 2. Si no pertenece a un grupo institucional, revisar grupos docentes por código
+    const teacherGroups = Array.isArray(window.appState?.groups) ? window.appState.groups : [];
+    teacherGroups.forEach(grp => {
+      if (!grp || !this.isUserInGroup(u, grp)) return;
+      pushGroupExams(grp, false);
     });
     return result;
   }
 
   async checkAndShowScheduledExamsOnLogin(user) {
     try {
+      await this.syncAdminGroupsWithCloud();
       if (window.TeacherView && typeof window.TeacherView.syncGroupsFromCloud === 'function') {
         await window.TeacherView.syncGroupsFromCloud();
       }
+      // Auto-registrar entrada del estudiante institucional en su grupo de Admin
+      const matchedAdminGroups = this.getAdminGroupsForUser(user);
+      matchedAdminGroups.forEach(grp => this.syncStudentToAdminGroup(grp, user));
+
       const scheduled = this.getScheduledExamsForUser(user);
       if (scheduled.length === 0) return;
 
@@ -2040,32 +2137,13 @@ class AppRouter {
   }
 
   finishAuth(user, message, isNewRegistration = false) {
-    // Auto-vincular al grupo por correo institucional si coincide
+    // Auto-vincular al Grupo Institucional del Admin por correo institucional (independiente de grupos de profesor)
     if (user && user.email) {
-      const uEm = user.email.toLowerCase().trim();
-      const groups = Array.isArray(window.appState?.groups) ? window.appState.groups : [];
-      const matchedByDomain = groups.find(g => {
-        const rawDomain = String(g.institutionDomain || g.institution_domain || g.domain || '').toLowerCase().trim();
-        if (!rawDomain) return false;
-        const cleanDomain = rawDomain.replace(/^@/, '');
-        return cleanDomain && (uEm.endsWith('@' + cleanDomain) || uEm.includes('@' + cleanDomain) || uEm.endsWith(rawDomain));
-      });
-      if (matchedByDomain) {
-        user.groupId = matchedByDomain.id;
-        user.groupCode = matchedByDomain.accessCode;
-        if (!Array.isArray(matchedByDomain.students)) matchedByDomain.students = [];
-        const inGrp = matchedByDomain.students.some(s => s && ((s.email && s.email.toLowerCase() === uEm) || (s.id && s.id === user.id)));
-        if (!inGrp) {
-          matchedByDomain.students.push({
-            id: user.id || ('st_' + Date.now()),
-            name: user.name || user.username || 'Estudiante',
-            email: user.email,
-            avatar: user.avatar || '🎓',
-            score: 0
-          });
-          matchedByDomain.studentsCount = Math.max(30, matchedByDomain.students.length);
-        }
-        try { localStorage.setItem('mentix_student_group_code', matchedByDomain.accessCode); } catch(e) {}
+      const matchedAdminGroups = this.getAdminGroupsForUser(user);
+      if (matchedAdminGroups.length > 0) {
+        user.adminGroupId = matchedAdminGroups[0].id;
+        user.institutionDomain = matchedAdminGroups[0].institutionDomain || '';
+        matchedAdminGroups.forEach(grp => this.syncStudentToAdminGroup(grp, user));
       }
     }
 
@@ -2272,20 +2350,21 @@ class AppRouter {
       }
     }
 
+    // Auto-vincular al Grupo Institucional del Admin si su correo coincide (ej. @outlook.com)
+    await this.syncAdminGroupsWithCloud();
+    const matchedAdminGroups = this.getAdminGroupsForUser(newUser);
+    if (matchedAdminGroups.length > 0) {
+      newUser.adminGroupId = matchedAdminGroups[0].id;
+      newUser.institutionDomain = matchedAdminGroups[0].institutionDomain || '';
+      matchedAdminGroups.forEach(grp => this.syncStudentToAdminGroup(grp, newUser));
+    }
+
     if (!matchedGroup) {
       const emailLower = email.toLowerCase();
       const nameLower = name.toLowerCase();
       matchedGroup = (window.appState?.groups || []).find(g => {
         if (!g) return false;
-        // 1. Dominio institucional automático (ej: @outlook.com)
-        const rawDomain = String(g.institutionDomain || g.institution_domain || g.domain || '').toLowerCase().trim();
-        if (rawDomain && emailLower) {
-          const cleanDomain = rawDomain.replace(/^@/, '');
-          if (cleanDomain && (emailLower.endsWith('@' + cleanDomain) || emailLower.includes('@' + cleanDomain) || emailLower.endsWith(rawDomain))) {
-            return true;
-          }
-        }
-        // 2. Miembro pre-inscrito por el docente
+        // Miembro pre-inscrito por el docente
         if (Array.isArray(g.students)) {
           return g.students.some(s => s && (
             (s.email && s.email.toLowerCase() === emailLower) ||

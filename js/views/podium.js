@@ -376,6 +376,9 @@ window.PodiumView = {
           } catch(e) {}
         }
         localStorage.setItem(`mentix_exam_result_${u.id}_${ch.id}`, JSON.stringify(resObj));
+        if (window.appRouter && typeof window.appRouter.reportInstitutionalExamProgress === 'function') {
+          window.appRouter.reportInstitutionalExamProgress(u, ch, resObj);
+        }
       }
     } catch(e) {}
 
