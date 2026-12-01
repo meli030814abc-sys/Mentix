@@ -261,17 +261,41 @@ function ghHeaders() {
   return h;
 }
 
+async function readGitHubFileContent(ghData) {
+  if (!ghData) return '';
+  if (ghData.content && String(ghData.content).trim()) {
+    return Buffer.from(String(ghData.content), 'base64').toString('utf8');
+  }
+  if (ghData.sha) {
+    try {
+      const blobRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/git/blobs/${ghData.sha}`, {
+        headers: ghHeaders(),
+        cache: 'no-store'
+      });
+      if (blobRes.ok) {
+        const blob = await blobRes.json();
+        if (blob && blob.content) {
+          return Buffer.from(String(blob.content), 'base64').toString('utf8');
+        }
+      }
+    } catch (e) {}
+  }
+  if (ghData.download_url) {
+    try {
+      const sep = ghData.download_url.includes('?') ? '&' : '?';
+      const rawRes = await fetch(`${ghData.download_url}${sep}t=${Date.now()}`, { headers: ghHeaders(), cache: 'no-store' });
+      if (rawRes.ok) return await rawRes.text();
+    } catch (e) {}
+  }
+  return '';
+}
+
 async function readGitHubJsonFile(filePath, fallbackVal) {
   try {
-    const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${filePath}?ref=${DATA_BRANCH}`, { headers: ghHeaders(), cache: 'no-store' });
+    const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${filePath}?ref=${DATA_BRANCH}&t=${Date.now()}`, { headers: ghHeaders(), cache: 'no-store' });
     if (r.ok) {
       const d = await r.json();
-      let str = '';
-      if (d.content) str = Buffer.from(d.content, 'base64').toString('utf8');
-      else if (d.download_url) {
-        const rawRes = await fetch(d.download_url, { cache: 'no-store' });
-        if (rawRes.ok) str = await rawRes.text();
-      }
+      const str = await readGitHubFileContent(d);
       if (str) {
         return { data: JSON.parse(str), sha: d.sha };
       }
@@ -887,13 +911,7 @@ export default async function handler(req, res) {
 
       if (ghRes.ok) {
         const ghData = await ghRes.json();
-        let contentStr = '';
-        if (ghData.content) {
-          contentStr = Buffer.from(ghData.content, 'base64').toString('utf8');
-        } else if (ghData.download_url) {
-          const rawRes = await fetch(`${ghData.download_url}?t=${Date.now()}`, { cache: 'no-store' });
-          if (rawRes.ok) contentStr = await rawRes.text();
-        }
+        const contentStr = await readGitHubFileContent(ghData);
         if (contentStr) {
           const challenges = JSON.parse(contentStr);
           if (Array.isArray(challenges)) {
@@ -1721,12 +1739,11 @@ export default async function handler(req, res) {
           if (ghGet.ok) {
             const ghData = await ghGet.json();
             currentSha = ghData.sha;
-            let contentStr = '';
-            if (ghData.content) {
-              contentStr = Buffer.from(ghData.content, 'base64').toString('utf8');
-            } else if (ghData.download_url) {
-              const rawRes = await fetch(ghData.download_url, { cache: 'no-store' });
-              if (rawRes.ok) contentStr = await rawRes.text();
+            const contentStr = await readGitHubFileContent(ghData);
+            if (!contentStr && currentSha) {
+              // Nunca sobrescribir el archivo completo si falló la lectura del contenido existente
+              await new Promise(r => setTimeout(r, 500));
+              continue;
             }
             if (contentStr) {
               currentChallenges = JSON.parse(contentStr);
