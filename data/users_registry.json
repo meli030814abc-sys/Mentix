@@ -174,5 +174,21 @@
     "lastLoginAt": "2026-12-01T19:12:35.778Z",
     "pwd": "b2165de07f78de23b7ae47926c632c097ee35100317c827f744199f6a484098a",
     "createdAt": "2026-12-01T19:12:35.778Z"
+  },
+  {
+    "id": "user_1796152429516",
+    "name": "Eimys",
+    "username": "Mentilonagh",
+    "email": "canonsat@gmail.com",
+    "avatar": "sofia",
+    "role": "admin",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-01T19:13:50.863Z",
+    "pwd": "19e98d854080648370df4e3241e2a2ff63357a160a5981066566d96d3dee1051",
+    "createdAt": "2026-12-01T19:13:50.863Z"
   }
 ]
