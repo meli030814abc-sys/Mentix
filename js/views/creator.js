@@ -3582,9 +3582,9 @@ d) Insulina`;
     let inQuotes = false;
     for (let i = 0; i < line.length; i++) {
       const ch = line[i];
-      if (ch === '"' || ch === "'") {
-        if (inQuotes && line[i + 1] === ch) {
-          cur += ch;
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          cur += '"';
           i++;
         } else {
           inQuotes = !inQuotes;
@@ -3597,7 +3597,7 @@ d) Insulina`;
       }
     }
     cols.push(cur.trim());
-    return cols.map(c => c.replace(/^["']|["']$/g, '').trim());
+    return cols.map(c => c.replace(/^"|"$/g, '').trim());
   },
 
   parseCaseStudyFromText(rawText) {
@@ -3771,31 +3771,269 @@ d) Insulina`;
       } catch (e) {}
     }
 
-    // 2. Detectar si es formato CSV / TSV / Excel tabulado
+    // 2. Detectar si es formato CSV / TSV / Excel tabulado (con reconocimiento inteligente de encabezados y hoja de respuestas)
     const allLines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     const delimitedRows = [];
     for (const l of allLines) {
       if (l.includes('\t') || l.includes(';') || l.includes(',')) {
         const cols = this.parseDelimitedLine(l);
-        if (cols.length >= 3) {
+        if (cols.length >= 2) {
           delimitedRows.push(cols);
         }
       }
     }
 
-    // Si al menos 2 filas o más del 40% de las líneas son tabulares con 3+ columnas
+    // Si al menos 2 filas o más del 40% de las líneas son tabulares con 2+ columnas
     if (delimitedRows.length >= 2 || (delimitedRows.length >= 1 && allLines.length <= 2)) {
-      const results = [];
-      for (const cleanCols of delimitedRows) {
-        if (/^(pregunta|question|enunciado|item|pregunta\/tema)/i.test(cleanCols[0]) && /opci[oó]n|answer|respuesta|correcta/i.test(cleanCols[1])) {
+      const normHdr = (s) => String(s || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const resolveAnswerIndex = (rawVal, rawText, optionsList) => {
+        const val = String(rawVal || '').trim();
+        if (/^[a-fA-F]$/.test(val)) {
+          const idx = ['a', 'b', 'c', 'd', 'e', 'f'].indexOf(val.toLowerCase());
+          if (idx >= 0 && idx < optionsList.length) return idx;
+        }
+        const letterPrefix = val.match(/^(?:opcion|option|respuesta|rta|letra)?\s*([a-fA-F])(?:[\.\)\:]|$)/i);
+        if (letterPrefix) {
+          const idx = ['a', 'b', 'c', 'd', 'e', 'f'].indexOf(letterPrefix[1].toLowerCase());
+          if (idx >= 0 && idx < optionsList.length) return idx;
+        }
+        if (/^[1-6]$/.test(val)) {
+          const idx = parseInt(val, 10) - 1;
+          if (idx >= 0 && idx < optionsList.length) return idx;
+        }
+        if (/^(verdadero|true)$/i.test(val)) return 0;
+        if (/^(falso|false)$/i.test(val)) return Math.min(1, optionsList.length - 1);
+
+        // Buscar por coincidencia exacta o parcial con el texto de la respuesta
+        const candidates = [rawText, rawVal].map(x => normHdr(x)).filter(Boolean);
+        for (const cand of candidates) {
+          const exactIdx = optionsList.findIndex(o => normHdr(o) === cand);
+          if (exactIdx >= 0) return exactIdx;
+        }
+        for (const cand of candidates) {
+          if (cand.length >= 4) {
+            const partIdx = optionsList.findIndex(o => normHdr(o).includes(cand) || cand.includes(normHdr(o)));
+            if (partIdx >= 0) return partIdx;
+          }
+        }
+        return -1;
+      };
+
+      const detectQuestionHeader = (cols) => {
+        const norm = cols.map(normHdr);
+        let idCol = -1;
+        let topicCol = -1;
+        let questionCol = -1;
+        let answerCol = -1;
+        let answerTextCol = -1;
+        let timeCol = -1;
+        let pointsCol = -1;
+        const optionCols = [];
+
+        norm.forEach((h, idx) => {
+          if (!h) return;
+          if (idCol === -1 && /^(id|no\.?|n°|nº|#|num|numero|codigo|item|orden)$/.test(h)) {
+            idCol = idx;
+          } else if (topicCol === -1 && /^(tema|topic|categoria|materia|area|modulo|unidad|subtema|seccion|dominio|eje)$/.test(h)) {
+            topicCol = idx;
+          } else if (questionCol === -1 && /^(pregunta|question|enunciado|reactivo|consigna|texto de pregunta|pregunta \/ enunciado)$/.test(h)) {
+            questionCol = idx;
+          } else if (/^(opcion|option|alternativa|inciso|respuesta\s*[a-f1-6]|resp\s*[a-f1-6]|[a-f])(\s*[a-f1-6])?$/.test(h)) {
+            optionCols.push(idx);
+          } else if (answerCol === -1 && /^(respuesta correcta|correcta|correct answer|clave|solucion|rta|respuesta|letra correcta|answer|correct)$/.test(h)) {
+            answerCol = idx;
+          } else if (answerTextCol === -1 && /^(texto de respuesta|respuesta texto|explicacion|justificacion|retroalimentacion|feedback)$/.test(h)) {
+            answerTextCol = idx;
+          } else if (timeCol === -1 && /^(tiempo|time|segundos|duracion)$/.test(h)) {
+            timeCol = idx;
+          } else if (pointsCol === -1 && /^(puntos|points|puntaje|valor)$/.test(h)) {
+            pointsCol = idx;
+          }
+        });
+
+        if (questionCol !== -1 && optionCols.length >= 2) {
+          return { idCol, topicCol, questionCol, optionCols, answerCol, answerTextCol, timeCol, pointsCol };
+        }
+        if (questionCol !== -1 && cols.length >= questionCol + 3) {
+          // Si tiene columna Pregunta pero encabezados de opciones no estándar, tomar columnas restantes no-metadato
+          const used = new Set([idCol, topicCol, questionCol, answerCol, answerTextCol, timeCol, pointsCol].filter(x => x >= 0));
+          const inferredOpts = [];
+          for (let i = questionCol + 1; i < cols.length; i++) {
+            if (!used.has(i)) inferredOpts.push(i);
+          }
+          if (inferredOpts.length >= 2) {
+            return { idCol, topicCol, questionCol, optionCols: inferredOpts, answerCol, answerTextCol, timeCol, pointsCol };
+          }
+        }
+        return null;
+      };
+
+      const detectAnswerKeyHeader = (cols) => {
+        const norm = cols.map(normHdr);
+        let idCol = -1;
+        let answerCol = -1;
+        let answerTextCol = -1;
+        let hasQuestionOrOpts = false;
+
+        norm.forEach((h, idx) => {
+          if (!h) return;
+          if (/^(pregunta|question|enunciado|opcion|option|alternativa)/.test(h)) {
+            hasQuestionOrOpts = true;
+          } else if (idCol === -1 && /^(id|no\.?|n°|nº|#|num|numero|codigo|item|pregunta id)$/.test(h)) {
+            idCol = idx;
+          } else if (answerCol === -1 && /^(respuesta correcta|correcta|correct answer|clave|solucion|rta|letra|answer|correct|respuesta)$/.test(h)) {
+            answerCol = idx;
+          } else if (answerTextCol === -1 && /^(texto de respuesta|respuesta texto|texto|explicacion|justificacion|descripcion)$/.test(h)) {
+            answerTextCol = idx;
+          }
+        });
+
+        if (!hasQuestionOrOpts && idCol !== -1 && (answerCol !== -1 || answerTextCol !== -1)) {
+          return { idCol, answerCol, answerTextCol };
+        }
+        return null;
+      };
+
+      // Fase A: Escanear si el archivo tiene encabezados estructurados (soporta tabla de preguntas + tabla separada de respuestas por ID)
+      let hasAnyStructuredHeader = false;
+      let activeMode = null; // 'questions' | 'answer_key'
+      let qHeader = null;
+      let kHeader = null;
+      const structuredEntries = [];
+      const answerKeyMap = new Map();
+
+      for (const row of delimitedRows) {
+        const qH = detectQuestionHeader(row);
+        if (qH) {
+          hasAnyStructuredHeader = true;
+          activeMode = 'questions';
+          qHeader = qH;
+          continue;
+        }
+        const kH = detectAnswerKeyHeader(row);
+        if (kH) {
+          hasAnyStructuredHeader = true;
+          activeMode = 'answer_key';
+          kHeader = kH;
           continue;
         }
 
-        const qText = cleanCols[0].replace(/^[-=~#*_]{2,}\s*[^-\n=]+\s*[-=~#*_]{2,}/g, '').trim();
+        if (activeMode === 'answer_key' && kHeader) {
+          const rowId = String(row[kHeader.idCol] || '').trim();
+          if (!rowId) continue;
+          const ansVal = kHeader.answerCol >= 0 ? String(row[kHeader.answerCol] || '').trim() : '';
+          const ansTxt = kHeader.answerTextCol >= 0 ? String(row[kHeader.answerTextCol] || '').trim() : '';
+          if (ansVal || ansTxt) {
+            answerKeyMap.set(rowId.toLowerCase(), { ansVal, ansTxt });
+          }
+          continue;
+        }
+
+        if (activeMode === 'questions' && qHeader) {
+          const qText = String(row[qHeader.questionCol] || '').trim();
+          if (!qText) continue;
+
+          const rowId = qHeader.idCol >= 0 ? String(row[qHeader.idCol] || '').trim() : '';
+          const topic = qHeader.topicCol >= 0 ? String(row[qHeader.topicCol] || '').trim() : '';
+          let inlineCorrectIdx = -1;
+
+          const optCols = qHeader.optionCols
+            .map(idx => String(row[idx] || '').trim())
+            .map((opt, idx) => {
+              let clean = opt;
+              if (/\*|✓|\[x\]|\(x\)|\(correcta\)|\(correct\)/i.test(clean)) {
+                if (inlineCorrectIdx === -1) inlineCorrectIdx = idx;
+                clean = clean.replace(/\*|✓|\[x\]|\(x\)|\(correcta\)|\(correct\)/gi, '').trim();
+              }
+              return clean.replace(/^(?:[a-fA-F1-6][\.\)\-]|[-*•])\s*/, '').trim();
+            })
+            .filter(Boolean);
+
+          if (optCols.length < 2) continue;
+
+          const rawAns = qHeader.answerCol >= 0 ? String(row[qHeader.answerCol] || '').trim() : '';
+          const rawAnsTxt = qHeader.answerTextCol >= 0 ? String(row[qHeader.answerTextCol] || '').trim() : '';
+          const timeVal = qHeader.timeCol >= 0 ? parseInt(row[qHeader.timeCol], 10) : NaN;
+          const ptsVal = qHeader.pointsCol >= 0 ? parseInt(row[qHeader.pointsCol], 10) : NaN;
+
+          structuredEntries.push({
+            rowId,
+            topic,
+            qText,
+            optCols,
+            inlineCorrectIdx,
+            rawAns,
+            rawAnsTxt,
+            timeLimit: !isNaN(timeVal) ? timeVal : undefined,
+            points: !isNaN(ptsVal) ? ptsVal : undefined
+          });
+        }
+      }
+
+      if (hasAnyStructuredHeader && structuredEntries.length > 0) {
+        const results = structuredEntries.map((entry, idx) => {
+          let correctIdx = entry.inlineCorrectIdx;
+
+          // 1. Intentar con respuesta en la misma fila
+          if (correctIdx === -1 && (entry.rawAns || entry.rawAnsTxt)) {
+            correctIdx = resolveAnswerIndex(entry.rawAns, entry.rawAnsTxt, entry.optCols);
+          }
+
+          // 2. Intentar con la tabla/hoja de Respuestas Correctas vinculada por ID
+          const lookupKey = (entry.rowId || String(idx + 1)).toLowerCase();
+          if (correctIdx === -1 && answerKeyMap.has(lookupKey)) {
+            const keyEntry = answerKeyMap.get(lookupKey);
+            correctIdx = resolveAnswerIndex(keyEntry.ansVal, keyEntry.ansTxt, entry.optCols);
+          }
+
+          if (correctIdx < 0 || correctIdx >= entry.optCols.length) correctIdx = 0;
+
+          const isBool = entry.optCols.length === 2 && (
+            entry.optCols[0].toLowerCase().includes('verdadero') || entry.optCols[0].toLowerCase().includes('falso') ||
+            entry.optCols[1].toLowerCase().includes('verdadero') || entry.optCols[1].toLowerCase().includes('falso')
+          );
+
+          const item = this.buildQuestionItem(
+            entry.qText,
+            entry.optCols,
+            correctIdx,
+            isBool ? 'boolean' : 'single',
+            entry.timeLimit,
+            entry.points
+          );
+          if (entry.topic) item.topic = entry.topic;
+          return item;
+        });
+
+        if (results.length > 0) return results;
+      }
+
+      // Fase B: Respaldo para archivos CSV sin fila de encabezados
+      const results = [];
+      for (const cleanCols of delimitedRows) {
+        if (cleanCols.length < 3) continue;
+        if (/^(id|n°|#|pregunta|question|enunciado|item|tema)/i.test(cleanCols[0]) && /tema|pregunta|opci[oó]n|answer|respuesta|correcta/i.test(cleanCols[1])) {
+          continue;
+        }
+
+        // Detectar si la fila viene sin encabezado pero con formato [ID, Tema, Pregunta, OptA, OptB, ...]
+        let qColIdx = 0;
+        if (/^\d+$/.test(cleanCols[0]) && cleanCols.length >= 5) {
+          if (/[¿?]/.test(cleanCols[2])) qColIdx = 2;
+          else if (/[¿?]/.test(cleanCols[1])) qColIdx = 1;
+        }
+
+        const qText = cleanCols[qColIdx].replace(/^[-=~#*_]{2,}\s*[^-\n=]+\s*[-=~#*_]{2,}/g, '').trim();
         if (!qText) continue;
 
         let lastCol = cleanCols[cleanCols.length - 1];
-        let optCols = cleanCols.slice(1);
+        let optCols = cleanCols.slice(qColIdx + 1);
         let correctIdx = 0;
         let isAnswerInLastCol = false;
 
