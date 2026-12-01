@@ -2438,7 +2438,7 @@
     "accessMode": "public",
     "displayOrder": 1,
     "createdAt": "2026-11-25T00:29:14.804Z",
-    "updatedAt": "2026-12-01T17:04:13.972Z",
+    "updatedAt": "2026-12-01T17:04:13.081Z",
     "landingConfig": {
       "publicName": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
       "slug": "diagnostico-de-gobierno-de-datos-universidad-colegio-mayor-de-cu",
@@ -2582,7 +2582,7 @@
     "submittedForApproval": true,
     "startDate": "2026-11-25",
     "endDate": "2029-08-05",
-    "currentStep": 15,
+    "currentStep": 14,
     "completedSteps": [
       1,
       2,
@@ -3014,7 +3014,7 @@
         15,
         16
       ],
-      "currentStep": 15,
+      "currentStep": 14,
       "author": "Juan Esteban Rosero Jimenez",
       "authorId": "user_1795545770936",
       "ownerId": "user_1795545770936",
@@ -3041,7 +3041,7 @@
         "collaborators": ""
       },
       "createdAt": "2026-11-25T00:29:14.804Z",
-      "updatedAt": "2026-12-01T17:04:13.485Z",
+      "updatedAt": "2026-12-01T17:04:12.614Z",
       "progress": 100,
       "calculatedProgress": 100,
       "heroBanner": "https://mentixs.vercel.app/api/challenges?img=data%2Fuploads%2Fdraft%2F1795566538564_r3c9_asset.jpg",
