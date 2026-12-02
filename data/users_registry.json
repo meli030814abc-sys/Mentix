@@ -191,5 +191,22 @@
     "lastLoginAt": "2026-12-02T20:03:36.361Z",
     "pwd": "dc79c880595fb69a4f9ed3c972eb9033e24351c88140e8ec635be814ce2603b5",
     "createdAt": "2026-12-02T20:02:21.126Z"
+  },
+  {
+    "id": "user_1796170904063",
+    "name": "Melisa4",
+    "username": "Mentilona5",
+    "email": "gatitaxd679@gmail.com13",
+    "avatar": "sofia",
+    "role": "student",
+    "xp": 600,
+    "level": 2,
+    "levelName": "Explorador",
+    "institution": "Comunidad MENTIX",
+    "provider": "local",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-02T20:05:53.219Z",
+    "pwd": "5e60e89884b7d2be795e0433db19487fd260a5cc7b48ce6de3556d348279384e",
+    "createdAt": "2026-12-02T20:05:53.219Z"
   }
 ]
