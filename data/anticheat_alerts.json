@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796172567481_zimk",
+    "examId": "reto_1796162068851",
+    "examTitle": "Transformación Digital",
+    "studentName": "Invitado",
+    "studentId": "solo_player",
+    "reason": "Pérdida de foco / apertura de otra ventana o aplicación",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796172567481
+  },
+  {
     "id": "ac_1796172487947_1kf6",
     "examId": "reto_1796161839114",
     "examTitle": "La Tecnología",
