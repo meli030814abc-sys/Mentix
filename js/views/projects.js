@@ -213,21 +213,9 @@ window.ProjectsView = {
     return false;
   },
 
-  DEFAULT_HERO_BANNER_URL: 'assets/projects_ui/projectx_galaxy_hero_bg.jpg?v=20261202_285',
+  DEFAULT_HERO_BANNER_URL: 'assets/projects_ui/projectx_galaxy_hero_bg.jpg?v=20261202_286',
 
   getHeroBannerUrl() {
-    const isStaleBanner = (u) => typeof u === 'string' && (
-      u.includes('photo-1526374965328-7f61d4dc18c5') ||
-      u.includes('projectx_hero_banner.jpg') ||
-      u.includes('projectx_hero_art.jpg')
-    );
-    if (window.appState && window.appState.projectsHeroBanner && !isStaleBanner(window.appState.projectsHeroBanner)) {
-      return window.appState.projectsHeroBanner;
-    }
-    try {
-      const saved = localStorage.getItem('mentix_projects_hero_banner') || localStorage.getItem('mentix_admin_hero_banner') || localStorage.getItem('te_reto_projects_hero_banner') || localStorage.getItem('te_reto_hero_banner');
-      if (saved && saved.trim() && !isStaleBanner(saved.trim())) return saved.trim();
-    } catch (e) {}
     return this.DEFAULT_HERO_BANNER_URL;
   },
 
@@ -4061,7 +4049,6 @@ window.ProjectsView = {
               src="${this.getHeroBannerUrl()}" 
               alt="Galaxia ProjectX - Gestión de proyectos 3D - MENTIX" 
               class="saas-hero-unified-bg"
-              style="${this.buildHeroBannerImgCss()}" 
             />
             <div class="saas-hero-unified-scrim" aria-hidden="true"></div>
             <div class="saas-hero-cosmic-inner">
@@ -4082,20 +4069,8 @@ window.ProjectsView = {
                   </div>
                 </div>
 
-                <!-- Topbar Right: Admin Badge (solo admin) + Bell + User Pill -->
+                <!-- Topbar Right: Bell + User Pill -->
                 <div style="display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0;">
-                  ${isAdmin ? `
-                    <div 
-                      onclick="window.ProjectsView.openMainHeroBannerPicker()" 
-                      title="Cambiar Banner Principal (Exclusivo Administradores)"
-                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: rgba(7,23,57,0.88); border: 1.5px solid #00f5d4; color: #00f5d4; padding: 0.38rem 0.95rem; border-radius: 9999px; font-size: 0.78rem; font-weight: 800; cursor: pointer; box-shadow: 0 0 15px rgba(0, 245, 212, 0.35); transition: transform 0.2s ease;"
-                      onmouseenter="this.style.transform='scale(1.04)';"
-                      onmouseleave="this.style.transform='scale(1)';"
-                    >
-                      <span style="font-size: 1rem;">🎨</span>
-                      <span>Cambiar Banner</span>
-                    </div>
-                  ` : ''}
 
                   <!-- Bell with Badge -->
                   <div 
@@ -4241,32 +4216,6 @@ window.ProjectsView = {
 
                 <!-- Espacio derecho abierto para lucir la escena 3D integrada en el fondo galaxia -->
                 <div class="saas-projectx-right" aria-hidden="true"></div>
-
-                <!-- BOTONES FLOTANTES PARA CAMBIAR Y ENCUADRAR BANNER (EXCLUSIVO ADMINISTRADORES) -->
-                ${isAdmin ? `
-                <div class="mentix-banner-admin-controls" style="position: absolute; top: 0.65rem; right: 1rem; z-index: 10; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end;">
-                  <button 
-                    type="button" 
-                    onclick="window.ProjectsView.openHeroBannerRepositionMode('mentix-projects-hero-banner-img')" 
-                    title="Mover, centrar o mostrar completo el fondo del banner"
-                    style="display: inline-flex; align-items: center; gap: 0.4rem; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); color: #0f172a; border: 2px solid #0ea5e9; border-radius: 9999px; padding: 0.42rem 0.9rem; font-size: 0.8rem; font-weight: 900; cursor: pointer; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.3);"
-                  >
-                    <span>✋</span>
-                    <span>Encuadrar</span>
-                  </button>
-                  <button 
-                    type="button" 
-                    onclick="window.ProjectsView.openMainHeroBannerPicker()" 
-                    title="Cambiar imagen o fondo de este Banner Principal (Exclusivo Administradores)"
-                    class="mentix-change-main-banner-btn"
-                    style="display: inline-flex; align-items: center; gap: 0.45rem; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); color: #0f172a; border: 2px solid #0284c7; border-radius: 9999px; padding: 0.44rem 1.05rem; font-size: 0.82rem; font-weight: 900; cursor: pointer; box-shadow: 0 6px 22px rgba(15, 23, 42, 0.32);"
-                  >
-                    <span>🎨</span>
-                    <span>Cambiar Banner</span>
-                    <span style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #ffffff; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.68rem; font-weight: 900;">ADMIN</span>
-                  </button>
-                </div>
-                ` : ''}
               </div>
             </div>
           </section>
