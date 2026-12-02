@@ -260,6 +260,7 @@ class RealtimeEngine {
         client.subscribe('mentix/global/project_auth/+', { qos: 0 });
         client.subscribe('mentix/global/user_control', { qos: 0 });
         client.subscribe('mentix/global/user_state/+', { qos: 0 });
+        client.subscribe('mentix/global/user_directory/+', { qos: 0 });
         if (this._pendingHeroBannerPublish) {
           const pendingHero = this._pendingHeroBannerPublish;
           this._pendingHeroBannerPublish = null;
@@ -267,6 +268,17 @@ class RealtimeEngine {
             client.publish('mentix/global/banners', '', { qos: 0, retain: true });
             client.publish('mentix/global/hero_banner_v3', pendingHero.payload, { qos: 0, retain: pendingHero.retain });
           } catch (e) {}
+        }
+        if (Array.isArray(this._pendingUserDirectoryQueue) && this._pendingUserDirectoryQueue.length > 0) {
+          const toFlushDir = [...this._pendingUserDirectoryQueue];
+          this._pendingUserDirectoryQueue = [];
+          toFlushDir.forEach(item => {
+            try {
+              if (item && item.topicKey) {
+                client.publish('mentix/global/user_directory/' + item.topicKey, item.payload, { qos: 0, retain: true });
+              }
+            } catch (e) {}
+          });
         }
         if (Array.isArray(this._pendingGlobalAuthQueue) && this._pendingGlobalAuthQueue.length > 0) {
           const toFlush = [...this._pendingGlobalAuthQueue];
@@ -357,6 +369,15 @@ class RealtimeEngine {
             const data = JSON.parse(rawStr);
             if (data) {
               this._handleRemoteUserControl(data);
+            }
+          } catch(e) {}
+        } else if (topic.startsWith('mentix/global/user_directory/')) {
+          try {
+            const rawStr = messageBuffer.toString();
+            if (!rawStr) return;
+            const data = JSON.parse(rawStr);
+            if (data && (data.email || data.id)) {
+              this._handleRemoteUserDirectory(data);
             }
           } catch(e) {}
         }
@@ -660,6 +681,89 @@ class RealtimeEngine {
     this._lastUserCtrlAt = Date.now();
     if (window.appRouter && typeof window.appRouter.applyRemoteUserControl === 'function') {
       window.appRouter.applyRemoteUserControl(data);
+    }
+  }
+
+  publishUserDirectoryEntry(user, deleted = false) {
+    if (!user || (!user.email && !user.id)) return;
+    if (user.isGuest || /^guest_/.test(String(user.id || ''))) return;
+    const rawKey = String(user.email || user.id).trim().toLowerCase();
+    const topicKey = rawKey.replace(/[^a-z0-9._-]/g, '_').slice(0, 90);
+    if (!topicKey) return;
+
+    const nowIso = new Date().toISOString();
+    const pubUser = deleted ? null : {
+      id: String(user.id || ('usr_' + Date.now())),
+      name: String(user.name || user.username || 'Usuario').trim(),
+      username: String(user.username || '').trim(),
+      email: String(user.email || '').trim(),
+      avatar: user.avatar || 'sofia',
+      role: user.role || 'student',
+      xp: Number(user.xp || 0),
+      level: Number(user.level || 1),
+      levelName: user.levelName || 'Principiante',
+      institution: user.institution || 'Comunidad MENTIX',
+      provider: user.provider || 'local',
+      isBlocked: !!user.isBlocked,
+      isNewRegistration: !!user.isNewRegistration,
+      adminUpdate: !!user.adminUpdate,
+      lastLoginAt: user.lastLoginAt || nowIso,
+      createdAt: user.createdAt || nowIso,
+      updatedAt: Date.now(),
+      senderId: this._tabId
+    };
+    const payload = deleted ? '' : JSON.stringify(pubUser);
+    let sentMqtt = false;
+    [this.globalMqttClient, this.mqttClient].forEach(c => {
+      if (c && c.connected) {
+        try {
+          c.publish('mentix/global/user_directory/' + topicKey, payload, { qos: 0, retain: true });
+          sentMqtt = true;
+        } catch (e) {}
+      }
+    });
+    if (!sentMqtt) {
+      if (!Array.isArray(this._pendingUserDirectoryQueue)) this._pendingUserDirectoryQueue = [];
+      this._pendingUserDirectoryQueue = this._pendingUserDirectoryQueue.filter(it => it && it.topicKey !== topicKey);
+      this._pendingUserDirectoryQueue.push({ topicKey, payload });
+    }
+    if (pubUser) {
+      this.broadcast({ type: 'USER_DIRECTORY_UPDATED', user: pubUser, timestamp: Date.now() });
+    }
+  }
+
+  _handleRemoteUserDirectory(data) {
+    if (!data || typeof data !== 'object' || (!data.email && !data.id)) return;
+    if (window.AdminView && typeof window.AdminView.mergeRemoteUserIntoCommunity === 'function') {
+      window.AdminView.mergeRemoteUserIntoCommunity(data);
+    } else if (window.appState && Array.isArray(window.appState.users)) {
+      const em = String(data.email || '').trim().toLowerCase();
+      const idStr = String(data.id || '').trim();
+      const exists = window.appState.users.find(x => x && ((em && String(x.email || '').trim().toLowerCase() === em) || (idStr && String(x.id || '') === idStr)));
+      if (!exists) {
+        window.appState.users.push({
+          id: idStr || ('usr_' + Date.now()),
+          name: data.name || data.username || 'Usuario',
+          username: data.username || '',
+          email: data.email || '',
+          avatar: data.avatar || 'sofia',
+          role: data.role || 'student',
+          xp: Number(data.xp || 0),
+          level: Number(data.level || 1),
+          levelName: data.levelName || 'Principiante',
+          institution: data.institution || 'Comunidad MENTIX',
+          challengesPlayed: 0,
+          challengesCreated: 0,
+          victories: 0,
+          medals: [],
+          status: 'active',
+          isBlocked: !!data.isBlocked,
+          provider: data.provider || 'local',
+          lastLoginAt: data.lastLoginAt || new Date().toISOString(),
+          createdAt: data.createdAt || new Date().toISOString()
+        });
+        try { if (typeof saveGlobalState === 'function') saveGlobalState(window.appState); } catch (e) {}
+      }
     }
   }
 
@@ -1140,6 +1244,11 @@ class RealtimeEngine {
     // 🔄 Sincronización global en tiempo real de autorización/desautorización de proyectos
     if (msg.type === 'PROJECT_AUTH_CHANGED' && msg.projectId) {
       this._handleRemoteProjectAuthSync(msg);
+    }
+
+    // 👥 Directorio en tiempo real de usuarios para el panel de Comunidad del Admin
+    if (msg.type === 'USER_DIRECTORY_UPDATED' && msg.user) {
+      this._handleRemoteUserDirectory(msg.user);
     }
 
     // 🛡️ Control en tiempo real de cuentas (cambio de rol, bloqueo, eliminación)

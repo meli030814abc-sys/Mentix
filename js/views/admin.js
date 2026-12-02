@@ -2470,6 +2470,12 @@ window.AdminView = {
       if (/^(https?:|data:|assets\/)/i.test(s)) {
         return `<img src="${s}" alt="Avatar" class="rv3d-avatar-img" />`;
       }
+      if (window.AvatarSystem && typeof window.AvatarSystem.getByKey === 'function') {
+        const av = window.AvatarSystem.getByKey(s);
+        if (av && av.img) {
+          return `<img src="${av.img}" alt="${av.name || 'Avatar'}" class="rv3d-avatar-img" style="border-radius:50%; object-fit:cover;" loading="lazy" decoding="async" />`;
+        }
+      }
       const map = {
         '🦊': 'Fox/3D/fox_3d.png',
         '🐱': 'Cat%20face/3D/cat_face_3d.png',
@@ -5891,6 +5897,90 @@ window.AdminView = {
    */
   _usersSyncing: false,
   _lastUsersSyncAt: 0,
+  _deletedUserKeys: null,
+
+  mergeRemoteUserIntoCommunity(r) {
+    if (!r || (!r.email && !r.id)) return false;
+    if (r.isGuest || /^guest_/.test(String(r.id || ''))) return false;
+    if (!window.appState) return false;
+    if (!Array.isArray(window.appState.users)) window.appState.users = [];
+
+    const em = String(r.email || '').trim().toLowerCase();
+    const idStr = String(r.id || '').trim();
+    if (this._deletedUserKeys && !r.isNewRegistration) {
+      if ((idStr && this._deletedUserKeys.has('i:' + idStr)) || (em && this._deletedUserKeys.has('e:' + em))) {
+        return false;
+      }
+    }
+
+    const local = window.appState.users;
+    const curId = window.appState.currentUser && window.appState.currentUser.id;
+    const lu = local.find(x => x && ((em && String(x.email || '').trim().toLowerCase() === em) || (idStr && String(x.id || '') === idStr)));
+    let changed = false;
+
+    if (!lu) {
+      local.push({
+        id: idStr || ('usr_' + Date.now()),
+        name: r.name || r.username || 'Usuario',
+        username: r.username || '',
+        email: r.email || '',
+        avatar: r.avatar || 'sofia',
+        role: r.role || 'student',
+        xp: Number(r.xp || 0),
+        level: Number(r.level || 1),
+        levelName: r.levelName || 'Principiante',
+        institution: r.institution || 'Comunidad MENTIX',
+        challengesPlayed: 0,
+        challengesCreated: 0,
+        victories: 0,
+        medals: [],
+        status: 'active',
+        isBlocked: !!r.isBlocked,
+        provider: r.provider || 'local',
+        lastLoginAt: r.lastLoginAt || new Date().toISOString(),
+        createdAt: r.createdAt || new Date().toISOString()
+      });
+      changed = true;
+    } else {
+      const upd = (k, v) => { if (v !== undefined && v !== '' && lu[k] !== v) { lu[k] = v; changed = true; } };
+      if (r.adminUpdate || !lu.role) upd('role', r.role);
+      if (r.adminUpdate && !!lu.isBlocked !== !!r.isBlocked) { lu.isBlocked = !!r.isBlocked; changed = true; }
+      if (lu.id !== curId) {
+        upd('avatar', r.avatar);
+        upd('name', r.name);
+        if (Number(r.xp || 0) > Number(lu.xp || 0)) upd('xp', Number(r.xp));
+        if (Number(r.level || 1) > Number(lu.level || 1)) upd('level', Number(r.level));
+        upd('levelName', r.levelName);
+      }
+      if (r.lastLoginAt && (!lu.lastLoginAt || String(r.lastLoginAt) > String(lu.lastLoginAt))) {
+        lu.lastLoginAt = r.lastLoginAt;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      try { if (typeof saveGlobalState === 'function') saveGlobalState(window.appState); } catch (e) {}
+      // Actualizar contador del menú Comunidad y refrescar la tabla si el Admin está en Comunidad
+      try {
+        document.querySelectorAll('.admin-nav-item .admin-nav-badge').forEach(b => {
+          const item = b.closest('.admin-nav-item');
+          if (item && /Comunidad/i.test(item.textContent || '')) {
+            b.textContent = String(window.appState.users.length);
+          }
+        });
+        const isInAdmin = window.appRouter && window.appRouter.currentView === 'admin';
+        if (isInAdmin && (this.activeTab === 'community' || this.activeTab === 'roles')) {
+          const ae = document.activeElement;
+          if (!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT'))) {
+            clearTimeout(this._communityLiveRefreshTimer);
+            this._communityLiveRefreshTimer = setTimeout(() => this.renderActiveTab(), 250);
+          }
+        }
+      } catch (e) {}
+    }
+    return changed;
+  },
+
   async syncUsersFromRegistry(force = false) {
     if (this._usersSyncing) return false;
     if (!force && (Date.now() - this._lastUsersSyncAt) < 3000) return false;
@@ -5899,18 +5989,44 @@ window.AdminView = {
     let changed = false;
     try {
       const apiBase = (window.appRouter && typeof window.appRouter.getApiBase === 'function') ? window.appRouter.getApiBase() : '';
-      const res = await fetch(`${apiBase}/api/challenges?users=1&t=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) return false;
-      const remote = await res.json();
-      if (!Array.isArray(remote)) return false;
-      let deletedRemote = [];
+      let remote = null;
       try {
-        const resDel = await fetch(`${apiBase}/api/challenges?deletedUsers=1&t=${Date.now()}`, { cache: 'no-store' });
-        if (resDel.ok) {
-          const jd = await resDel.json();
-          if (Array.isArray(jd)) deletedRemote = jd;
+        const res = await fetch(`${apiBase}/api/challenges?users=1&t=${Date.now()}`, { cache: 'no-store' });
+        if (res && res.ok) {
+          const j = await res.json();
+          if (Array.isArray(j)) remote = j;
         }
       } catch (e) {}
+      // Respaldo directo GitHub mentix-data (funciona siempre en GitHub Pages aunque Vercel esté pausado)
+      if (!Array.isArray(remote)) {
+        try {
+          const rGh = await fetch(`https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/users_registry.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (rGh && rGh.ok) {
+            const jGh = await rGh.json();
+            if (Array.isArray(jGh)) remote = jGh;
+          }
+        } catch (e) {}
+      }
+      if (!Array.isArray(remote)) return false;
+
+      let deletedRemote = [];
+      let gotDel = false;
+      try {
+        const resDel = await fetch(`${apiBase}/api/challenges?deletedUsers=1&t=${Date.now()}`, { cache: 'no-store' });
+        if (resDel && resDel.ok) {
+          const jd = await resDel.json();
+          if (Array.isArray(jd)) { deletedRemote = jd; gotDel = true; }
+        }
+      } catch (e) {}
+      if (!gotDel) {
+        try {
+          const resDelGh = await fetch(`https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/deleted_users.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (resDelGh && resDelGh.ok) {
+            const jdGh = await resDelGh.json();
+            if (Array.isArray(jdGh)) deletedRemote = jdGh;
+          }
+        } catch (e) {}
+      }
       if (!window.appState) return false;
       if (!Array.isArray(window.appState.users)) window.appState.users = [];
 
@@ -5920,6 +6036,7 @@ window.AdminView = {
         if (d.id) delSet.add('i:' + String(d.id));
         if (d.email) delSet.add('e:' + String(d.email).toLowerCase());
       });
+      this._deletedUserKeys = delSet;
       if (delSet.size > 0) {
         const remoteActiveIds = new Set(remote.map(r => r && r.id ? 'i:' + String(r.id) : '').filter(Boolean));
         const remoteActiveEmails = new Set(remote.map(r => r && r.email ? 'e:' + String(r.email).toLowerCase() : '').filter(Boolean));

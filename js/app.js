@@ -83,6 +83,9 @@ class AppRouter {
       this.pushUserToRegistry(window.appState.currentUser).then(() => {
         this.syncAdminGroupsWithCloud();
         this.syncChallengesWithCloud(true);
+        if (window.AdminView && typeof window.AdminView.syncUsersFromRegistry === 'function') {
+          window.AdminView.syncUsersFromRegistry(true).catch(() => {});
+        }
       }).catch(() => {
         this.syncChallengesWithCloud(true);
         this.syncGroupsWithCloud();
@@ -1718,13 +1721,21 @@ class AppRouter {
   async pushUserToRegistry(user, adminUpdate = false, isNewRegistration = false) {
     if (!user || user.isGuest || /^guest_/.test(String(user.id || ''))) return;
     if (!user.email && !user.id) return;
+    const nowIso = new Date().toISOString();
+    const safe = {
+      id: user.id, name: user.name, username: user.username, email: user.email,
+      avatar: user.avatar, role: user.role || 'student', xp: user.xp || 0, level: user.level || 1,
+      levelName: user.levelName || 'Principiante', institution: user.institution || 'Comunidad MENTIX',
+      provider: user.provider || 'local', isBlocked: !!user.isBlocked,
+      lastLoginAt: nowIso, createdAt: user.createdAt || nowIso
+    };
+    // Publicar SIEMPRE en el directorio global en tiempo real (MQTT retenido) para que el Admin vea al instante a toda persona que entre a Mentix, incluso desde GitHub Pages
     try {
-      const safe = {
-        id: user.id, name: user.name, username: user.username, email: user.email,
-        avatar: user.avatar, role: user.role, xp: user.xp, level: user.level,
-        levelName: user.levelName, institution: user.institution, provider: user.provider,
-        isBlocked: !!user.isBlocked
-      };
+      if (window.realtimeEngine && typeof window.realtimeEngine.publishUserDirectoryEntry === 'function') {
+        window.realtimeEngine.publishUserDirectoryEntry({ ...safe, isNewRegistration: !!isNewRegistration, adminUpdate: !!adminUpdate }, false);
+      }
+    } catch (e) {}
+    try {
       const res = await fetch(`${this.getApiBase()}/api/challenges`, {
         method: 'POST',
         headers: this.getAuthHeaders({ 'Content-Type': 'application/json' }),
@@ -1750,6 +1761,11 @@ class AppRouter {
 
   async deleteUserFromRegistry(userId, email) {
     if (!userId && !email) return;
+    try {
+      if (window.realtimeEngine && typeof window.realtimeEngine.publishUserDirectoryEntry === 'function') {
+        window.realtimeEngine.publishUserDirectoryEntry({ id: String(userId || ''), email: String(email || '').trim().toLowerCase() }, true);
+      }
+    } catch (e) {}
     try {
       await fetch(`${this.getApiBase()}/api/challenges`, {
         method: 'POST',
