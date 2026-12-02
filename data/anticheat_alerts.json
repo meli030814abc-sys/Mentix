@@ -1,16 +1,16 @@
 [
   {
-    "id": "ac_1796210313587_1li1",
+    "id": "ac_1796210313949_qtho",
     "examId": "reto_1796158084445",
     "examTitle": "Prueba de Gobierno de datos",
     "studentName": "Invitado",
     "studentId": "solo_player",
-    "reason": "Salida de pantalla completa durante el examen",
-    "action": "WARNING",
-    "violationsCount": 1,
+    "reason": "Intento de salir de pantalla completa (tecla ESC)",
+    "action": "ANNULLED",
+    "violationsCount": 2,
     "maxViolations": 2,
     "pin": "SOLO",
-    "timestamp": 1796210313587
+    "timestamp": 1796210313949
   },
   {
     "id": "ac_1796210294714_lotk",
