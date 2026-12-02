@@ -3516,9 +3516,9 @@
     "approvalStatus": "approved",
     "isPublic": true,
     "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795575349043/1795714730665_da38_card_cover.jpg",
-    "banner": "assets/projects_ui/robot_hero_banner.png",
+    "banner": "https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/uploads/proj_video_1795575349043/1796242370631_kkyg_hero_banner.jpg",
     "createdAt": "2026-11-25T02:55:49.043Z",
-    "updatedAt": "2026-12-02T20:03:13.405Z",
+    "updatedAt": "2026-12-02T20:12:52.735Z",
     "govdata": {
       "id": "proj_video_1795575349043",
       "title": "Diagnóstico de Gobierno de Datos - Afiancol S.A.S.",
@@ -3725,7 +3725,9 @@
       "rejectionReason": "",
       "authorizedAt": "2026-11-26T15:11:13.841Z",
       "authorizedBy": "Melisa",
-      "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795575349043/1795714730665_da38_card_cover.jpg"
+      "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795575349043/1795714730665_da38_card_cover.jpg",
+      "heroBanner": "https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/uploads/proj_video_1795575349043/1796242370631_kkyg_hero_banner.jpg",
+      "banner": "https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/uploads/proj_video_1795575349043/1796242370631_kkyg_hero_banner.jpg"
     },
     "fromStudentCreate": true,
     "_isStudentDraft": true,
@@ -3755,7 +3757,8 @@
       "ctaText": "Ver Proyecto",
       "ctaUrl": "#",
       "displayOrder": 1,
-      "featuredVideoPublic": true
+      "featuredVideoPublic": true,
+      "heroBanner": "https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/uploads/proj_video_1795575349043/1796242370631_kkyg_hero_banner.jpg"
     },
     "authorsConfig": {
       "authorsList": "Danna Boada",
@@ -3771,7 +3774,7 @@
       "textColor": "#cbd5e1",
       "accentColor": "#00f5d4",
       "bannerStyle": "gradient-cosmos",
-      "bannerUrl": "assets/projects_ui/robot_hero_banner.png"
+      "bannerUrl": "https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/uploads/proj_video_1795575349043/1796242370631_kkyg_hero_banner.jpg"
     },
     "videoUrl": "https://youtu.be/j9dX1jtgO4A",
     "videoConfig": {
@@ -3797,10 +3800,10 @@
       "views": [],
       "ratings": [],
       "projectId": "proj_video_1795575349043",
-      "updatedAt": 1795705876092
+      "updatedAt": 1796150991080
     },
     "visibility": "public",
-    "rejectedAt": "",
+    "rejectedAt": "2026-11-29T17:25:20.668Z",
     "rejectionReason": "",
     "members": [
       {
@@ -3813,7 +3816,7 @@
     "joinRequests": [],
     "slug": "diagnostico-de-gobierno-de-datos-afiancol-s-a-s",
     "projectSubtype": "Gobierno de Datos e IA",
-    "heroBanner": "assets/projects_ui/robot_hero_banner.png",
+    "heroBanner": "https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/uploads/proj_video_1795575349043/1796242370631_kkyg_hero_banner.jpg",
     "coverImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795575349043/1795714730665_da38_card_cover.jpg",
     "_clearedMainImage": false,
     "_clearedThumbImage": false,
@@ -4524,7 +4527,8 @@
     "completedAt": "2026-11-26T01:23:18.503Z",
     "authorizedAt": "2026-11-26T15:11:13.841Z",
     "authorizedBy": "Melisa",
-    "stage": "completed"
+    "stage": "completed",
+    "_heroBannerUpdatedAt": 1796242372949
   },
   {
     "id": "proj_presentation_1795607130865",
