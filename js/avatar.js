@@ -797,16 +797,48 @@ window.AvatarEngine = {
   _transparentCache: {},
   _transparentPending: {},
 
-  applyTransparentBgToImg(imgEl, charKey) {
+  eyewearAnchors: {
+    sofia:     { cx: 63, cy: 48, scale: 0.94, rot: -2 },
+    mateo:     { cx: 59, cy: 46, scale: 0.92, rot: 2 },
+    valentina: { cx: 61, cy: 49, scale: 0.92, rot: -1 },
+    lucas:     { cx: 60, cy: 50, scale: 0.92, rot: 0 },
+    amina:     { cx: 63, cy: 48, scale: 0.90, rot: -2 },
+    santiago:  { cx: 62, cy: 46, scale: 0.92, rot: 2 },
+    mei:       { cx: 58, cy: 52, scale: 0.92, rot: 2 },
+    arjun:     { cx: 59, cy: 49, scale: 0.94, rot: 0 },
+    camila:    { cx: 62, cy: 50, scale: 0.92, rot: -2 },
+    daniel:    { cx: 60, cy: 48, scale: 0.92, rot: 0 },
+    zara:      { cx: 62, cy: 52, scale: 0.90, rot: -2 },
+    diego:     { cx: 58, cy: 52, scale: 0.92, rot: 2 },
+    noor:      { cx: 62, cy: 47, scale: 0.92, rot: -2 },
+    leo:       { cx: 60, cy: 48, scale: 0.92, rot: 0 },
+    samira:    { cx: 61, cy: 52, scale: 0.92, rot: -1 },
+    elena:     { cx: 62, cy: 47, scale: 0.94, rot: -1 }
+  },
+
+  hexToRgb(hex) {
+    const clean = String(hex || '').replace('#', '').trim();
+    if (clean.length === 3) {
+      return [parseInt(clean[0] + clean[0], 16), parseInt(clean[1] + clean[1], 16), parseInt(clean[2] + clean[2], 16)];
+    }
+    if (clean.length === 6) {
+      return [parseInt(clean.slice(0, 2), 16), parseInt(clean.slice(2, 4), 16), parseInt(clean.slice(4, 6), 16)];
+    }
+    return [99, 102, 241];
+  },
+
+  applyCustomCanvasToImg(imgEl, charKey, outfitColor, inExam) {
     if (!imgEl || !charKey || charKey === 'guest') return;
-    if (this._transparentCache[charKey]) {
-      if (imgEl.src !== this._transparentCache[charKey]) {
-        imgEl.src = this._transparentCache[charKey];
+    const targetColor = outfitColor || '';
+    const cacheKey = `${charKey}|${inExam ? 'exam' : 'norm'}|${targetColor.toLowerCase()}`;
+    if (this._transparentCache[cacheKey]) {
+      if (imgEl.src !== this._transparentCache[cacheKey]) {
+        imgEl.src = this._transparentCache[cacheKey];
       }
       return;
     }
-    if (!this._transparentPending[charKey]) {
-      this._transparentPending[charKey] = new Promise((resolve) => {
+    if (!this._transparentPending[cacheKey]) {
+      this._transparentPending[cacheKey] = new Promise((resolve) => {
         const loader = new Image();
         loader.crossOrigin = 'anonymous';
         loader.onload = () => {
@@ -821,7 +853,7 @@ window.AvatarEngine = {
             const imgData = ctx.getImageData(0, 0, w, h);
             const d = imgData.data;
 
-            // Sample pastel circle background colors at safe rim points
+            // Sample pastel circle background colors
             const samplePts = [
               [Math.floor(w * 0.14), Math.floor(h * 0.48)],
               [Math.floor(w * 0.86), Math.floor(h * 0.48)],
@@ -832,35 +864,26 @@ window.AvatarEngine = {
             const refs = [];
             samplePts.forEach(([sx, sy]) => {
               const i = (sy * w + sx) * 4;
-              if (d[i + 3] > 200) {
-                const r = d[i], g = d[i + 1], b = d[i + 2];
-                // Pastel/light background check
-                if (r > 165 && g > 155 && b > 155) {
-                  refs.push([r, g, b]);
-                }
+              if (d[i + 3] > 200 && d[i] > 165 && d[i + 1] > 155 && d[i + 2] > 155) {
+                refs.push([d[i], d[i + 1], d[i + 2]]);
               }
             });
 
-            if (refs.length > 0) {
+            // 1. Si estamos en examen, quitar el círculo pastel de fondo
+            if (inExam && refs.length > 0) {
               const visited = new Uint8Array(w * h);
               const queue = new Int32Array(w * h);
               let head = 0, tail = 0;
-
               const matchesBg = (idx4) => {
                 if (d[idx4 + 3] < 25) return true;
                 const r = d[idx4], g = d[idx4 + 1], b = d[idx4 + 2];
-                // Don't erase very dark outlines or deep skin/hair
                 if (r < 140 && g < 140 && b < 140) return false;
                 for (let k = 0; k < refs.length; k++) {
-                  const dr = r - refs[k][0];
-                  const dg = g - refs[k][1];
-                  const db = b - refs[k][2];
+                  const dr = r - refs[k][0], dg = g - refs[k][1], db = b - refs[k][2];
                   if (dr * dr + dg * dg + db * db <= 1850) return true;
                 }
                 return false;
               };
-
-              // Seed from all 4 outer edges + sample points
               for (let x = 0; x < w; x++) {
                 [0, h - 1].forEach(y => {
                   const p = y * w + x;
@@ -877,21 +900,59 @@ window.AvatarEngine = {
                 const p = sy * w + sx;
                 if (!visited[p] && matchesBg(p * 4)) { visited[p] = 1; queue[tail++] = p; }
               });
-
               while (head < tail) {
                 const p = queue[head++];
                 d[p * 4 + 3] = 0;
-                const x = p % w;
-                const y = (p - x) / w;
+                const x = p % w, y = (p - x) / w;
                 if (x > 0) { const np = p - 1; if (!visited[np] && matchesBg(np * 4)) { visited[np] = 1; queue[tail++] = np; } }
                 if (x < w - 1) { const np = p + 1; if (!visited[np] && matchesBg(np * 4)) { visited[np] = 1; queue[tail++] = np; } }
                 if (y > 0) { const np = p - w; if (!visited[np] && matchesBg(np * 4)) { visited[np] = 1; queue[tail++] = np; } }
                 if (y < h - 1) { const np = p + w; if (!visited[np] && matchesBg(np * 4)) { visited[np] = 1; queue[tail++] = np; } }
               }
-              ctx.putImageData(imgData, 0, 0);
             }
+
+            // 2. Si cambió el color de camisa, recolorizar píxeles de la prenda preservando sombras y pliegues anime
+            if (targetColor) {
+              const [tr, tg, tb] = this.hexToRgb(targetColor);
+              const defHex = this.animals[charKey]?.defaults?.outfitColor || '';
+              const [sr, sg, sb] = this.hexToRgb(defHex || '#6366f1');
+              const yStart = Math.floor(h * 0.72);
+              for (let y = yStart; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                  const i = (y * w + x) * 4;
+                  const a = d[i + 3];
+                  if (a < 80) continue;
+                  const r = d[i], g = d[i + 1], b = d[i + 2];
+                  // Saltar contornos muy oscuros y blancos puros (cordones/cuello)
+                  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                  if (lum < 0.16 || lum > 0.95) continue;
+                  // Saltar fondo pastel
+                  let isBg = false;
+                  for (let k = 0; k < refs.length; k++) {
+                    const dr = r - refs[k][0], dg = g - refs[k][1], db = b - refs[k][2];
+                    if (dr * dr + dg * dg + db * db <= 1600) { isBg = true; break; }
+                  }
+                  if (isBg) continue;
+                  // Saltar tonos de piel cálidos cerca del cuello central
+                  const isCenterNeck = (x > w * 0.36 && x < w * 0.64 && y < h * 0.84);
+                  const isSkin = (r > 150 && g > 95 && b > 65 && r > g && g > b && (r - b) > 35 && (r - b) < 115);
+                  if (isCenterNeck && isSkin) continue;
+
+                  // Verificar cercanía al color original de la prenda o prenda neutra en zona inferior
+                  const distOrig = Math.sqrt((r - sr) * (r - sr) + (g - sg) * (g - sg) + (b - sb) * (b - sb));
+                  if (distOrig <= 155 || (y > h * 0.78 && !isSkin)) {
+                    const shade = Math.max(0.28, Math.min(1.18, lum * 1.38));
+                    d[i] = Math.min(255, Math.round(tr * shade));
+                    d[i + 1] = Math.min(255, Math.round(tg * shade));
+                    d[i + 2] = Math.min(255, Math.round(tb * shade));
+                  }
+                }
+              }
+            }
+
+            ctx.putImageData(imgData, 0, 0);
             const dataUrl = canvas.toDataURL('image/png');
-            this._transparentCache[charKey] = dataUrl;
+            this._transparentCache[cacheKey] = dataUrl;
             resolve(dataUrl);
           } catch (e) {
             resolve(null);
@@ -901,7 +962,7 @@ window.AvatarEngine = {
         loader.src = `assets/avatars/${charKey}.png?v=2`;
       });
     }
-    this._transparentPending[charKey].then((dataUrl) => {
+    this._transparentPending[cacheKey].then((dataUrl) => {
       if (dataUrl && imgEl && imgEl.isConnected) {
         imgEl.src = dataUrl;
       }
@@ -961,27 +1022,35 @@ window.AvatarEngine = {
     }
   },
 
-  renderEyewearOverlaySVG(eyewear) {
+  renderEyewearOverlaySVG(eyewear, charKey = 'sofia') {
+    const a = this.eyewearAnchors[charKey] || { cx: 60, cy: 49, scale: 0.92, rot: 0 };
+    const tx = `translate(${a.cx}, ${a.cy}) rotate(${a.rot}) scale(${a.scale}) translate(-60, -51)`;
     switch (eyewear) {
       case 'glasses':
         return `
           <svg viewBox="0 0 120 120" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3;">
-            <circle cx="48" cy="52" r="9.5" fill="rgba(255,255,255,0.12)" stroke="#1e293b" stroke-width="2.1"/>
-            <circle cx="72" cy="52" r="9.5" fill="rgba(255,255,255,0.12)" stroke="#1e293b" stroke-width="2.1"/>
-            <line x1="57.5" y1="52" x2="62.5" y2="52" stroke="#1e293b" stroke-width="2"/>
+            <g transform="${tx}">
+              <circle cx="48" cy="51" r="9.2" fill="rgba(255,255,255,0.14)" stroke="#1e293b" stroke-width="2.1"/>
+              <circle cx="72" cy="51" r="9.2" fill="rgba(255,255,255,0.14)" stroke="#1e293b" stroke-width="2.1"/>
+              <line x1="57.2" y1="51" x2="62.8" y2="51" stroke="#1e293b" stroke-width="2"/>
+            </g>
           </svg>`;
       case 'sunglasses':
         return `
           <svg viewBox="0 0 120 120" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3;">
-            <rect x="38" y="45" width="19" height="13" rx="4.5" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
-            <rect x="63" y="45" width="19" height="13" rx="4.5" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
-            <line x1="57" y1="50" x2="63" y2="50" stroke="#1e293b" stroke-width="2.2"/>
+            <g transform="${tx}">
+              <rect x="38" y="44" width="19" height="13" rx="4.5" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+              <rect x="63" y="44" width="19" height="13" rx="4.5" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+              <line x1="57" y1="49" x2="63" y2="49" stroke="#1e293b" stroke-width="2.2"/>
+            </g>
           </svg>`;
       case 'cyber_visor':
         return `
           <svg viewBox="0 0 120 120" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3;">
-            <rect x="36" y="44" width="48" height="13" rx="6.5" fill="rgba(0,245,212,0.58)" stroke="#0f172a" stroke-width="2"/>
-            <line x1="42" y1="48" x2="76" y2="48" stroke="#ffffff" stroke-width="1.6" opacity="0.8" stroke-linecap="round"/>
+            <g transform="${tx}">
+              <rect x="36" y="43" width="48" height="13" rx="6.5" fill="rgba(0,245,212,0.58)" stroke="#0f172a" stroke-width="2"/>
+              <line x1="42" y1="47" x2="76" y2="47" stroke="#ffffff" stroke-width="1.6" opacity="0.8" stroke-linecap="round"/>
+            </g>
           </svg>`;
       default:
         return '';
@@ -1006,21 +1075,23 @@ window.AvatarEngine = {
 
     // Detectar si estamos dentro de un examen para quitar el fondo amarillo/pastel y dejar solo la persona
     const inExam = !!(options.transparentBg || (typeof window !== 'undefined' && window.appRouter && window.appRouter.currentView === 'game'));
-    const cachedSrc = inExam && this._transparentCache[charKey] ? this._transparentCache[charKey] : `assets/avatars/${charKey}.png?v=2`;
-    const onLoadAttr = inExam ? ` onload="window.AvatarEngine && window.AvatarEngine.applyTransparentBgToImg(this, '${charKey}')"` : '';
 
-    // Si cambió el tipo o color de camisa respecto al personaje base, superponer la prenda limpia en el torso
-    const outfitChanged = (c.outfit && c.outfit !== charDef.outfit) || (c.outfitColor && charDef.outfitColor && c.outfitColor.toLowerCase() !== charDef.outfitColor.toLowerCase());
-    const outfitOverlay = (outfitChanged && size >= 44) ? this.renderOutfitOverlaySVG(c.outfit || charDef.outfit || 'hoodie', c.outfitColor || charDef.outfitColor) : '';
+    // Solo aplicar recoloreado de prenda en canvas cuando el usuario cambió el color respecto al color original del personaje
+    const colorChanged = !!(c.outfitColor && charDef.outfitColor && c.outfitColor.toLowerCase() !== charDef.outfitColor.toLowerCase());
+    const applyColor = colorChanged ? c.outfitColor : '';
 
-    // Si activó gafas o visor distintos al personaje base, superponerlos limpio
+    const cacheKey = `${charKey}|${inExam ? 'exam' : 'norm'}|${applyColor.toLowerCase()}`;
+    const needCanvas = inExam || colorChanged;
+    const cachedSrc = needCanvas && this._transparentCache[cacheKey] ? this._transparentCache[cacheKey] : `assets/avatars/${charKey}.png?v=2`;
+    const onLoadAttr = needCanvas ? ` onload="window.AvatarEngine && window.AvatarEngine.applyCustomCanvasToImg(this, '${charKey}', '${applyColor}', ${inExam})"` : '';
+
+    // Si activó gafas o visor distintos al personaje base, superponerlos centrados exactamente en los ojos de ese personaje
     const eyewearChanged = c.eyewear && c.eyewear !== 'none' && c.eyewear !== charDef.eyewear;
-    const eyewearOverlay = (eyewearChanged && size >= 44) ? this.renderEyewearOverlaySVG(c.eyewear) : '';
+    const eyewearOverlay = (eyewearChanged && size >= 44) ? this.renderEyewearOverlaySVG(c.eyewear, charKey) : '';
 
     return `
       <span class="${emoteClass}" style="position:relative; display:inline-block; width:${size}px; height:${size}px; vertical-align:middle; border-radius:${inExam ? '0' : '50%'}; overflow:hidden; flex-shrink:0;">
         <img src="${cachedSrc}" alt="" decoding="async" width="${size}" height="${size}"${onLoadAttr} style="display:block;width:100%;height:100%;object-fit:contain;image-rendering:-webkit-optimize-contrast;${filterStyle}" onerror="this.onerror=null;this.src='assets/avatars/sofia.png?v=2';" />
-        ${outfitOverlay}
         ${eyewearOverlay}
       </span>
     `;

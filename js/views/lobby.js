@@ -1847,13 +1847,15 @@ window.LobbyView = {
 
     const grid = document.getElementById('student-items-grid');
     if (grid) {
-      grid.innerHTML = cat.items.map(it => `
+      grid.innerHTML = cat.items.map(it => {
+        const charDefaults = it.animal ? (AE.animals?.[it.id]?.defaults || {}) : {};
+        return `
         <button class="student-item-btn ${av[cat.prop] === it.id ? 'active' : ''}" title="${it.label}" onclick="window.LobbyView.applyQuickItem('${cat.prop}', '${it.id}')">
           ${it.animal
-            ? AE.renderIconSVG({ ...av, animal: it.id }, 52)
+            ? AE.renderIconSVG({ ...charDefaults, animal: it.id }, 52)
             : (AE.renderItemIconSVG ? AE.renderItemIconSVG(cat.prop, it.id, av[cat.colorProp]) : '')}
-        </button>
-      `).join('');
+        </button>`;
+      }).join('');
     }
 
     const colors = document.getElementById('student-items-colors');
