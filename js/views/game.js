@@ -904,6 +904,7 @@ window.GameView = {
       if (!badge) {
         badge = document.createElement('div');
         badge.id = 'mentix-global-exam-timer';
+        badge.className = 'mentix-global-timer-circle';
         badge.style.cssText = 'position:fixed; top:0.75rem; left:0.9rem; z-index:10300; width:108px; height:108px; border-radius:50%; background:radial-gradient(circle at 35% 25%, #073b8c 0%, #021436 70%, #010a1f 100%); display:flex; align-items:center; justify-content:center; box-shadow:0 0 24px rgba(0,212,255,0.45), 0 10px 24px rgba(2,6,23,0.55); border:1.5px solid rgba(56,189,248,0.45); pointer-events:none; user-select:none;';
         document.body.appendChild(badge);
       }

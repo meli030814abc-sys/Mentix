@@ -8889,10 +8889,50 @@ body .inno-resource-card.filter-hidden,
   user-select: none !important;
 }
 
-@media (max-width: 640px) {
-  .mentix-change-main-banner-btn {
-    padding: 0.35rem 0.75rem !important;
+@media (max-width: 680px) {
+  .inno-landing-page,
+  .inno-hero,
+  .inno-hero-inner,
+  .inno-hero-content,
+  .inno-section {
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+  }
+  .inno-hero,
+  .inno-hero-inner {
+    padding: 1.2rem 0.9rem !important;
+  }
+  .inno-hero h1,
+  .inno-hero-title {
+    font-size: clamp(1.3rem, 5.6vw, 2rem) !important;
+    line-height: 1.18 !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+  }
+  .inno-hero p,
+  .inno-hero-subtitle {
+    font-size: 0.88rem !important;
+    line-height: 1.42 !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+  }
+  .inno-hero-rating-pill {
+    max-width: 100% !important;
+    flex-wrap: wrap !important;
+    gap: 0.35rem !important;
+    padding: 0.35rem 0.7rem !important;
     font-size: 0.75rem !important;
+  }
+  .inno-hero-actions {
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+  }
+  .inno-hero-actions button,
+  .inno-hero-actions a {
+    font-size: 0.82rem !important;
+    padding: 0.55rem 0.95rem !important;
+    white-space: normal !important;
   }
 }
 

@@ -836,8 +836,31 @@ body:not(.light-theme) .mx2-purpose-banner {
     height: 215px !important;
     object-fit: contain !important;
     margin: 0 auto !important;
-    -webkit-mask-image: radial-gradient(ellipse 84% 88% at 50% 48%, #000 58%, transparent 100%) !important;
-    mask-image: radial-gradient(ellipse 84% 88% at 50% 48%, #000 58%, transparent 100%) !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    mix-blend-mode: lighten !important;
+    -webkit-mask-image: radial-gradient(ellipse 68% 74% at 50% 48%, #000 38%, rgba(0,0,0,0.45) 66%, transparent 92%) !important;
+    mask-image: radial-gradient(ellipse 68% 74% at 50% 48%, #000 38%, rgba(0,0,0,0.45) 66%, transparent 92%) !important;
+  }
+  #main-navbar.glass-nav {
+    padding: 0.4rem 0.65rem !important;
+  }
+  #main-navbar .navbar-inner,
+  #main-navbar {
+    flex-wrap: nowrap !important;
+    gap: 0.35rem !important;
+  }
+  #main-navbar nav {
+    gap: 0.3rem !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+  #main-navbar nav .btn {
+    padding: 0.3rem 0.58rem !important;
+    font-size: 0.72rem !important;
+    white-space: nowrap !important;
   }
   .mx2-pillars {
     order: 5;

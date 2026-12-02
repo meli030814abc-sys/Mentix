@@ -2345,11 +2345,12 @@ class AppRouter {
         }
       } catch (e) {}
       this.showPodium(pendingRoom);
-      return;
+      return true;
     }
     if (!user.isBlocked) {
       setTimeout(() => this.checkAndShowScheduledExamsOnLogin(user), 450);
     }
+    return false;
   }
 
   // Inicio de sesión con una cuenta del registro global (creada en otro dispositivo)
@@ -2429,8 +2430,8 @@ class AppRouter {
           window.appState.users.push(lu);
         }
         lu.passwordHash = rr.hash;
-        this.finishAuth(lu, `¡Bienvenido de nuevo, ${lu.name}!`);
-        this.navigate('home');
+        const redirectedToResults = this.finishAuth(lu, `¡Bienvenido de nuevo, ${lu.name}!`);
+        if (!redirectedToResults) this.navigate('home');
         return;
       }
       if (rr.reason === 'blocked') { alert('🚫 Esta cuenta está bloqueada por el Administrador.'); return; }
@@ -2450,15 +2451,15 @@ class AppRouter {
       const rr2 = await this.remoteLogin(id, password);
       if (rr2.ok) {
         user.passwordHash = rr2.hash;
-        this.finishAuth(user, `¡Bienvenido de nuevo, ${user.name}!`);
-        this.navigate('home');
+        const redirectedToResults = this.finishAuth(user, `¡Bienvenido de nuevo, ${user.name}!`);
+        if (!redirectedToResults) this.navigate('home');
         return;
       }
       alert('❌ Contraseña incorrecta.');
       return;
     }
-    this.finishAuth(user, `¡Bienvenido de nuevo, ${user.name}!`);
-    this.navigate('home');
+    const redirectedToResults = this.finishAuth(user, `¡Bienvenido de nuevo, ${user.name}!`);
+    if (!redirectedToResults) this.navigate('home');
   }
 
   async handleRegister(e) {
@@ -2610,14 +2611,14 @@ class AppRouter {
     }
 
     window.appState.users.push(newUser);
-    this.finishAuth(newUser, null, true);
+    const redirectedToResults = this.finishAuth(newUser, null, true);
     window.soundEngine.playFanfare();
     if (matchedGroup) {
       alert(`🎉 ¡Cuenta creada con éxito! Te has vinculado al grupo "${matchedGroup.name}". Tu examen ya está listo.`);
     } else {
       alert(`🎉 ¡Cuenta creada con éxito! Bienvenido a MENTIX, ${name}.`);
     }
-    this.navigate('home');
+    if (!redirectedToResults) this.navigate('home');
   }
 
   guestLogin() {
