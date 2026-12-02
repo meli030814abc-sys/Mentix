@@ -6667,7 +6667,7 @@ window.AdminView = {
     if (!cleanUrl) return;
 
     if (window.ProjectsView && typeof window.ProjectsView.setHeroBannerUrl === 'function') {
-      try { window.ProjectsView.setHeroBannerUrl(cleanUrl); } catch (e) {}
+      try { window.ProjectsView.setHeroBannerUrl(cleanUrl, { resetStyle: true }); } catch (e) {}
     } else {
       if (window.appState) window.appState.projectsHeroBanner = cleanUrl;
       try {

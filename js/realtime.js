@@ -304,12 +304,21 @@ class RealtimeEngine {
               }
             }
           } catch(e) {}
-        } else if (topic === 'mentix/global/banners_v2') {
+        } else if (topic === 'mentix/global/hero_banner_v3' || topic === 'mentix/global/banners_v2') {
           try {
             const rawStr = messageBuffer.toString();
             if (!rawStr) return;
             const data = JSON.parse(rawStr);
             if (data) {
+              // En el tópico antiguo banners_v2, ignorar mensajes viejos de hero (como el antiguo banner Matrix retenido)
+              if (topic === 'mentix/global/banners_v2') {
+                const tgt = data.target || (data.projId ? 'project' : 'hero');
+                if (tgt === 'hero') {
+                  const ts = Number(data.timestamp || data.updatedAt || data.t || 0);
+                  const urlTxt = String(data.bannerUrl || '');
+                  if (urlTxt.includes('photo-1526374965328-7f61d4dc18c5') || ts < 1796227500000) return;
+                }
+              }
               if (window.ProjectsView && typeof window.ProjectsView.applyGlobalBannerUpdate === 'function') {
                 window.ProjectsView.applyGlobalBannerUpdate(data);
               }

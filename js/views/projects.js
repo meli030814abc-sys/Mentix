@@ -745,21 +745,17 @@ window.ProjectsView = {
     try { localStorage.setItem('mentix_projects_hero_banner_style', JSON.stringify(clean)); } catch (e) {}
     if (!window.appState) window.appState = {};
     window.appState.projectsHeroBannerStyle = clean;
-    if (Array.isArray(window.appState.challenges)) {
-      window.appState.challenges.forEach(c => {
-        if (c) c._globalHeroBannerStyle = clean;
-      });
-      if (window.appState.challenges.length > 0 && window.appRouter && typeof window.appRouter.pushChallengeToCloud === 'function') {
-        try { window.appRouter.pushChallengeToCloud(window.appState.challenges[0]); } catch (e) {}
-      }
-    }
     if (typeof saveGlobalState === 'function') {
       try { saveGlobalState(window.appState); } catch (e) {}
     }
     this.applyHeroBannerStyleToDom(clean);
     this._lastLocalAdminBannerSaveAt = Date.now();
     try {
-      const nowTs = Date.now();
+      let prevLocalTs = 0;
+      try { prevLocalTs = Number(localStorage.getItem('mentix_projects_hero_banner_ts') || 0); } catch (e) {}
+      const prevCloudTs = Number(this._lastKnownCloudHeroBannerTs || 0);
+      const nowTs = Math.max(Date.now(), prevLocalTs + 1000, prevCloudTs + 1000);
+      this._lastKnownCloudHeroBannerTs = Math.max(this._lastKnownCloudHeroBannerTs || 0, nowTs);
       localStorage.setItem('mentix_projects_hero_banner_ts', String(nowTs));
       const apiBase = (window.appRouter && typeof window.appRouter.getApiBase === 'function') ? window.appRouter.getApiBase() : '';
       const curBanner = this.getHeroBannerUrl();
@@ -773,11 +769,17 @@ window.ProjectsView = {
           style: clean,
           updatedAt: nowTs
         })
-      }).then(() => {
+      }).then(r => r && r.ok ? r.json() : null).then(res => {
+        const finalTs = Number((res && res.updatedAt) || nowTs);
+        this._lastKnownCloudHeroBannerTs = Math.max(this._lastKnownCloudHeroBannerTs || 0, finalTs);
+        try { localStorage.setItem('mentix_projects_hero_banner_ts', String(finalTs)); } catch (e) {}
         if (window.realtimeEngine && typeof window.realtimeEngine.publishGlobalBanner === 'function') {
-          window.realtimeEngine.publishGlobalBanner({ target: 'hero', bannerUrl: curBanner, style: clean, timestamp: nowTs });
+          window.realtimeEngine.publishGlobalBanner({ target: 'hero', bannerUrl: curBanner, style: clean, timestamp: finalTs });
         }
       }).catch(() => {});
+      if (window.realtimeEngine && typeof window.realtimeEngine.publishGlobalBanner === 'function') {
+        window.realtimeEngine.publishGlobalBanner({ target: 'hero', bannerUrl: curBanner, style: clean, timestamp: nowTs });
+      }
       window.dispatchEvent(new CustomEvent('mentix:hero-banner-style-changed', { detail: clean }));
     } catch (e) {}
     return clean;
