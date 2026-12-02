@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796241279591_t0sm",
+    "examId": "reto_1796210328331",
+    "examTitle": "Casos Prácticos de DIAN Funciones",
+    "studentName": "Invitado",
+    "studentId": "solo_player",
+    "reason": "Clic derecho (intento de copiar pregunta)",
+    "action": "WARNING",
+    "violationsCount": 2,
+    "maxViolations": 3,
+    "pin": "SOLO",
+    "timestamp": 1796241279591
+  },
+  {
     "id": "ac_1796241266606_t4y0",
     "examId": "reto_1796210328331",
     "examTitle": "Casos Prácticos de DIAN Funciones",
