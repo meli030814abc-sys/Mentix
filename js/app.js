@@ -203,8 +203,16 @@ class AppRouter {
           return true;
         }
         if (viewPart === 'game' || viewPart === 'leaderboard' || viewPart === 'podium') {
-          if (!window.GameView || !window.GameView.challenge) {
+          const hasActiveExam = !!(
+            (window.GameView && window.GameView.challenge) ||
+            (window.InstitutionalExamView && window.InstitutionalExamView.challenge) ||
+            (window.AntiCheatEngine && window.AntiCheatEngine.isActive)
+          );
+          if (!hasActiveExam && this.booting) {
             this.showExamExitedScreen();
+            return true;
+          }
+          if (!hasActiveExam) {
             return true;
           }
         }
@@ -229,7 +237,12 @@ class AppRouter {
             this.navigate('home', {}, false);
             return true;
           }
-          if ((route.view === 'game' || route.view === 'leaderboard' || route.view === 'podium') && (!window.GameView || !window.GameView.challenge)) {
+          const hasActiveExamSaved = !!(
+            (window.GameView && window.GameView.challenge) ||
+            (window.InstitutionalExamView && window.InstitutionalExamView.challenge) ||
+            (window.AntiCheatEngine && window.AntiCheatEngine.isActive)
+          );
+          if ((route.view === 'game' || route.view === 'leaderboard' || route.view === 'podium') && !hasActiveExamSaved) {
             this.showExamExitedScreen();
             return true;
           }
@@ -607,32 +620,14 @@ class AppRouter {
 
       case 'game':
         document.getElementById('view-game')?.classList.add('active');
-        setTimeout(() => {
-          const vg = document.getElementById('view-game');
-          if (this.currentView === 'game' && vg && vg.classList.contains('active') && (!window.GameView?.challenge || !vg.innerHTML.trim())) {
-            this.showExamExitedScreen();
-          }
-        }, 180);
         break;
 
       case 'leaderboard':
         document.getElementById('view-leaderboard')?.classList.add('active');
-        setTimeout(() => {
-          const vl = document.getElementById('view-leaderboard');
-          if (this.currentView === 'leaderboard' && vl && vl.classList.contains('active') && !vl.innerHTML.trim()) {
-            this.showExamExitedScreen();
-          }
-        }, 180);
         break;
 
       case 'podium':
         document.getElementById('view-podium')?.classList.add('active');
-        setTimeout(() => {
-          const vp = document.getElementById('view-podium');
-          if (this.currentView === 'podium' && vp && vp.classList.contains('active') && !vp.innerHTML.trim()) {
-            this.showExamExitedScreen();
-          }
-        }, 180);
         break;
 
       case 'profile':
@@ -2923,8 +2918,9 @@ class AppRouter {
   }
 
   getApiBase() {
-    const h = window.location.hostname || '';
-    return h.endsWith('vercel.app') ? '' : 'https://mentixs.vercel.app';
+    const h = (window.location.hostname || '').toLowerCase();
+    if (h.endsWith('vercel.app') || h.endsWith('netlify.app')) return '';
+    return 'https://mentixs.vercel.app';
   }
 
   async handleCreateCategory(e) {
