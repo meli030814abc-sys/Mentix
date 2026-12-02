@@ -9139,3 +9139,99 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
   box-shadow: 0 0 24px rgba(0, 245, 212, 0.65), 0 8px 25px rgba(0, 0, 0, 0.5) !important;
   color: #00f5d4 !important;
 }
+
+/* ============================================================================
+   HERO ANCHO COMPLETO DE PROYECTOS (ESTILO INICIO MENTIX)
+   ============================================================================ */
+.mentix-saas-dashboard {
+  overflow-x: hidden;
+}
+
+.mentix-saas-main {
+  padding-top: 0 !important;
+  overflow-x: visible !important;
+}
+
+.saas-hero-cosmic-band {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  margin-bottom: 1.5rem;
+  background: radial-gradient(circle at 50% 35%, #1e105a 0%, #10093b 52%, #07051f 100%);
+  box-shadow: 0 14px 36px rgba(7, 5, 31, 0.22);
+  overflow: hidden;
+}
+
+.saas-hero-cosmic-inner {
+  width: 100%;
+  margin: 0 auto;
+}
+
+.saas-hero-fullbleed {
+  position: relative !important;
+  width: 100% !important;
+  max-width: 1440px !important;
+  margin: 0 auto !important;
+  aspect-ratio: 1024 / 374;
+  min-height: 220px;
+  max-height: 410px;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.saas-hero-backdrop-img {
+  position: absolute !important;
+  inset: -12px !important;
+  width: calc(100% + 24px) !important;
+  height: calc(100% + 24px) !important;
+  object-fit: cover !important;
+  filter: blur(22px) brightness(0.75) saturate(1.25);
+  transform: scale(1.08);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.78;
+}
+
+.saas-hero-fullbleed #mentix-projects-hero-banner-img {
+  z-index: 1 !important;
+}
+
+.saas-hero-actions-bar {
+  position: relative !important;
+  left: auto !important;
+  bottom: auto !important;
+  max-width: 1440px !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+  padding: 0.75rem 2rem 1.05rem !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.75rem !important;
+  flex-wrap: wrap !important;
+  box-sizing: border-box !important;
+  z-index: 5 !important;
+}
+
+@media (max-width: 768px) {
+  .saas-topbar-cosmic {
+    padding: 0.75rem 1rem 0.5rem !important;
+    flex-wrap: wrap;
+    gap: 0.65rem !important;
+  }
+  .saas-hero-fullbleed {
+    min-height: 150px !important;
+    max-height: 220px !important;
+  }
+  .saas-hero-actions-bar {
+    padding: 0.65rem 1rem 0.9rem !important;
+    gap: 0.5rem !important;
+  }
+  .saas-hero-actions-bar .mentix-hero-action-btn {
+    padding: 0.42rem 0.9rem !important;
+    font-size: 0.8rem !important;
+  }
+}

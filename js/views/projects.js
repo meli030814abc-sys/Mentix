@@ -213,7 +213,7 @@ window.ProjectsView = {
     return false;
   },
 
-  DEFAULT_HERO_BANNER_URL: 'assets/projects_ui/projects_hero_banner.jpg?v=20261202',
+  DEFAULT_HERO_BANNER_URL: 'assets/projects_ui/projectx_hero_banner.jpg?v=20261202_282',
 
   getHeroBannerUrl() {
     const isStaleMatrix = (u) => typeof u === 'string' && u.includes('photo-1526374965328-7f61d4dc18c5');
@@ -465,16 +465,16 @@ window.ProjectsView = {
   },
 
   _applyHeroBannerSrcToDom(cleanUrl) {
-    const ids = ['mentix-projects-hero-banner-img', 'mentix-admin-projects-hero-banner-img', 'admin-banner-preview-img'];
+    const ids = ['mentix-projects-hero-banner-img', 'mentix-projects-hero-banner-bg', 'mentix-admin-projects-hero-banner-img', 'admin-banner-preview-img'];
     ids.forEach(id => {
       const el = document.getElementById(id);
       if (el) {
-        el.style.opacity = '1';
+        if (id !== 'mentix-projects-hero-banner-bg') el.style.opacity = '1';
         el.src = cleanUrl;
       }
     });
     document.querySelectorAll('.saas-hero-banner-wrapper img').forEach(im => {
-      im.style.opacity = '1';
+      if (im.id !== 'mentix-projects-hero-banner-bg') im.style.opacity = '1';
       im.src = cleanUrl;
     });
   },
@@ -678,7 +678,7 @@ window.ProjectsView = {
   },
 
   getHeroBannerStyle() {
-    const def = { fit: 'cover', offsetX: 0, offsetY: 0, zoom: 100 };
+    const def = { fit: 'contain', offsetX: 0, offsetY: 0, zoom: 100 };
     try {
       let src = null;
       if (window.appState && window.appState.projectsHeroBannerStyle && typeof window.appState.projectsHeroBannerStyle === 'object') {
@@ -4050,186 +4050,194 @@ window.ProjectsView = {
       <div class="mentix-saas-dashboard animate-fade-in">
         <!-- MAIN CONTENT AREA -->
         <main class="mentix-saas-main">
-          <!-- TOPBAR -->
-          <header class="saas-topbar" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; width: 100%;">
-            
-            <!-- Left: Brand / Home Link + Search Input -->
-            <div style="display: flex; align-items: center; gap: 0.85rem; width: 100%; max-width: 620px;">
-              <div 
-                onclick="window.appRouter.navigate('home')" 
-                title="Volver al Inicio" 
-                style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; padding: 0.45rem 1rem; border-radius: 9999px; background: #ffffff; border: 1.5px solid #e2e8f0; color: #0f172a; box-shadow: 0 2px 8px rgba(0,0,0,0.03); transition: all 0.2s ease; flex-shrink: 0;"
-                onmouseenter="this.style.borderColor='#00f5d4'; this.style.transform='translateY(-1px)';"
-                onmouseleave="this.style.borderColor='#e2e8f0'; this.style.transform='translateY(0)';"
-              >
-                <span style="font-size: 1.15rem;">🧠</span>
-                <span style="font-weight: 900; letter-spacing: -0.02em; font-size: 0.95rem;">MENTIX</span>
-                <span style="color: #64748b; font-weight: 600; font-size: 0.8rem;">· Inicio</span>
-              </div>
+          <!-- BANDA HERO ANCHO COMPLETO (ESTILO INICIO MENTIX) -->
+          <section class="saas-hero-cosmic-band">
+            <div class="saas-hero-cosmic-inner">
+              <!-- TOPBAR INTEGRADA SOBRE EL FONDO CÓSMICO -->
+              <header class="saas-topbar saas-topbar-cosmic" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 0.9rem 2rem 0.65rem; max-width: 1440px; margin: 0 auto; box-sizing: border-box;">
+                <!-- Left: Brand / Home Link + Search Input -->
+                <div style="display: flex; align-items: center; gap: 0.85rem; width: 100%; max-width: 620px;">
+                  <div 
+                    onclick="window.appRouter.navigate('home')" 
+                    title="Volver al Inicio" 
+                    style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; padding: 0.45rem 1rem; border-radius: 9999px; background: rgba(255,255,255,0.12); backdrop-filter: blur(10px); border: 1.5px solid rgba(255,255,255,0.22); color: #ffffff; box-shadow: 0 2px 10px rgba(0,0,0,0.2); transition: all 0.2s ease; flex-shrink: 0;"
+                    onmouseenter="this.style.borderColor='#00f5d4'; this.style.transform='translateY(-1px)';"
+                    onmouseleave="this.style.borderColor='rgba(255,255,255,0.22)'; this.style.transform='translateY(0)';"
+                  >
+                    <span style="font-size: 1.15rem;">🧠</span>
+                    <span style="font-weight: 900; letter-spacing: -0.02em; font-size: 0.95rem;">MENTIX</span>
+                    <span style="color: #cbd5e1; font-weight: 600; font-size: 0.8rem;">· Inicio</span>
+                  </div>
 
-              <!-- Search Pill -->
-              <div style="position: relative; width: 100%; display: flex; align-items: center;">
-                <span style="position: absolute; left: 1.1rem; font-size: 1rem; color: #64748b; pointer-events: none; z-index: 2;">🔍</span>
-                <input 
-                  type="text" 
-                  id="projects-search-input"
-                  class="saas-search-input"
-                  placeholder="Buscar proyectos, contenidos o temas..." 
-                  value="${this.escapeHtml(this.searchQuery)}"
-                  oninput="window.ProjectsView.handleSearch(this.value)"
-                  style="width: 100% !important; padding: 0.72rem 1.25rem 0.72rem 2.75rem !important; border-radius: 9999px !important; background: #ffffff !important; border: 1.5px solid #cbd5e1 !important; color: #0f172a !important; font-size: 0.92rem !important; outline: none !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04) !important;"
-                />
-              </div>
-            </div>
-
-            <!-- Topbar Right: Admin Badge (solo admin) + Bell + User Pill -->
-            <div style="display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0;">
-              ${isAdmin ? `
-                <!-- Admin Mode Indicator & Direct Banner Access (Solo Administradores) -->
-                <div 
-                  onclick="window.ProjectsView.openMainHeroBannerPicker()" 
-                  title="Cambiar Banner Principal (Exclusivo Administradores)"
-                  style="display: inline-flex; align-items: center; gap: 0.45rem; background: #071739; border: 1.5px solid #00f5d4; color: #00f5d4; padding: 0.38rem 0.95rem; border-radius: 9999px; font-size: 0.78rem; font-weight: 800; cursor: pointer; box-shadow: 0 0 15px rgba(0, 245, 212, 0.35); transition: transform 0.2s ease;"
-                  onmouseenter="this.style.transform='scale(1.04)';"
-                  onmouseleave="this.style.transform='scale(1)';"
-                >
-                  <span style="font-size: 1rem;">🎨</span>
-                  <span>Cambiar Banner</span>
+                  <!-- Search Pill -->
+                  <div style="position: relative; width: 100%; display: flex; align-items: center;">
+                    <span style="position: absolute; left: 1.1rem; font-size: 1rem; color: #64748b; pointer-events: none; z-index: 2;">🔍</span>
+                    <input 
+                      type="text" 
+                      id="projects-search-input"
+                      class="saas-search-input"
+                      placeholder="Buscar proyectos, contenidos o temas..." 
+                      value="${this.escapeHtml(this.searchQuery)}"
+                      oninput="window.ProjectsView.handleSearch(this.value)"
+                      style="width: 100% !important; padding: 0.68rem 1.25rem 0.68rem 2.75rem !important; border-radius: 9999px !important; background: rgba(255,255,255,0.96) !important; border: 1.5px solid rgba(255,255,255,0.35) !important; color: #0f172a !important; font-size: 0.92rem !important; outline: none !important; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.22) !important;"
+                    />
+                  </div>
                 </div>
-              ` : ''}
 
-              <!-- Bell with Badge -->
-              <div 
-                id="mentix-projects-notif-bell"
-                onclick="window.ProjectsView.openCreatorNotificationsModal()" 
-                title="${pendingRequestsCount > 0 ? `Tienes ${pendingRequestsCount} solicitud(es) de unión pendiente(s)` : 'Centro de Notificaciones'}"
-                style="position: relative; width: 42px; height: 42px; border-radius: 50%; background: #ffffff; border: 1.5px solid #e2e8f0; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 8px rgba(0,0,0,0.03);"
-                onmouseenter="this.style.transform='scale(1.08)';"
-                onmouseleave="this.style.transform='scale(1)';"
-              >
-                <span style="font-size: 1.15rem;">🔔</span>
-                ${pendingRequestsCount > 0 ? `
-                  <span id="mentix-projects-notif-badge" style="position: absolute; top: -3px; right: -3px; background: #ef4444; color: #ffffff; font-size: 0.68rem; font-weight: 900; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; border: 2px solid #ffffff; box-shadow: 0 2px 6px rgba(239, 68, 68, 0.45); animation: pulse 1.8s infinite;">
-                    ${pendingRequestsCount}
-                  </span>
+                <!-- Topbar Right: Admin Badge (solo admin) + Bell + User Pill -->
+                <div style="display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0;">
+                  ${isAdmin ? `
+                    <div 
+                      onclick="window.ProjectsView.openMainHeroBannerPicker()" 
+                      title="Cambiar Banner Principal (Exclusivo Administradores)"
+                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: rgba(7,23,57,0.88); border: 1.5px solid #00f5d4; color: #00f5d4; padding: 0.38rem 0.95rem; border-radius: 9999px; font-size: 0.78rem; font-weight: 800; cursor: pointer; box-shadow: 0 0 15px rgba(0, 245, 212, 0.35); transition: transform 0.2s ease;"
+                      onmouseenter="this.style.transform='scale(1.04)';"
+                      onmouseleave="this.style.transform='scale(1)';"
+                    >
+                      <span style="font-size: 1rem;">🎨</span>
+                      <span>Cambiar Banner</span>
+                    </div>
+                  ` : ''}
+
+                  <!-- Bell with Badge -->
+                  <div 
+                    id="mentix-projects-notif-bell"
+                    onclick="window.ProjectsView.openCreatorNotificationsModal()" 
+                    title="${pendingRequestsCount > 0 ? `Tienes ${pendingRequestsCount} solicitud(es) de unión pendiente(s)` : 'Centro de Notificaciones'}"
+                    style="position: relative; width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.22); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 10px rgba(0,0,0,0.2);"
+                    onmouseenter="this.style.transform='scale(1.08)';"
+                    onmouseleave="this.style.transform='scale(1)';"
+                  >
+                    <span style="font-size: 1.15rem;">🔔</span>
+                    ${pendingRequestsCount > 0 ? `
+                      <span id="mentix-projects-notif-badge" style="position: absolute; top: -3px; right: -3px; background: #ef4444; color: #ffffff; font-size: 0.68rem; font-weight: 900; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; border: 2px solid #ffffff; box-shadow: 0 2px 6px rgba(239, 68, 68, 0.45); animation: pulse 1.8s infinite;">
+                        ${pendingRequestsCount}
+                      </span>
+                    ` : ''}
+                  </div>
+
+                  <!-- User Pill -->
+                  <div 
+                    onclick="window.appRouter.navigate ? window.appRouter.navigate('profile') : (window.appRouter.openAuthModal ? window.appRouter.openAuthModal('profile') : null)" 
+                    title="Mi Perfil y Avatar Animal"
+                    style="display: flex; align-items: center; gap: 0.65rem; background: rgba(255,255,255,0.12); backdrop-filter: blur(10px); border: 1.5px solid rgba(255,255,255,0.22); padding: 0.35rem 0.95rem 0.35rem 0.4rem; border-radius: 9999px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 10px rgba(0,0,0,0.2);"
+                  >
+                    <div style="width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle, #1e1b4b 0%, #0f172a 100%); border: 2px solid #00f5d4; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                      ${animalTopPillHtml}
+                    </div>
+                    <div style="display: flex; flex-direction: column; text-align: left; line-height: 1.25;">
+                      <span style="font-size: 0.88rem; font-weight: 800; color: #ffffff;">${this.escapeHtml(userName)}</span>
+                      <span style="font-size: 0.74rem; font-weight: 600; color: #cbd5e1;">${this.escapeHtml(userRole)} ⌄</span>
+                    </div>
+                  </div>
+                </div>
+              </header>
+
+              <!-- HERO BANNER ANCHO COMPLETO (SIN BORDES BLANCOS, INTEGRADO) -->
+              <div class="saas-hero-banner-wrapper saas-hero-fullbleed">
+                <img
+                  id="mentix-projects-hero-banner-bg"
+                  src="${this.getHeroBannerUrl()}"
+                  alt=""
+                  aria-hidden="true"
+                  class="saas-hero-backdrop-img"
+                />
+                <img 
+                  id="mentix-projects-hero-banner-img"
+                  src="${this.getHeroBannerUrl()}" 
+                  alt="ProjectX - Crea, gestiona y lleva tus proyectos al siguiente nivel - MENTIX" 
+                  style="${this.buildHeroBannerImgCss()}" 
+                />
+
+                <!-- BOTONES FLOTANTES PARA CAMBIAR Y ENCUADRAR BANNER (EXCLUSIVO ADMINISTRADORES) -->
+                ${isAdmin ? `
+                <div class="mentix-banner-admin-controls" style="position: absolute; top: 0.85rem; right: 1.5rem; z-index: 10; display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; justify-content: flex-end;">
+                  <button 
+                    type="button" 
+                    onclick="window.ProjectsView.openHeroBannerRepositionMode('mentix-projects-hero-banner-img')" 
+                    title="Mover, centrar o mostrar completo el fondo del banner"
+                    style="display: inline-flex; align-items: center; gap: 0.45rem; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); color: #0f172a; border: 2px solid #0ea5e9; border-radius: 9999px; padding: 0.45rem 0.95rem; font-size: 0.82rem; font-weight: 900; cursor: pointer; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.3), 0 0 0 3px rgba(255, 255, 255, 0.25); transition: all 0.2s ease;"
+                    onmouseenter="this.style.transform='scale(1.05)'; this.style.background='#f0f9ff';"
+                    onmouseleave="this.style.transform='scale(1)'; this.style.background='rgba(255, 255, 255, 0.96)';"
+                  >
+                    <span style="font-size: 0.95rem;">✋</span>
+                    <span>Encuadrar</span>
+                  </button>
+                  <button 
+                    type="button" 
+                    onclick="window.ProjectsView.openMainHeroBannerPicker()" 
+                    title="Cambiar imagen o fondo de este Banner Principal (Exclusivo Administradores)"
+                    class="mentix-change-main-banner-btn"
+                    style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); color: #0f172a; border: 2px solid #0284c7; border-radius: 9999px; padding: 0.48rem 1.15rem; font-size: 0.85rem; font-weight: 900; cursor: pointer; box-shadow: 0 6px 22px rgba(15, 23, 42, 0.32), 0 0 0 3px rgba(255, 255, 255, 0.25); transition: all 0.2s ease;"
+                    onmouseenter="this.style.transform='scale(1.05)'; this.style.background='#f0f9ff';"
+                    onmouseleave="this.style.transform='scale(1)'; this.style.background='rgba(255, 255, 255, 0.96)';"
+                  >
+                    <span style="font-size: 1.05rem;">🎨</span>
+                    <span>Cambiar Banner</span>
+                    <span style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #ffffff; padding: 0.12rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 900; letter-spacing: 0.02em;">ADMIN</span>
+                  </button>
+                </div>
                 ` : ''}
               </div>
 
-              <!-- User Pill -->
-              <div 
-                onclick="window.appRouter.navigate ? window.appRouter.navigate('profile') : (window.appRouter.openAuthModal ? window.appRouter.openAuthModal('profile') : null)" 
-                title="Mi Perfil y Avatar Animal"
-                style="display: flex; align-items: center; gap: 0.65rem; background: #ffffff; border: 1.5px solid #e2e8f0; padding: 0.35rem 0.95rem 0.35rem 0.4rem; border-radius: 9999px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 8px rgba(0,0,0,0.03);"
-              >
-                <div style="width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle, #1e1b4b 0%, #0f172a 100%); border: 2px solid #00f5d4; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                  ${animalTopPillHtml}
-                </div>
-                <div style="display: flex; flex-direction: column; text-align: left; line-height: 1.25;">
-                  <span style="font-size: 0.88rem; font-weight: 800; color: #0f172a;">${this.escapeHtml(userName)}</span>
-                  <span style="font-size: 0.74rem; font-weight: 600; color: #64748b;">${this.escapeHtml(userRole)} ⌄</span>
-                </div>
+              <!-- BARRA DE ACCIONES INTEGRADA AL PIE DEL HERO (SIN TAPAR LA IMAGEN) -->
+              <div class="mentix-banner-action-row saas-hero-actions-bar">
+                <button 
+                  type="button" 
+                  onclick="window.ProjectsView.openJoinProjectModal()" 
+                  title="Unirse a un código"
+                  class="mentix-hero-action-btn"
+                  style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #f72585 0%, #b5179e 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.52rem 1.25rem; font-size: 0.9rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(247, 37, 133, 0.45); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap;"
+                  onmouseenter="this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 22px rgba(247, 37, 133, 0.65)';"
+                  onmouseleave="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 4px 16px rgba(247, 37, 133, 0.45)';"
+                >
+                  <span style="font-size: 1rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));">🎮</span>
+                  <span>Unirse a un código</span>
+                </button>
+
+                <button 
+                  type="button" 
+                  onclick="window.ProjectsView.openCreateProjectModal()" 
+                  title="Crear Proyecto (Disponible para todos los estudiantes y docentes)"
+                  class="mentix-hero-action-btn"
+                  style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #00d2ff 0%, #0077ff 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.52rem 1.25rem; font-size: 0.9rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(0, 180, 255, 0.48); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap;"
+                  onmouseenter="this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 22px rgba(0, 180, 255, 0.7)';"
+                  onmouseleave="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 4px 16px rgba(0, 180, 255, 0.48)';"
+                >
+                  <span style="font-size: 1rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));">➕</span>
+                  <span>Crear Proyecto</span>
+                </button>
+
+                ${isTeacherOrAdmin ? `
+                <button 
+                  type="button" 
+                  onclick="window.ProjectsView.openCreateCodeModal()" 
+                  title="Crear Código de Proyecto (Exclusivo Profesores y Administradores)"
+                  class="mentix-hero-action-btn"
+                  style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.52rem 1.25rem; font-size: 0.9rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.45); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap;"
+                  onmouseenter="this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 22px rgba(16, 185, 129, 0.65)';"
+                  onmouseleave="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 4px 16px rgba(16, 185, 129, 0.45)';"
+                >
+                  <span style="font-size: 1rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));">🔑</span>
+                  <span>Crear Código</span>
+                </button>
+                ` : ''}
+
+                <button 
+                  type="button" 
+                  onclick="window.appRouter.openCategoryModal ? window.appRouter.openCategoryModal() : null" 
+                  title="Categorías"
+                  class="mentix-hero-action-btn"
+                  style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.52rem 1.25rem; font-size: 0.9rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(79, 70, 229, 0.45); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap;"
+                  onmouseenter="this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 22px rgba(79, 70, 229, 0.65)';"
+                  onmouseleave="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 4px 16px rgba(79, 70, 229, 0.45)';"
+                >
+                  <span style="font-size: 1rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));">🏷️</span>
+                  <span>Categorías</span>
+                </button>
               </div>
             </div>
-          </header>
-
-          <!-- HERO BANNER (Abarca toda la parte de arriba, luminoso, panoramico con altura fija y proporcion exacta) -->
-          <div class="saas-hero-banner-wrapper" style="position: relative; width: 100%; aspect-ratio: 2090 / 422; min-height: 200px; max-height: 265px; border-radius: 20px; overflow: hidden; margin-bottom: 1.6rem; box-shadow: 0 12px 35px rgba(2, 40, 100, 0.16); background: #071739;">
-            <img 
-              id="mentix-projects-hero-banner-img"
-              src="${this.getHeroBannerUrl()}" 
-              alt="Tu ecosistema de aprendizaje estructurado - MENTIX" 
-              style="${this.buildHeroBannerImgCss()}" 
-            />
-
-            <!-- BOTONES FLOTANTES PARA CAMBIAR Y ENCUADRAR BANNER (EXCLUSIVO ADMINISTRADORES - ALTA VISIBILIDAD) -->
-            ${isAdmin ? `
-            <div class="mentix-banner-admin-controls" style="position: absolute; top: 1rem; right: 1.25rem; z-index: 10; display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; justify-content: flex-end;">
-              <button 
-                type="button" 
-                onclick="window.ProjectsView.openHeroBannerRepositionMode('mentix-projects-hero-banner-img')" 
-                title="Mover, centrar o mostrar completo el fondo del banner"
-                style="display: inline-flex; align-items: center; gap: 0.45rem; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); color: #0f172a; border: 2px solid #0ea5e9; border-radius: 9999px; padding: 0.5rem 1.05rem; font-size: 0.85rem; font-weight: 900; cursor: pointer; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.3), 0 0 0 3px rgba(255, 255, 255, 0.35); transition: all 0.2s ease;"
-                onmouseenter="this.style.transform='scale(1.05)'; this.style.background='#f0f9ff';"
-                onmouseleave="this.style.transform='scale(1)'; this.style.background='rgba(255, 255, 255, 0.96)';"
-              >
-                <span style="font-size: 1rem;">✋</span>
-                <span>Encuadrar</span>
-              </button>
-              <button 
-                type="button" 
-                onclick="window.ProjectsView.openMainHeroBannerPicker()" 
-                title="Cambiar imagen o fondo de este Banner Principal (Exclusivo Administradores)"
-                class="mentix-change-main-banner-btn"
-                style="display: inline-flex; align-items: center; gap: 0.55rem; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); color: #0f172a; border: 2px solid #0284c7; border-radius: 9999px; padding: 0.52rem 1.25rem; font-size: 0.88rem; font-weight: 900; cursor: pointer; box-shadow: 0 6px 22px rgba(15, 23, 42, 0.32), 0 0 0 3px rgba(255, 255, 255, 0.35); transition: all 0.2s ease;"
-                onmouseenter="this.style.transform='scale(1.05)'; this.style.background='#f0f9ff';"
-                onmouseleave="this.style.transform='scale(1)'; this.style.background='rgba(255, 255, 255, 0.96)';"
-              >
-                <span style="font-size: 1.15rem;">🎨</span>
-                <span>Cambiar Banner</span>
-                <span style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #ffffff; padding: 0.14rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.02em;">ADMIN</span>
-              </button>
-            </div>
-            ` : ''}
-
-            <!-- BOTONES PRINCIPALES DE ACCIÓN INTEGRADOS EN EL BANNER ('estos aca') -->
-            <div class="mentix-banner-action-row" style="position: absolute; left: 3.8%; bottom: 8.5%; z-index: 5; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; max-width: 58%;">
-              
-              <button 
-                type="button" 
-                onclick="window.ProjectsView.openJoinProjectModal()" 
-                title="Unirse a un código"
-                class="mentix-hero-action-btn"
-                style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #f72585 0%, #b5179e 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.52rem 1.25rem; font-size: 0.9rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(247, 37, 133, 0.45); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap;"
-                onmouseenter="this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 22px rgba(247, 37, 133, 0.65)';"
-                onmouseleave="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 4px 16px rgba(247, 37, 133, 0.45)';"
-              >
-                <span style="font-size: 1rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));">🎮</span>
-                <span>Unirse a un código</span>
-              </button>
-
-              <button 
-                type="button" 
-                onclick="window.ProjectsView.openCreateProjectModal()" 
-                title="Crear Proyecto (Disponible para todos los estudiantes y docentes)"
-                class="mentix-hero-action-btn"
-                style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #00d2ff 0%, #0077ff 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.52rem 1.25rem; font-size: 0.9rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(0, 180, 255, 0.48); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap;"
-                onmouseenter="this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 22px rgba(0, 180, 255, 0.7)';"
-                onmouseleave="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 4px 16px rgba(0, 180, 255, 0.48)';"
-              >
-                <span style="font-size: 1rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));">➕</span>
-                <span>Crear Proyecto</span>
-              </button>
-
-              ${isTeacherOrAdmin ? `
-              <button 
-                type="button" 
-                onclick="window.ProjectsView.openCreateCodeModal()" 
-                title="Crear Código de Proyecto (Exclusivo Profesores y Administradores)"
-                class="mentix-hero-action-btn"
-                style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.52rem 1.25rem; font-size: 0.9rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.45); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap;"
-                onmouseenter="this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 22px rgba(16, 185, 129, 0.65)';"
-                onmouseleave="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 4px 16px rgba(16, 185, 129, 0.45)';"
-              >
-                <span style="font-size: 1rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));">🔑</span>
-                <span>Crear Código</span>
-              </button>
-              ` : ''}
-
-              <button 
-                type="button" 
-                onclick="window.appRouter.openCategoryModal ? window.appRouter.openCategoryModal() : null" 
-                title="Categorías"
-                class="mentix-hero-action-btn"
-                style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.52rem 1.25rem; font-size: 0.9rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(79, 70, 229, 0.45); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap;"
-                onmouseenter="this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 22px rgba(79, 70, 229, 0.65)';"
-                onmouseleave="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 4px 16px rgba(79, 70, 229, 0.45)';"
-              >
-                <span style="font-size: 1rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));">🏷️</span>
-                <span>Categorías</span>
-              </button>
-
-            </div>
-          </div>
+          </section>
 
 
           <!-- CONTROLS & FILTER TABS -->
