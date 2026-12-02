@@ -1948,18 +1948,32 @@ class AppRouter {
   async syncAdminGroupsWithCloud() {
     try {
       const base = this.getApiBase();
-      const res = await fetch(`${base}/api/challenges?adminGroups=1&t=${Date.now()}`, {
-        cache: 'no-store',
-        headers: this.getAuthHeaders()
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.adminGroups)) {
-          window.appState.adminGroups = data.adminGroups;
-          if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
-          if (this.currentView === 'home' && window.HomeView && typeof window.HomeView.render === 'function') {
-            window.HomeView.render();
+      let adminGroupsList = null;
+      try {
+        const res = await fetch(`${base}/api/challenges?adminGroups=1&t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: this.getAuthHeaders()
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.adminGroups)) adminGroupsList = data.adminGroups;
+        }
+      } catch (e) {}
+      // Respaldo directo desde GitHub (mentix-data) si Vercel está pausado o sin respuesta
+      if (!adminGroupsList) {
+        try {
+          const rGh = await fetch(`https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/admin_groups.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (rGh.ok) {
+            const jGh = await rGh.json();
+            if (Array.isArray(jGh)) adminGroupsList = jGh;
           }
+        } catch (e) {}
+      }
+      if (Array.isArray(adminGroupsList)) {
+        window.appState.adminGroups = adminGroupsList;
+        if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+        if (this.currentView === 'home' && window.HomeView && typeof window.HomeView.render === 'function') {
+          window.HomeView.render();
         }
       }
     } catch (e) {}
@@ -1972,23 +1986,36 @@ class AppRouter {
         await window.TeacherView.syncGroupsFromCloud();
       } else {
         const base = this.getApiBase();
-        const res = await fetch(`${base}/api/challenges?teacherGroups=1&t=${Date.now()}`, { cache: 'no-store' });
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.groups)) {
-            const localGroups = Array.isArray(window.appState?.groups) ? window.appState.groups : [];
-            const map = new Map();
-            localGroups.forEach(g => { if (g && g.id) map.set(g.id, g); });
-            data.groups.forEach(cg => {
-              if (!cg || !cg.id) return;
-              const local = map.get(cg.id);
-              if (!local || (cg.updatedAt || 0) >= (local.updatedAt || 0)) {
-                map.set(cg.id, cg);
-              }
-            });
-            window.appState.groups = Array.from(map.values());
-            if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+        let cloudGroups = null;
+        try {
+          const res = await fetch(`${base}/api/challenges?teacherGroups=1&t=${Date.now()}`, { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.groups)) cloudGroups = data.groups;
           }
+        } catch (e) {}
+        if (!cloudGroups) {
+          try {
+            const rGh = await fetch(`https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/teacher_groups.json?t=${Date.now()}`, { cache: 'no-store' });
+            if (rGh.ok) {
+              const jGh = await rGh.json();
+              if (Array.isArray(jGh)) cloudGroups = jGh;
+            }
+          } catch (e) {}
+        }
+        if (Array.isArray(cloudGroups)) {
+          const localGroups = Array.isArray(window.appState?.groups) ? window.appState.groups : [];
+          const map = new Map();
+          localGroups.forEach(g => { if (g && g.id) map.set(g.id, g); });
+          cloudGroups.forEach(cg => {
+            if (!cg || !cg.id) return;
+            const local = map.get(cg.id);
+            if (!local || (cg.updatedAt || 0) >= (local.updatedAt || 0)) {
+              map.set(cg.id, cg);
+            }
+          });
+          window.appState.groups = Array.from(map.values());
+          if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
         }
       }
     } catch(e) {}
