@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796250433366_hkoh",
+    "examId": "reto_1796158084445",
+    "examTitle": "Prueba de Gobierno de datos",
+    "studentName": "Invitado",
+    "studentId": "solo_player",
+    "reason": "Cambio de pestaña detectado (el estudiante salió del examen)",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796250433366
+  },
+  {
     "id": "ac_1796241287459_cb32",
     "examId": "reto_1796210328331",
     "examTitle": "Casos Prácticos de DIAN Funciones",
