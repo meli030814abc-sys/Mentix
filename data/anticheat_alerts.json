@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796175999919_erco",
+    "examId": "reto_1796162068851",
+    "examTitle": "Transformación Digital",
+    "studentName": "Invitado",
+    "studentId": "solo_player",
+    "reason": "Pérdida de foco / apertura de otra ventana o aplicación",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796175999919
+  },
+  {
     "id": "ac_1796173389850_c51m",
     "examId": "reto_1796162068851",
     "examTitle": "Transformación Digital",
