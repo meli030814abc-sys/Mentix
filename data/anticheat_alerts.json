@@ -1,16 +1,16 @@
 [
   {
-    "id": "ac_1796210294282_be1p",
+    "id": "ac_1796210294714_lotk",
     "examId": "reto_1796161493085",
     "examTitle": "Examen De La Inteligencia Artificial",
     "studentName": "Invitado",
     "studentId": "solo_player",
-    "reason": "Salida de pantalla completa durante el examen",
-    "action": "WARNING",
-    "violationsCount": 1,
+    "reason": "Intento de salir de pantalla completa (tecla ESC)",
+    "action": "ANNULLED",
+    "violationsCount": 2,
     "maxViolations": 2,
     "pin": "SOLO",
-    "timestamp": 1796210294282
+    "timestamp": 1796210294714
   },
   {
     "id": "ac_1796210283956_lrzd",
