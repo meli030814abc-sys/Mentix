@@ -1,10 +1,10 @@
 {
-  "bannerUrl": "assets/projects_ui/projectx_hero_art.jpg?v=20261202_283",
+  "bannerUrl": "assets/projects_ui/projectx_galaxy_hero_bg.jpg?v=20261202_285",
   "style": {
-    "fit": "contain",
+    "fit": "cover",
     "offsetX": 0,
     "offsetY": 0,
     "zoom": 100
   },
-  "updatedAt": 1796242500000
+  "updatedAt": 1796243600000
 }
