@@ -213,24 +213,21 @@ window.ProjectsView = {
     return false;
   },
 
+  DEFAULT_HERO_BANNER_URL: 'assets/projects_ui/projects_hero_banner.jpg?v=20261202',
+
   getHeroBannerUrl() {
-    if (window.appState && window.appState.projectsHeroBanner) {
+    const isStaleMatrix = (u) => typeof u === 'string' && u.includes('photo-1526374965328-7f61d4dc18c5');
+    if (window.appState && window.appState.projectsHeroBanner && !isStaleMatrix(window.appState.projectsHeroBanner)) {
       return window.appState.projectsHeroBanner;
     }
     try {
       const saved = localStorage.getItem('mentix_projects_hero_banner') || localStorage.getItem('mentix_admin_hero_banner') || localStorage.getItem('te_reto_projects_hero_banner') || localStorage.getItem('te_reto_hero_banner');
-      if (saved && saved.trim()) return saved.trim();
+      if (saved && saved.trim() && !isStaleMatrix(saved.trim())) return saved.trim();
     } catch (e) {}
-    if (window.appState && Array.isArray(window.appState.challenges)) {
-      const withBanner = window.appState.challenges.find(c => c && (c._globalHeroBanner || c.globalHeroBanner));
-      if (withBanner && (withBanner._globalHeroBanner || withBanner.globalHeroBanner)) {
-        return withBanner._globalHeroBanner || withBanner.globalHeroBanner;
-      }
-    }
-    return 'assets/projects_ui/hero_banner.png?v=20261101_bright_sharp';
+    return this.DEFAULT_HERO_BANNER_URL;
   },
 
-  compressBannerDataUrl(dataUrl, maxWidth = 1500, quality = 0.78) {
+  compressBannerDataUrl(dataUrl, maxWidth = 1440, quality = 0.78) {
     return new Promise((resolve) => {
       if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/') || dataUrl.startsWith('data:image/svg')) {
         return resolve(dataUrl);
@@ -238,28 +235,28 @@ window.ProjectsView = {
       const img = new Image();
       img.onload = () => {
         try {
-          let w = img.naturalWidth || img.width || 1500;
+          let w = img.naturalWidth || img.width || 1440;
           let h = img.naturalHeight || img.height || 360;
           if (w > maxWidth) {
             h = Math.max(1, Math.round((h * maxWidth) / w));
             w = maxWidth;
           }
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          let out = canvas.toDataURL('image/jpeg', quality);
-          if (out.length > 150000) {
-            out = canvas.toDataURL('image/jpeg', 0.68);
+          const renderAt = (tw, th, q) => {
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(tw));
+            c.height = Math.max(1, Math.round(th));
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            return c.toDataURL('image/jpeg', q);
+          };
+          let out = renderAt(w, h, quality);
+          if (out.length > 150000) out = renderAt(w, h, 0.70);
+          if (out.length > 180000) {
+            const s1 = 1200 / Math.max(1200, w);
+            out = renderAt(w * s1, h * s1, 0.66);
           }
-          if (out.length > 200000) {
-            const c2 = document.createElement('canvas');
-            const scale = 1200 / Math.max(1200, w);
-            c2.width = Math.round(w * scale);
-            c2.height = Math.round(h * scale);
-            c2.getContext('2d').drawImage(img, 0, 0, c2.width, c2.height);
-            out = c2.toDataURL('image/jpeg', 0.64);
+          if (out.length > 190000) {
+            const s2 = 960 / Math.max(960, w);
+            out = renderAt(w * s2, h * s2, 0.62);
           }
           resolve(out && out.startsWith('data:') ? out : dataUrl);
         } catch (err) {
@@ -491,81 +488,81 @@ window.ProjectsView = {
     if (!force && this._lastHeroBannerCloudSync && (now - this._lastHeroBannerCloudSync) < 6000) return false;
     this._lastHeroBannerCloudSync = now;
     try {
-      let payload = null;
       const apiBase = (window.appRouter && typeof window.appRouter.getApiBase === 'function') ? window.appRouter.getApiBase() : '';
+      const isStaleMatrix = (u) => typeof u === 'string' && u.includes('photo-1526374965328-7f61d4dc18c5');
 
       const extractFromResponse = (data) => {
-        if (!data) return null;
-        // Formato dedicado v145+: { bannerUrl, style, updatedAt }
-        if (!Array.isArray(data) && typeof data === 'object' && (data.bannerUrl || data.style)) {
+        if (!data || Array.isArray(data) || typeof data !== 'object') return null;
+        const bUrl = String(data.bannerUrl || '').trim();
+        if (bUrl && isStaleMatrix(bUrl)) return null;
+        if (bUrl || (data.style && typeof data.style === 'object')) {
           return {
-            bannerUrl: String(data.bannerUrl || '').trim(),
+            bannerUrl: bUrl,
             style: (data.style && typeof data.style === 'object') ? data.style : null,
             updatedAt: Number(data.updatedAt || 0)
           };
         }
-        // Formato compatible v144: Array de challenges con _globalHeroBanner / _globalHeroBannerStyle
-        const arr = Array.isArray(data) ? data : (Array.isArray(data.challenges) ? data.challenges : null);
-        if (arr && arr.length > 0) {
-          const withB = arr.find(c => c && (c._globalHeroBanner || c.globalHeroBanner));
-          const withS = arr.find(c => c && c._globalHeroBannerStyle && typeof c._globalHeroBannerStyle === 'object');
-          if (withB || withS) {
-            return {
-              bannerUrl: withB ? String(withB._globalHeroBanner || withB.globalHeroBanner || '').trim() : '',
-              style: withS ? withS._globalHeroBannerStyle : null,
-              updatedAt: Number((withB && withB._globalHeroBannerTs) || 0)
-            };
-          }
-        }
         return null;
       };
 
-      // 1. Fuente principal mundial: /api/challenges?heroBanner=1 (compatible con API v144 y v145+)
-      try {
-        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const tid = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
-        const r = await fetch(`${apiBase}/api/challenges?heroBanner=1&t=${Date.now()}`, {
-          cache: 'no-store',
-          signal: ctrl ? ctrl.signal : undefined
-        });
-        if (tid) clearTimeout(tid);
-        if (r && r.ok) {
-          payload = extractFromResponse(await r.json());
-        }
-      } catch (e) {}
+      const candidates = [];
+      const fetchJsonSafe = async (url, timeoutMs = 4500) => {
+        try {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+          const r = await fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+          if (tid) clearTimeout(tid);
+          if (r && r.ok) return extractFromResponse(await r.json());
+        } catch (e) {}
+        return null;
+      };
 
-      // 2. Respaldo estático (GitHub Pages / CDN): data/hero_banner.json y data/challenges.json
-      if (!payload || !payload.bannerUrl) {
-        try {
-          const r2 = await fetch(`data/hero_banner.json?t=${Date.now()}`, { cache: 'no-store' });
-          if (r2 && r2.ok) {
-            const p2 = extractFromResponse(await r2.json());
-            if (p2 && (p2.bannerUrl || p2.style)) payload = p2;
-          }
-        } catch (e) {}
-      }
-      if (!payload || !payload.bannerUrl) {
-        try {
-          const r3 = await fetch(`data/challenges.json?t=${Date.now()}`, { cache: 'no-store' });
-          if (r3 && r3.ok) {
-            const p3 = extractFromResponse(await r3.json());
-            if (p3 && (p3.bannerUrl || p3.style)) payload = p3;
-          }
-        } catch (e) {}
+      // 1. Fuente principal: /api/challenges?heroBanner=1 (Vercel / Netlify)
+      const pApi = await fetchJsonSafe(`${apiBase}/api/challenges?heroBanner=1&t=${Date.now()}`, 4000);
+      if (pApi) candidates.push(pApi);
+
+      // 2. Respaldo directo GitHub mentix-data (funciona siempre, incluso si Vercel está pausado)
+      const pGh = await fetchJsonSafe(`https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/hero_banner.json?t=${Date.now()}`, 4500);
+      if (pGh) candidates.push(pGh);
+
+      // 3. Respaldo estático del repositorio actual (GitHub Pages / main)
+      if (candidates.length === 0) {
+        const pStatic = await fetchJsonSafe(`data/hero_banner.json?t=${Date.now()}`, 4000);
+        if (pStatic) candidates.push(pStatic);
       }
 
+      if (candidates.length === 0) return false;
+
+      // Elegir la versión más reciente según updatedAt
+      candidates.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+      const payload = candidates[0];
       if (!payload || (!payload.bannerUrl && !payload.style)) return false;
 
-      // El banner oficial del servidor (guardado por el Admin) SIEMPRE es la fuente de verdad para TODOS los usuarios!
-      const currentLocal = String(localStorage.getItem('mentix_projects_hero_banner') || (window.appState && window.appState.projectsHeroBanner) || '').trim();
+      const cloudTs = Number(payload.updatedAt || 0);
+      if (cloudTs > 0) {
+        this._lastKnownCloudHeroBannerTs = Math.max(this._lastKnownCloudHeroBannerTs || 0, cloudTs);
+      }
+
+      const rawLocal = String(localStorage.getItem('mentix_projects_hero_banner') || (window.appState && window.appState.projectsHeroBanner) || '').trim();
+      const currentLocal = isStaleMatrix(rawLocal) ? '' : rawLocal;
+      const localTs = isStaleMatrix(rawLocal) ? 0 : Number(localStorage.getItem('mentix_projects_hero_banner_ts') || 0);
+
+      // NUNCA sobrescribir un cambio más reciente guardado por el Admin (local o recibido por MQTT) con una versión más vieja de la nube/estático
+      if (currentLocal && localTs > 0 && cloudTs <= localTs) {
+        return false;
+      }
+
       const cloudUrl = String(payload.bannerUrl || '').trim();
       let changed = false;
 
       if (cloudUrl && cloudUrl !== currentLocal) {
-        this.setHeroBannerUrl(cloudUrl, { skipCloudSync: true, updatedAt: payload.updatedAt || Date.now() });
+        this.setHeroBannerUrl(cloudUrl, { skipCloudSync: true, updatedAt: cloudTs || Date.now() });
         changed = true;
       } else if (cloudUrl) {
         this._applyHeroBannerSrcToDom(cloudUrl);
+        if (cloudTs > localTs) {
+          try { localStorage.setItem('mentix_projects_hero_banner_ts', String(cloudTs)); } catch (e) {}
+        }
       }
 
       if (payload.style && typeof payload.style === 'object') {
@@ -583,29 +580,48 @@ window.ProjectsView = {
 
   setHeroBannerUrl(url, options = {}) {
     if (!url) return false;
-    const cleanUrl = String(url).trim();
+    let cleanUrl = String(url).trim();
     if (!cleanUrl) return false;
-    const nowTs = Number(options.updatedAt || Date.now());
+    if (window.ProjectWizard && typeof window.ProjectWizard.normalizeImageUrl === 'function') {
+      cleanUrl = window.ProjectWizard.normalizeImageUrl(cleanUrl);
+    } else if (window.CreatorView && typeof window.CreatorView.normalizeImageUrl === 'function') {
+      cleanUrl = window.CreatorView.normalizeImageUrl(cleanUrl);
+    }
     const isRemoteSync = Boolean(options && options.skipCloudSync);
+    let prevLocalTs = 0;
+    try { prevLocalTs = Number(localStorage.getItem('mentix_projects_hero_banner_ts') || 0); } catch (e) {}
+    const prevCloudTs = Number(this._lastKnownCloudHeroBannerTs || 0);
+    // Reloj lógico monotónico (inmune a desfases de hora entre celular/PC/servidor)
+    const nowTs = isRemoteSync
+      ? Number(options.updatedAt || Date.now())
+      : Math.max(Date.now(), prevLocalTs + 1000, prevCloudTs + 1000);
 
     if (!isRemoteSync) {
       this._lastLocalAdminBannerSaveAt = Date.now();
     }
+    this._lastKnownCloudHeroBannerTs = Math.max(this._lastKnownCloudHeroBannerTs || 0, nowTs);
 
     // 1. Actualizar memoria y DOM INMEDIATAMENTE (nunca se traba ni falla)
     if (!window.appState) window.appState = {};
     window.appState.projectsHeroBanner = cleanUrl;
     this._applyHeroBannerSrcToDom(cleanUrl);
 
+    if (options && options.resetStyle) {
+      const freshStyle = { fit: 'cover', offsetX: 0, offsetY: 0, zoom: 100 };
+      window.appState.projectsHeroBannerStyle = freshStyle;
+      try { localStorage.setItem('mentix_projects_hero_banner_style', JSON.stringify(freshStyle)); } catch (e) {}
+      this.applyHeroBannerStyleToDom(freshStyle);
+    }
+
     // 2. Guardar en localStorage de forma segura (1 sola clave canónica, con manejo de cuota)
     this._safeSaveHeroBannerLocal(cleanUrl, nowTs);
 
-    // Actualizar metadato liviano en challenges
+    // Limpiar cualquier metadato viejo _globalHeroBanner de challenges para que nunca reviva un banner antiguo
     if (Array.isArray(window.appState.challenges)) {
       window.appState.challenges.forEach(c => {
         if (c) {
-          c._globalHeroBanner = cleanUrl.length < 4000 ? cleanUrl : undefined;
-          c.globalHeroBanner = cleanUrl.length < 4000 ? cleanUrl : undefined;
+          delete c._globalHeroBanner;
+          delete c.globalHeroBanner;
         }
       });
     }
@@ -623,8 +639,7 @@ window.ProjectsView = {
 
     const currentStyle = this.getHeroBannerStyle();
 
-    // 4. Persistencia GLOBAL MUNDIAL en servidor (/api/challenges -> GitHub) para URLs E imágenes subidas!
-    // Al confirmarse el guardado en la nube, se envía ping en tiempo real a TODOS los usuarios conectados!
+    // 4. Persistencia GLOBAL MUNDIAL en servidor (/api/challenges -> GitHub mentix-data) para URLs E imágenes subidas
     try {
       const apiBase = (window.appRouter && typeof window.appRouter.getApiBase === 'function') ? window.appRouter.getApiBase() : '';
       fetch(`${apiBase}/api/challenges`, {
@@ -641,15 +656,18 @@ window.ProjectsView = {
         .then(r => r && r.ok ? r.json() : null)
         .then(res => {
           if (res && res.success) {
+            const serverTs = Number(res.updatedAt || nowTs);
+            this._lastKnownCloudHeroBannerTs = Math.max(this._lastKnownCloudHeroBannerTs || 0, serverTs);
+            try { localStorage.setItem('mentix_projects_hero_banner_ts', String(serverTs)); } catch (e) {}
             if (window.realtimeEngine && typeof window.realtimeEngine.publishGlobalBanner === 'function') {
-              window.realtimeEngine.publishGlobalBanner({ target: 'hero', bannerUrl: cleanUrl, style: currentStyle, timestamp: nowTs });
+              window.realtimeEngine.publishGlobalBanner({ target: 'hero', bannerUrl: cleanUrl, style: currentStyle, timestamp: serverTs });
             }
           }
         })
         .catch(() => {});
     } catch (e) {}
 
-    // 5. Aviso instantáneo MQTT (ligero: ping si es imagen subida, o URL directa si es enlace)
+    // 5. Publicación instantánea y RETENIDA en canal dedicado MQTT (mentix/global/hero_banner_v3) para TODOS los usuarios y dispositivos!
     if (window.realtimeEngine && typeof window.realtimeEngine.publishGlobalBanner === 'function') {
       try {
         window.realtimeEngine.publishGlobalBanner({ target: 'hero', bannerUrl: cleanUrl, style: currentStyle, timestamp: nowTs });

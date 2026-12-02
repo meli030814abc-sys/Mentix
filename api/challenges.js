@@ -1442,9 +1442,15 @@ export default async function handler(req, res) {
       // A. Soporte para actualización y persistencia mundial del banner principal (Hero de Proyectos) + encuadre
       if (body && (body.type === 'GLOBAL_HERO_BANNER' || body.target === 'hero') && (body.bannerUrl || body.style)) {
         const { data: prevBanner } = await readGitHubJsonFile(HERO_BANNER_PATH, inMemoryHeroBanner || {});
+        const prevTs = Number((prevBanner && prevBanner.updatedAt) || 0);
+        const incomingTs = Number(body.updatedAt || 0);
+        // Si llega un timestamp antiguo por un reintento retardado, no sobrescribir el banner más reciente
+        if (prevTs > 0 && incomingTs > 0 && incomingTs < prevTs) {
+          return res.status(200).json({ success: true, ignoredStale: true, target: 'hero', bannerUrl: prevBanner.bannerUrl, style: prevBanner.style, updatedAt: prevTs, persisted: true });
+        }
         const cleanBanner = body.bannerUrl ? String(body.bannerUrl).trim() : (prevBanner && prevBanner.bannerUrl ? String(prevBanner.bannerUrl).trim() : '');
         const cleanStyle = (body.style && typeof body.style === 'object') ? body.style : (prevBanner && prevBanner.style ? prevBanner.style : null);
-        const nowTs = Number(body.updatedAt || Date.now());
+        const nowTs = Math.max(incomingTs || 0, Date.now(), prevTs + 1);
         const bannerPayload = {
           bannerUrl: cleanBanner,
           style: cleanStyle,
@@ -1453,10 +1459,6 @@ export default async function handler(req, res) {
         inMemoryHeroBanner = bannerPayload;
         const savedDedicated = await writeGitHubJsonFile(HERO_BANNER_PATH, bannerPayload, 'chore(data): actualizar banner principal global');
 
-        // También reflejar en challenges.json solo si es URL corta (evita inflar challenges.json)
-        if (cleanBanner && cleanBanner.length < 4000 && Array.isArray(inMemoryChallenges)) {
-          inMemoryChallenges.forEach(c => { if (c) c._globalHeroBanner = cleanBanner; });
-        }
         return res.status(200).json({ success: true, target: 'hero', bannerUrl: cleanBanner, style: cleanStyle, updatedAt: nowTs, persisted: savedDedicated });
       }
 

@@ -44,9 +44,9 @@ window.AdminView = {
     if (window.appState && window.appState.projectsHeroBanner) return window.appState.projectsHeroBanner;
     try {
       const saved = localStorage.getItem('mentix_projects_hero_banner') || localStorage.getItem('mentix_admin_hero_banner');
-      if (saved) return saved;
+      if (saved && !saved.includes('photo-1526374965328-7f61d4dc18c5')) return saved;
     } catch (e) {}
-    return 'assets/projects_ui/robot_hero_banner.png';
+    return 'assets/projects_ui/projects_hero_banner.jpg?v=20261202';
   },
 
   /**
