@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796172487947_1kf6",
+    "examId": "reto_1796161839114",
+    "examTitle": "La Tecnología",
+    "studentName": "Invitado",
+    "studentId": "solo_player",
+    "reason": "Pérdida de foco / apertura de otra ventana o aplicación",
+    "action": "ANNULLED",
+    "violationsCount": 2,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796172487947
+  },
+  {
     "id": "ac_1796172483639_g3va",
     "examId": "reto_1796161839114",
     "examTitle": "La Tecnología",
