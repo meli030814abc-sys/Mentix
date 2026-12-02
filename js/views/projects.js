@@ -1008,9 +1008,14 @@ window.ProjectsView = {
   applyGlobalBannerUpdate(data) {
     if (!data) return;
     const target = data.target || (data.projId ? 'project' : 'hero');
+    const isStaleMatrix = (u) => typeof u === 'string' && u.includes('photo-1526374965328-7f61d4dc18c5');
 
     // Ping ligero en tiempo real: el Admin actualizó el banner en el servidor (ej. foto subida) -> recargar al instante!
     if (data.type === 'GLOBAL_BANNER_SYNC_PING' && target === 'hero') {
+      const pingTs = Number(data.timestamp || data.updatedAt || data.t || 0);
+      let localHeroTs = 0;
+      try { localHeroTs = Number(localStorage.getItem('mentix_projects_hero_banner_ts') || 0); } catch (e) {}
+      if (localHeroTs > 0 && (!pingTs || pingTs <= localHeroTs)) return;
       if (data.style && typeof data.style === 'object') {
         try { localStorage.setItem('mentix_projects_hero_banner_style', JSON.stringify(data.style)); } catch (e) {}
         if (!window.appState) window.appState = {};
