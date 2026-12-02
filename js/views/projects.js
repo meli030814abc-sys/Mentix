@@ -213,10 +213,14 @@ window.ProjectsView = {
     return false;
   },
 
-  DEFAULT_HERO_BANNER_URL: 'assets/projects_ui/projectx_hero_art.jpg?v=20261202_283',
+  DEFAULT_HERO_BANNER_URL: 'assets/projects_ui/projectx_galaxy_hero_bg.jpg?v=20261202_285',
 
   getHeroBannerUrl() {
-    const isStaleBanner = (u) => typeof u === 'string' && (u.includes('photo-1526374965328-7f61d4dc18c5') || u.includes('projectx_hero_banner.jpg'));
+    const isStaleBanner = (u) => typeof u === 'string' && (
+      u.includes('photo-1526374965328-7f61d4dc18c5') ||
+      u.includes('projectx_hero_banner.jpg') ||
+      u.includes('projectx_hero_art.jpg')
+    );
     if (window.appState && window.appState.projectsHeroBanner && !isStaleBanner(window.appState.projectsHeroBanner)) {
       return window.appState.projectsHeroBanner;
     }
@@ -678,7 +682,7 @@ window.ProjectsView = {
   },
 
   getHeroBannerStyle() {
-    const def = { fit: 'contain', offsetX: 0, offsetY: 0, zoom: 100 };
+    const def = { fit: 'cover', offsetX: 0, offsetY: 0, zoom: 100 };
     try {
       let src = null;
       if (window.appState && window.appState.projectsHeroBannerStyle && typeof window.appState.projectsHeroBannerStyle === 'object') {
@@ -4050,8 +4054,16 @@ window.ProjectsView = {
       <div class="mentix-saas-dashboard animate-fade-in">
         <!-- MAIN CONTENT AREA -->
         <main class="mentix-saas-main">
-          <!-- BANDA HERO ANCHO COMPLETO (ESTILO INICIO MENTIX) -->
+          <!-- BANDA HERO ANCHO COMPLETO (UN SOLO BANNER UNIFICADO DE GALAXIA CON PLANETAS) -->
           <section class="saas-hero-cosmic-band">
+            <img 
+              id="mentix-projects-hero-banner-img"
+              src="${this.getHeroBannerUrl()}" 
+              alt="Galaxia ProjectX - Gestión de proyectos 3D - MENTIX" 
+              class="saas-hero-unified-bg"
+              style="${this.buildHeroBannerImgCss()}" 
+            />
+            <div class="saas-hero-unified-scrim" aria-hidden="true"></div>
             <div class="saas-hero-cosmic-inner">
               <!-- TOPBAR COMPACTA INTEGRADA SOBRE LA GALAXIA -->
               <header class="saas-topbar saas-topbar-cosmic" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 0.85rem 2rem 0.25rem; max-width: 1320px; margin: 0 auto; box-sizing: border-box; position: relative; z-index: 4;">
@@ -4227,16 +4239,8 @@ window.ProjectsView = {
                   </div>
                 </div>
 
-                <!-- Ilustración 3D limpia a la derecha (integrada sin bordes como en Inicio) -->
-                <div class="saas-projectx-right">
-                  <img 
-                    id="mentix-projects-hero-banner-img"
-                    src="${this.getHeroBannerUrl()}" 
-                    alt="Gestión de proyectos 3D - ProjectX MENTIX" 
-                    class="saas-projectx-art-img"
-                    style="${this.buildHeroBannerImgCss()}" 
-                  />
-                </div>
+                <!-- Espacio derecho abierto para lucir la escena 3D integrada en el fondo galaxia -->
+                <div class="saas-projectx-right" aria-hidden="true"></div>
 
                 <!-- BOTONES FLOTANTES PARA CAMBIAR Y ENCUADRAR BANNER (EXCLUSIVO ADMINISTRADORES) -->
                 ${isAdmin ? `

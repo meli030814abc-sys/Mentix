@@ -46,7 +46,7 @@ window.AdminView = {
       const saved = localStorage.getItem('mentix_projects_hero_banner') || localStorage.getItem('mentix_admin_hero_banner');
       if (saved && !saved.includes('photo-1526374965328-7f61d4dc18c5')) return saved;
     } catch (e) {}
-    return 'assets/projects_ui/projectx_hero_art.jpg?v=20261202_283';
+    return 'assets/projects_ui/projectx_galaxy_hero_bg.jpg?v=20261202_285';
   },
 
   /**
