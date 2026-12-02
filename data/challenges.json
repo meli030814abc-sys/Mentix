@@ -1,5 +1,237 @@
 [
   {
+    "id": "reto_1796210328331",
+    "title": "Casos Prácticos de DIAN Funciones",
+    "description": "Evaluación de análisis situacional y toma de decisiones sobre dian funciones",
+    "category": "cultura",
+    "difficulty": "Medio",
+    "banner": "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1200&q=80",
+    "timeMode": "per_question",
+    "timePerQuestion": 60,
+    "globalTimeMinutes": 10,
+    "pointsStandard": 1000,
+    "isPublic": true,
+    "accessMode": "public",
+    "accessCode": "",
+    "examStartDate": "",
+    "expiresAt": null,
+    "temporalDuration": "24h",
+    "antiCheatConfig": {
+      "enabled": true,
+      "requireFullscreen": true,
+      "detectTabSwitch": true,
+      "blockCopyPaste": true,
+      "countCopyAsCheat": true,
+      "blockDevTools": true,
+      "autoAnnul": true,
+      "unlimitedViolations": false,
+      "maxViolations": 3,
+      "notifyAdmin": true,
+      "allowSpectatorOnAnnul": true
+    },
+    "questions": [
+      {
+        "id": "q_1796210407941_0vasf",
+        "text": "¿Qué clasificación identifica correctamente a la Diana por su tipo de buque, sin confundirla con una función o destino operativo?",
+        "type": "case",
+        "caseTitle": "Identificación de la Diana en la clasificación naval",
+        "caseContext": "En una exposición del Museo Naval de Cartagena, la guía Elena presenta la Diana (F-32), entregada a la Armada Española el 30 de junio de 1979. Explica que fue el décimo buque de la Armada en llevar ese nombre y que pertenecía a la clase Descubierta.\n\nUn estudiante observa que en algunos documentos se la llama corbeta y en otros aparece asociada a tareas de escolta. Quiere distinguir su clasificación como tipo de buque de las funciones que pudo desempeñar durante su servicio.",
+        "explanation": "La Diana (F-32) era una corbeta y fue la segunda unidad de la clase Descubierta. Haber integrado una escuadrilla de escoltas no cambia su clasificación como corbeta.",
+        "referenceNorm": "La clasificación de un buque por tipo —como corbeta, fragata o dragaminas— se distingue de la unidad, misión o función que desempeña.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Era un buque de desembarco de la clase Cartagena.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Era un dragaminas construido para la clase Bazán.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Era una fragata de la clase Numancia.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Era una corbeta de la clase Descubierta.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "_llm": true
+      },
+      {
+        "id": "q_1796210407941_tlezg",
+        "text": "¿Cuál descripción refleja mejor el cambio señalado en el caso?",
+        "type": "case",
+        "caseTitle": "De corbeta de combate a buque de mando de guerra de minas",
+        "caseContext": "En el año 2000, durante una revisión de material histórico en Cartagena, el oficial retirado Luis explica a un grupo de cadetes que la Diana fue transformada para asumir una nueva función. Hasta entonces había destacado por su capacidad de lucha antisuperficie, es decir, contra buques de superficie.\n\nTras la transformación, la Diana pasó a servir como buque de mando de guerra de minas (BMCM). Los cadetes deben describir qué cambió: no su nombre ni el hecho de ser un buque de la Armada, sino la especialización y el papel operativo que cumplía.",
+        "explanation": "La transformación de 2000 adaptó la Diana para servir como buque de mando de guerra de minas. Esto describe su nueva función operativa, distinta de su clasificación original como corbeta y de su capacidad antisuperficie anterior.",
+        "referenceNorm": "La especialización operativa de un buque puede modificarse mediante una transformación sin que ello implique necesariamente que cambie su identidad histórica o su clasificación de origen.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Dejó de ser un buque naval y se convirtió en una embarcación civil de transporte.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Mantuvo como cometido principal la lucha antisuperficie y recibió solo un nuevo nombre.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Fue transformada para actuar como buque de mando en operaciones de guerra de minas.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Se convirtió en una fragata dedicada exclusivamente a la defensa aérea de la flota.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "_llm": true
+      },
+      {
+        "id": "q_1796210407942_5pmu3",
+        "text": "Según los datos del caso, ¿qué afirmación distingue correctamente el diseño de la Diana de sus antecedentes tecnológicos?",
+        "type": "case",
+        "caseTitle": "Diseño español y construcción en Cartagena",
+        "caseContext": "En una visita a los antiguos astilleros de Bazán en Cartagena, la historiadora naval Marta muestra a sus alumnos el registro de construcción de la Diana. La quilla se puso sobre las gradas el 8 de julio de 1975 y el buque fue botado el 26 de enero de 1976; después de concluirse su acondicionamiento, se entregó a la Armada en 1979.\n\nUn alumno cree que, por las influencias técnicas presentes en su desarrollo, la Diana debía clasificarse como una corbeta alemana o portuguesa. Marta propone revisar la diferencia entre el origen del diseño y los antecedentes tecnológicos que contribuyeron a su desarrollo.",
+        "explanation": "La Diana fue un buque de diseño español y se construyó en los astilleros de Bazán en Cartagena. Su desarrollo aprovechó experiencia tecnológica adquirida allí durante la construcción de corbetas de diseño alemán de la clase João Coutinho para Portugal; esos antecedentes no la convierten en un buque portugués o alemán.",
+        "referenceNorm": "En la historia naval se diferencian la nacionalidad del diseño, el lugar de construcción y las influencias tecnológicas de otros proyectos.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Fue un diseño alemán de la clase Descubierta, construido en Cartagena por la Armada portuguesa.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Fue un diseño portugués y se construyó en Alemania para la Armada española.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Fue un diseño español construido por Bazán en Cartagena, con experiencia tecnológica derivada de corbetas construidas para Portugal.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Fue un diseño español de la clase João Coutinho, botado en 1979 en los astilleros de Lisboa.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "_llm": true
+      },
+      {
+        "id": "q_1796210413435_5gsm9",
+        "text": "Teniendo en cuenta las competencias de la DIAN en materia de fiscalización, control aduanero y recaudo de los tributos, ¿cuál sería la actuación más adecuada frente a los hechos identificados?",
+        "type": "case",
+        "caseTitle": "Control aduanero y evasión de obligaciones tributarias",
+        "caseContext": "Una empresa colombiana denominada TecnoImport S. A. S., dedicada a la comercialización de computadores, celulares y dispositivos electrónicos, realiza operaciones de importación desde diferentes países. Durante los últimos meses, la empresa ha incrementado considerablemente el volumen de sus importaciones, pero sus declaraciones aduaneras presentan valores inferiores a los registrados en las facturas comerciales y documentos de transporte. Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN), en desarrollo de sus actividades de fiscalización y control aduanero, decide realizar una inspección documental y física de varias mercancías que se encuentran pendientes de nacionalización. Durante la revisión, los funcionarios identifican las siguientes situaciones: Diferencias entre el valor declarado de las mercancías y el valor consignado en las facturas comerciales. Documentos que no coinciden con la información suministrada por el proveedor extranjero.\n\nPosibles inconsistencias en la clasificación arancelaria de algunos productos. Indicios de que la empresa podría estar pagando menos tributos aduaneros de los legalmente correspondientes. Ausencia de algunos documentos exigidos para acreditar el cumplimiento de las obligaciones aduaneras. El representante legal de la empresa manifiesta que las diferencias se deben a errores administrativos de su departamento de comercio exterior y solicita que la DIAN permita continuar con el proceso de nacionalización mientras se corrigen los documentos. Sin embargo, los funcionarios consideran que existen elementos suficientes para continuar con las actuaciones de control y determinar si se han configurado infracciones aduaneras.",
+        "explanation": "La DIAN tiene facultades de fiscalización y control para verificar que las operaciones de comercio exterior se desarrollen conforme a las disposiciones legales. Ante posibles inconsistencias, debe adelantar las verificaciones correspondientes, establecer los hechos, determinar las responsabilidades y aplicar las medidas que correspondan según la normativa vigente.\n\nNo puede presumirse automáticamente la existencia de una infracción o un delito por la sola presencia de inconsistencias documentales. Las decisiones deben estar debidamente fundamentadas y respetar el debido proceso.",
+        "referenceNorm": "Decreto 1165 de 2019, sus modificaciones y la regulación aduanera vigente.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Trasladar toda la responsabilidad a los proveedores extranjeros, debido a que la información sobre el valor y las características de las mercancías proviene del exterior.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Iniciar las actuaciones de verificación correspondientes, contrastar la información documental y comercial, establecer si existen incumplimientos de las obligaciones aduaneras y adoptar las medidas legalmente procedentes, garantizando el debido proceso.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Autorizar inmediatamente el levante de las mercancías, teniendo en cuenta que la empresa reconoce la existencia de errores administrativos y manifiesta su intención de corregirlos posteriormente.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Ordenar el cierre definitivo de la empresa y cancelar su matrícula mercantil, debido a que cualquier inconsistencia documental constituye automáticamente un delito tributario.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1
+      },
+      {
+        "id": "q_1796210413435_tz46t",
+        "text": "¿Cuál es el procedimiento legal y técnico que debe aplicar la autoridad aduanera para salvaguardar el recaudo tributario y la industria nacional?",
+        "type": "case",
+        "caseTitle": "Clasificación arancelaria y presunto dumping en importaciones siderúrgicas",
+        "caseContext": "Una comercializadora internacional declara la importación de 120 toneladas de perfiles de acero aleado bajo una subpartida arancelaria exenta de aranceles de salvaguardia. No obstante, el laboratorio químico de aduanas toma muestras aleatorias durante la inspección física y encuentra: El porcentaje de carbono y manganeso no corresponde al acero aleado sino a perfiles de acero al carbono común sujetos a medidas antidumping del 35%. El certificado de calidad emitido por el molino de origen presenta enmiendas y sellos no concordantes con los registros oficiales.\n\nEl importador alega buena fe y sostiene que el error fue de despacho por parte del fabricante asiático. La mercancía permanece en zona primaria aduanera con vencimiento próximo del término de almacenamiento.",
+        "explanation": "El dictamen del laboratorio aduanero prevalece como prueba técnica sobre la clasificación arancelaria. La autoridad debe aplicar la subpartida real, cobrar los derechos omitidos y garantizar el derecho de defensa mediante garantías aduaneras.",
+        "referenceNorm": "Arancel de Aduanas de Colombia, Reglas Generales de Interpretación del Sistema Armonizado y Decreto 1165 de 2019.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Devolver la mercancía a altamar sin iniciar expediente administrativo sancionatorio ni registro de antecedentes.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Confiscar y fundir inmediatamente el material sin permitir pruebas de descargo ni apelación.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Nacionalizar la mercancía con la subpartida declarada por el importador para evitar sobrecostos de bodegaje en el puerto.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Reclasificar provisionalmente la mercancía con base en el dictamen técnico del laboratorio oficial, liquidar los gravámenes y derechos antidumping correspondientes y conceder término legal al declarante para presentar controversia arancelaria garantizada.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3
+      }
+    ],
+    "categoryName": "General",
+    "author": "Carlos Canon",
+    "authorAvatar": "arjun",
+    "isInstitutionalExclusive": false,
+    "examFormat": "classic",
+    "allowedDomain": "",
+    "institutionalGroupId": "",
+    "institutionalGroupName": "",
+    "examEndDate": "",
+    "authorId": "user_1793449738905",
+    "authorEmail": "vivianacastanedam@gmail.com",
+    "authorRole": "admin",
+    "plays": 0,
+    "projectType": "quiz",
+    "updatedAt": "2026-12-02T11:20:24.577Z",
+    "createdAt": "2026-12-02T11:20:26.764Z"
+  },
+  {
     "id": "reto_1796162068851",
     "title": "Transformación Digital",
     "description": "Evalúa tu capacidad para comprender y aplicar estrategias de transformación digital, innovación y modernización organizacional.",
