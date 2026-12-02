@@ -1,16 +1,16 @@
 [
   {
-    "id": "ac_1796210283323_718i",
+    "id": "ac_1796210283956_lrzd",
     "examId": "reto_1796161839114",
     "examTitle": "La Tecnología",
     "studentName": "Invitado",
     "studentId": "solo_player",
-    "reason": "Salida de pantalla completa durante el examen",
-    "action": "WARNING",
-    "violationsCount": 1,
+    "reason": "Intento de salir de pantalla completa (tecla ESC)",
+    "action": "ANNULLED",
+    "violationsCount": 2,
     "maxViolations": 2,
     "pin": "SOLO",
-    "timestamp": 1796210283323
+    "timestamp": 1796210283956
   },
   {
     "id": "ac_1796210272966_6oam",
