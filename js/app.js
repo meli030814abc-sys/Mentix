@@ -3328,6 +3328,15 @@ class AppRouter {
           if (Array.isArray(jd)) deletedIds = jd;
         }
       } catch (errDel) {}
+      if (deletedIds.length === 0) {
+        try {
+          const resDelGh = await fetch(`https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/deleted_challenges.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (resDelGh.ok) {
+            const jdGh = await resDelGh.json();
+            if (Array.isArray(jdGh)) deletedIds = jdGh;
+          }
+        } catch (e) {}
+      }
       try {
         const own = JSON.parse(localStorage.getItem('te_reto_deleted_ids') || '[]');
         if (Array.isArray(own)) {
