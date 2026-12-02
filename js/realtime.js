@@ -252,6 +252,7 @@ class RealtimeEngine {
 
       client.on('connect', () => {
         client.subscribe('mentix/global/design', { qos: 0 });
+        client.subscribe('mentix/global/hero_banner_v3', { qos: 0 });
         client.subscribe('mentix/global/banners_v2', { qos: 0 });
         client.subscribe('mentix/global/join_requests', { qos: 0 });
         client.subscribe('mentix/global/project_deleted', { qos: 0 });
@@ -259,6 +260,14 @@ class RealtimeEngine {
         client.subscribe('mentix/global/project_auth/+', { qos: 0 });
         client.subscribe('mentix/global/user_control', { qos: 0 });
         client.subscribe('mentix/global/user_state/+', { qos: 0 });
+        if (this._pendingHeroBannerPublish) {
+          const pendingHero = this._pendingHeroBannerPublish;
+          this._pendingHeroBannerPublish = null;
+          try {
+            client.publish('mentix/global/banners', '', { qos: 0, retain: true });
+            client.publish('mentix/global/hero_banner_v3', pendingHero.payload, { qos: 0, retain: pendingHero.retain });
+          } catch (e) {}
+        }
         if (Array.isArray(this._pendingGlobalAuthQueue) && this._pendingGlobalAuthQueue.length > 0) {
           const toFlush = [...this._pendingGlobalAuthQueue];
           this._pendingGlobalAuthQueue = [];
