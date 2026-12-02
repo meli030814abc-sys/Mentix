@@ -666,12 +666,15 @@ class RealtimeEngine {
   publishGlobalBanner(bannerData) {
     if (!bannerData) return;
     const nowTs = Number(bannerData.timestamp || Date.now());
+    const target = bannerData.target || (bannerData.projId ? 'project' : 'hero');
     const urlStr = String(bannerData.bannerUrl || '');
-    const isLargePayload = urlStr.length > 18000;
+    // Canal dedicado para el banner principal de Proyectos (soporta hasta ~220 KB retenidos, incluyendo imágenes subidas)
+    const maxRetainLen = target === 'hero' ? 220000 : 18000;
+    const isLargePayload = urlStr.length > maxRetainLen;
     const mqttObj = isLargePayload
       ? {
           type: 'GLOBAL_BANNER_SYNC_PING',
-          target: bannerData.target || 'hero',
+          target,
           projId: bannerData.projId || undefined,
           style: bannerData.style || undefined,
           timestamp: nowTs
@@ -679,24 +682,33 @@ class RealtimeEngine {
       : {
           type: 'GLOBAL_BANNER_UPDATED',
           ...bannerData,
+          target,
           timestamp: nowTs
         };
     const payload = JSON.stringify(mqttObj);
+    const topic = target === 'hero' ? 'mentix/global/hero_banner_v3' : 'mentix/global/banners_v2';
+    let sentAny = false;
     const sendOnClient = (c) => {
       if (!c || !c.connected) return;
       try {
         // Limpiar el tópico antiguo retenido (evita que vuelva a salir un banner viejo como Matrix)
         c.publish('mentix/global/banners', '', { qos: 0, retain: true });
-        // Si el mensaje es grande no se retiene; limpiar el retenido anterior para que no reaplique un banner viejo al recargar
-        if (isLargePayload) c.publish('mentix/global/banners_v2', '', { qos: 0, retain: true });
-        c.publish('mentix/global/banners_v2', payload, { qos: 0, retain: !isLargePayload });
+        if (target === 'hero') {
+          c.publish('mentix/global/banners_v2', '', { qos: 0, retain: true });
+        }
+        if (isLargePayload) c.publish(topic, '', { qos: 0, retain: true });
+        c.publish(topic, payload, { qos: 0, retain: !isLargePayload });
+        sentAny = true;
       } catch(e) {}
     };
     sendOnClient(this.globalMqttClient);
     sendOnClient(this.mqttClient);
-    this.broadcast({ type: 'GLOBAL_BANNER_UPDATED', ...bannerData, timestamp: nowTs });
+    if (!sentAny && target === 'hero') {
+      this._pendingHeroBannerPublish = { payload, retain: !isLargePayload };
+    }
+    this.broadcast({ type: 'GLOBAL_BANNER_UPDATED', ...bannerData, target, timestamp: nowTs });
     try {
-      localStorage.setItem('mentix_project_banner_sync', JSON.stringify({ target: bannerData.target || 'hero', timestamp: nowTs, t: nowTs }));
+      localStorage.setItem('mentix_project_banner_sync', JSON.stringify({ target, timestamp: nowTs, t: nowTs }));
     } catch(e) {}
   }
 
