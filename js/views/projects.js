@@ -4053,34 +4053,20 @@ window.ProjectsView = {
           <!-- BANDA HERO ANCHO COMPLETO (ESTILO INICIO MENTIX) -->
           <section class="saas-hero-cosmic-band">
             <div class="saas-hero-cosmic-inner">
-              <!-- TOPBAR INTEGRADA SOBRE EL FONDO CÓSMICO -->
-              <header class="saas-topbar saas-topbar-cosmic" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 0.9rem 2rem 0.65rem; max-width: 1440px; margin: 0 auto; box-sizing: border-box;">
-                <!-- Left: Brand / Home Link + Search Input -->
-                <div style="display: flex; align-items: center; gap: 0.85rem; width: 100%; max-width: 620px;">
+              <!-- TOPBAR COMPACTA INTEGRADA SOBRE LA GALAXIA -->
+              <header class="saas-topbar saas-topbar-cosmic" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 0.85rem 2rem 0.25rem; max-width: 1320px; margin: 0 auto; box-sizing: border-box; position: relative; z-index: 4;">
+                <!-- Left: Brand / Home Link -->
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
                   <div 
                     onclick="window.appRouter.navigate('home')" 
                     title="Volver al Inicio" 
-                    style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; padding: 0.45rem 1rem; border-radius: 9999px; background: rgba(255,255,255,0.12); backdrop-filter: blur(10px); border: 1.5px solid rgba(255,255,255,0.22); color: #ffffff; box-shadow: 0 2px 10px rgba(0,0,0,0.2); transition: all 0.2s ease; flex-shrink: 0;"
-                    onmouseenter="this.style.borderColor='#00f5d4'; this.style.transform='translateY(-1px)';"
-                    onmouseleave="this.style.borderColor='rgba(255,255,255,0.22)'; this.style.transform='translateY(0)';"
+                    style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; padding: 0.45rem 1rem; border-radius: 9999px; background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.18); color: #ffffff; box-shadow: 0 2px 10px rgba(0,0,0,0.2); transition: all 0.2s ease; flex-shrink: 0;"
+                    onmouseenter="this.style.borderColor='#38f9d7'; this.style.transform='translateY(-1px)';"
+                    onmouseleave="this.style.borderColor='rgba(255,255,255,0.18)'; this.style.transform='translateY(0)';"
                   >
                     <span style="font-size: 1.15rem;">🧠</span>
-                    <span style="font-weight: 900; letter-spacing: -0.02em; font-size: 0.95rem;">MENTIX</span>
+                    <span style="font-weight: 900; letter-spacing: -0.02em; font-size: 0.95rem; color: #ffffff;">MENTIX</span>
                     <span style="color: #cbd5e1; font-weight: 600; font-size: 0.8rem;">· Inicio</span>
-                  </div>
-
-                  <!-- Search Pill -->
-                  <div style="position: relative; width: 100%; display: flex; align-items: center;">
-                    <span style="position: absolute; left: 1.1rem; font-size: 1rem; color: #64748b; pointer-events: none; z-index: 2;">🔍</span>
-                    <input 
-                      type="text" 
-                      id="projects-search-input"
-                      class="saas-search-input"
-                      placeholder="Buscar proyectos, contenidos o temas..." 
-                      value="${this.escapeHtml(this.searchQuery)}"
-                      oninput="window.ProjectsView.handleSearch(this.value)"
-                      style="width: 100% !important; padding: 0.68rem 1.25rem 0.68rem 2.75rem !important; border-radius: 9999px !important; background: rgba(255,255,255,0.96) !important; border: 1.5px solid rgba(255,255,255,0.35) !important; color: #0f172a !important; font-size: 0.92rem !important; outline: none !important; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.22) !important;"
-                    />
                   </div>
                 </div>
 
@@ -4104,11 +4090,11 @@ window.ProjectsView = {
                     id="mentix-projects-notif-bell"
                     onclick="window.ProjectsView.openCreatorNotificationsModal()" 
                     title="${pendingRequestsCount > 0 ? `Tienes ${pendingRequestsCount} solicitud(es) de unión pendiente(s)` : 'Centro de Notificaciones'}"
-                    style="position: relative; width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.22); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 10px rgba(0,0,0,0.2);"
+                    style="position: relative; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease;"
                     onmouseenter="this.style.transform='scale(1.08)';"
                     onmouseleave="this.style.transform='scale(1)';"
                   >
-                    <span style="font-size: 1.15rem;">🔔</span>
+                    <span style="font-size: 1.1rem;">🔔</span>
                     ${pendingRequestsCount > 0 ? `
                       <span id="mentix-projects-notif-badge" style="position: absolute; top: -3px; right: -3px; background: #ef4444; color: #ffffff; font-size: 0.68rem; font-weight: 900; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; border: 2px solid #ffffff; box-shadow: 0 2px 6px rgba(239, 68, 68, 0.45); animation: pulse 1.8s infinite;">
                         ${pendingRequestsCount}
@@ -4120,54 +4106,75 @@ window.ProjectsView = {
                   <div 
                     onclick="window.appRouter.navigate ? window.appRouter.navigate('profile') : (window.appRouter.openAuthModal ? window.appRouter.openAuthModal('profile') : null)" 
                     title="Mi Perfil y Avatar Animal"
-                    style="display: flex; align-items: center; gap: 0.65rem; background: rgba(255,255,255,0.12); backdrop-filter: blur(10px); border: 1.5px solid rgba(255,255,255,0.22); padding: 0.35rem 0.95rem 0.35rem 0.4rem; border-radius: 9999px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 10px rgba(0,0,0,0.2);"
+                    style="display: flex; align-items: center; gap: 0.65rem; background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.18); padding: 0.32rem 0.9rem 0.32rem 0.38rem; border-radius: 9999px; cursor: pointer; transition: all 0.2s ease;"
                   >
-                    <div style="width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle, #1e1b4b 0%, #0f172a 100%); border: 2px solid #00f5d4; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <div style="width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle, #1e1b4b 0%, #0f172a 100%); border: 2px solid #38f9d7; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                       ${animalTopPillHtml}
                     </div>
-                    <div style="display: flex; flex-direction: column; text-align: left; line-height: 1.25;">
-                      <span style="font-size: 0.88rem; font-weight: 800; color: #ffffff;">${this.escapeHtml(userName)}</span>
-                      <span style="font-size: 0.74rem; font-weight: 600; color: #cbd5e1;">${this.escapeHtml(userRole)} ⌄</span>
+                    <div style="display: flex; flex-direction: column; text-align: left; line-height: 1.2;">
+                      <span style="font-size: 0.86rem; font-weight: 800; color: #ffffff;">${this.escapeHtml(userName)}</span>
+                      <span style="font-size: 0.72rem; font-weight: 600; color: #cbd5e1;">${this.escapeHtml(userRole)} ⌄</span>
                     </div>
                   </div>
                 </div>
               </header>
 
-              <!-- HERO ANCHO COMPLETO (ESTILO INICIO MENTIX: TEXTOS REALES A LA IZQUIERDA + ILUSTRACIÓN 3D SIN TEXTO A LA DERECHA) -->
+              <!-- HERO ANCHO COMPLETO IDÉNTICO AL BANNER INICIAL DE MENTIX -->
               <div class="saas-hero-banner-wrapper saas-hero-fullbleed saas-projectx-hero-grid">
                 <div class="saas-projectx-left">
-                  <!-- Marca ProjectX con cohete -->
-                  <div class="saas-projectx-brand-row">
-                    <span class="saas-projectx-rocket-badge" aria-hidden="true">🚀</span>
-                    <div class="saas-projectx-wordmark">
-                      <span class="px-word-main">Project</span><span class="px-word-x">X</span>
+                  <!-- Píldora superior estilo Inicio -->
+                  <div class="mx2-hero-badge saas-px-badge">
+                    <span>🚀</span>
+                    <span>Planificación • Colaboración • Seguimiento • Resultados</span>
+                  </div>
+
+                  <!-- Marca ProjectX con degradado idéntico a MENTIX -->
+                  <h1 class="mx2-hero-title saas-px-title">ProjectX</h1>
+
+                  <!-- Subtítulo blanco nítido con acento cian -->
+                  <p class="mx2-hero-subtitle saas-px-subtitle">
+                    <span class="mx2-hero-subtitle-accent">Crea</span>, gestiona y lleva tus proyectos al
+                    <span class="mx2-hero-subtitle-accent">siguiente nivel</span>.
+                  </p>
+
+                  <!-- 4 Pilares minimalistas blancos con divisores (idénticos al banner inicial de Mentix) -->
+                  <div class="mx2-pillars saas-px-pillars">
+                    <div class="mx2-pillar">
+                      <div class="mx2-pillar-ico">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                      </div>
+                      <span>Planifica<br/>Proyectos</span>
+                    </div>
+                    <div class="mx2-pillar">
+                      <div class="mx2-pillar-ico">
+                        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                      </div>
+                      <span>Colabora<br/>en Equipo</span>
+                    </div>
+                    <div class="mx2-pillar">
+                      <div class="mx2-pillar-ico">
+                        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 9l-5 5-2-2-4 4"/></svg>
+                      </div>
+                      <span>Da<br/>Seguimiento</span>
+                    </div>
+                    <div class="mx2-pillar">
+                      <div class="mx2-pillar-ico">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>
+                      </div>
+                      <span>Logra<br/>Resultados</span>
                     </div>
                   </div>
 
-                  <!-- Titular principal real -->
-                  <h1 class="saas-projectx-headline">
-                    Crea, gestiona y lleva tus<br />
-                    <span class="px-chevrons">»</span> <span class="px-highlight">proyectos</span> al <span class="px-next-pill">siguiente nivel</span>
-                  </h1>
-
-                  <!-- 4 Pilares brillantes de ProjectX -->
-                  <div class="saas-projectx-pillars">
-                    <div class="px-pillar px-pillar-blue">
-                      <span class="px-pillar-ico">📅</span>
-                      <span>Planifica<br/>Proyectos</span>
-                    </div>
-                    <div class="px-pillar px-pillar-purple">
-                      <span class="px-pillar-ico">👥</span>
-                      <span>Colabora<br/>en Equipo</span>
-                    </div>
-                    <div class="px-pillar px-pillar-orange">
-                      <span class="px-pillar-ico">📈</span>
-                      <span>Da<br/>Seguimiento</span>
-                    </div>
-                    <div class="px-pillar px-pillar-green">
-                      <span class="px-pillar-ico">⚙️</span>
-                      <span>Logra<br/>Resultados</span>
-                    </div>
+                  <!-- Barra de búsqueda blanca idéntica a Inicio -->
+                  <div class="mx2-search-box saas-px-search-box">
+                    <span style="font-size: 1.05rem; color: #64748b; flex-shrink: 0;">🔍</span>
+                    <input 
+                      type="text" 
+                      id="projects-search-input"
+                      placeholder="Buscar proyectos, contenidos o temas..." 
+                      value="${this.escapeHtml(this.searchQuery)}"
+                      oninput="window.ProjectsView.handleSearch(this.value)"
+                    />
                   </div>
 
                   <!-- Botones de acción principales de Proyectos -->
@@ -4177,11 +4184,9 @@ window.ProjectsView = {
                       onclick="window.ProjectsView.openJoinProjectModal()" 
                       title="Unirse a un código"
                       class="mentix-hero-action-btn"
-                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #f72585 0%, #b5179e 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.52rem 1.2rem; font-size: 0.88rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(247, 37, 133, 0.45); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap;"
-                      onmouseenter="this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 22px rgba(247, 37, 133, 0.65)';"
-                      onmouseleave="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 4px 16px rgba(247, 37, 133, 0.45)';"
+                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #f72585 0%, #b5179e 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.5rem 1.15rem; font-size: 0.86rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(247, 37, 133, 0.45); transition: all 0.2s ease; white-space: nowrap;"
                     >
-                      <span style="font-size: 1rem;">🎮</span>
+                      <span>🎮</span>
                       <span>Unirse a un código</span>
                     </button>
 
@@ -4190,11 +4195,9 @@ window.ProjectsView = {
                       onclick="window.ProjectsView.openCreateProjectModal()" 
                       title="Crear Proyecto (Disponible para todos los estudiantes y docentes)"
                       class="mentix-hero-action-btn"
-                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #00d2ff 0%, #0077ff 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.52rem 1.2rem; font-size: 0.88rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(0, 180, 255, 0.48); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap;"
-                      onmouseenter="this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 22px rgba(0, 180, 255, 0.7)';"
-                      onmouseleave="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 4px 16px rgba(0, 180, 255, 0.48)';"
+                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #00d2ff 0%, #0077ff 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.5rem 1.15rem; font-size: 0.86rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(0, 180, 255, 0.48); transition: all 0.2s ease; white-space: nowrap;"
                     >
-                      <span style="font-size: 1rem;">➕</span>
+                      <span>➕</span>
                       <span>Crear Proyecto</span>
                     </button>
 
@@ -4204,11 +4207,9 @@ window.ProjectsView = {
                       onclick="window.ProjectsView.openCreateCodeModal()" 
                       title="Crear Código de Proyecto (Exclusivo Profesores y Administradores)"
                       class="mentix-hero-action-btn"
-                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.52rem 1.2rem; font-size: 0.88rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.45); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap;"
-                      onmouseenter="this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 22px rgba(16, 185, 129, 0.65)';"
-                      onmouseleave="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 4px 16px rgba(16, 185, 129, 0.45)';"
+                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.5rem 1.15rem; font-size: 0.86rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.45); transition: all 0.2s ease; white-space: nowrap;"
                     >
-                      <span style="font-size: 1rem;">🔑</span>
+                      <span>🔑</span>
                       <span>Crear Código</span>
                     </button>
                     ` : ''}
@@ -4218,11 +4219,9 @@ window.ProjectsView = {
                       onclick="window.appRouter.openCategoryModal ? window.appRouter.openCategoryModal() : null" 
                       title="Categorías"
                       class="mentix-hero-action-btn"
-                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.52rem 1.2rem; font-size: 0.88rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(79, 70, 229, 0.45); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap;"
-                      onmouseenter="this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 22px rgba(79, 70, 229, 0.65)';"
-                      onmouseleave="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 4px 16px rgba(79, 70, 229, 0.45)';"
+                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.5rem 1.15rem; font-size: 0.86rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(79, 70, 229, 0.45); transition: all 0.2s ease; white-space: nowrap;"
                     >
-                      <span style="font-size: 1rem;">🏷️</span>
+                      <span>🏷️</span>
                       <span>Categorías</span>
                     </button>
                   </div>

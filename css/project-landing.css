@@ -9159,14 +9159,40 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
   margin-right: calc(50% - 50vw);
   margin-bottom: 1.5rem;
   background:
-    radial-gradient(circle at 82% 52%, rgba(88, 28, 135, 0.45) 0%, transparent 48%),
-    radial-gradient(circle at 18% 35%, rgba(0, 180, 255, 0.22) 0%, transparent 45%),
-    linear-gradient(180deg, #070520 0%, #0b072e 55%, #070520 100%);
+    radial-gradient(ellipse 55% 65% at 74% 48%, rgba(124, 58, 237, 0.44) 0%, rgba(56, 189, 248, 0.18) 38%, transparent 66%),
+    radial-gradient(ellipse 45% 55% at 24% 25%, rgba(99, 102, 241, 0.28) 0%, transparent 58%),
+    radial-gradient(ellipse 50% 55% at 18% 82%, rgba(59, 130, 246, 0.44) 0%, transparent 54%),
+    linear-gradient(125deg, #090e2c 0%, #132060 48%, #1c1658 100%);
   box-shadow: 0 14px 36px rgba(7, 5, 31, 0.22);
   overflow: hidden;
+  color: #ffffff !important;
+}
+
+/* Capa de estrellas de galaxia idéntica al banner inicial de Mentix */
+.saas-hero-cosmic-band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    radial-gradient(2px 2px at 8% 18%, rgba(255, 255, 255, 0.95) 50%, transparent 100%),
+    radial-gradient(2.2px 2.2px at 17% 42%, rgba(165, 243, 252, 0.9) 50%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 28% 14%, rgba(255, 255, 255, 0.85) 50%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 42% 22%, rgba(233, 213, 255, 0.95) 50%, transparent 100%),
+    radial-gradient(2px 2px at 51% 36%, rgba(255, 255, 255, 0.9) 50%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 58% 12%, rgba(165, 243, 252, 0.85) 50%, transparent 100%),
+    radial-gradient(2.2px 2.2px at 66% 74%, rgba(255, 255, 255, 0.85) 50%, transparent 100%),
+    radial-gradient(2px 2px at 86% 18%, rgba(255, 255, 255, 0.95) 50%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 93% 44%, rgba(196, 181, 253, 0.9) 50%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 23% 62%, rgba(224, 242, 254, 0.75) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 47% 64%, rgba(255, 255, 255, 0.8) 50%, transparent 100%);
+  background-repeat: no-repeat;
 }
 
 .saas-hero-cosmic-inner {
+  position: relative;
+  z-index: 2;
   width: 100%;
   margin: 0 auto;
 }
@@ -9174,11 +9200,11 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
 .saas-projectx-hero-grid {
   position: relative !important;
   width: 100% !important;
-  max-width: 1320px !important;
+  max-width: 1260px !important;
   margin: 0 auto !important;
-  padding: 0.5rem 2rem 1.4rem !important;
+  padding: 0.95rem 2rem 2rem !important;
   display: grid !important;
-  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr) !important;
+  grid-template-columns: minmax(0, 1.12fr) minmax(300px, 0.88fr) !important;
   align-items: center !important;
   gap: 1.5rem !important;
   box-sizing: border-box !important;
@@ -9186,7 +9212,7 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
   background: transparent !important;
   box-shadow: none !important;
   aspect-ratio: auto !important;
-  min-height: 0 !important;
+  min-height: 360px !important;
   max-height: none !important;
   overflow: visible !important;
 }
@@ -9195,121 +9221,29 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.85rem;
   z-index: 3;
 }
 
-.saas-projectx-brand-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
+.saas-px-title {
+  font-size: clamp(3.1rem, 5.8vw, 4.75rem) !important;
+  margin-bottom: 0.65rem !important;
 }
 
-.saas-projectx-rocket-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #38bdf8 0%, #7c3aed 65%, #1e1b4b 100%);
-  border: 2px solid rgba(56, 189, 248, 0.7);
-  box-shadow: 0 0 22px rgba(56, 189, 248, 0.55);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.45rem;
+.saas-px-subtitle {
+  margin-bottom: 1.25rem !important;
+  color: #ffffff !important;
 }
 
-.saas-projectx-wordmark {
-  font-size: clamp(2.1rem, 4vw, 3.15rem);
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: -0.03em;
-  line-height: 1;
+.saas-px-pillars {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  max-width: 560px !important;
+  margin-bottom: 1.35rem !important;
 }
 
-.saas-projectx-wordmark .px-word-main {
-  color: #ffffff;
-  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
-}
-
-.saas-projectx-wordmark .px-word-x {
-  background: linear-gradient(135deg, #22d3ee 0%, #a855f7 55%, #ec4899 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 14px rgba(168, 85, 247, 0.55));
-}
-
-.saas-projectx-headline {
-  margin: 0;
-  color: #ffffff;
-  font-size: clamp(1.25rem, 2.3vw, 1.95rem);
-  font-weight: 900;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-}
-
-.saas-projectx-headline .px-chevrons {
-  color: #22d3ee;
-  font-weight: 900;
-}
-
-.saas-projectx-headline .px-highlight {
-  color: #22d3ee;
-}
-
-.saas-projectx-headline .px-next-pill {
-  display: inline-block;
-  padding: 0.08rem 0.72rem;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
-  border: 1.5px solid #38bdf8;
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
-  color: #ffffff;
-}
-
-.saas-projectx-pillars {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.65rem;
+.saas-px-search-box {
   width: 100%;
-  max-width: 650px;
-}
-
-.px-pillar {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.55rem 0.68rem;
-  border-radius: 14px;
-  color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 800;
-  line-height: 1.15;
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
-}
-
-.px-pillar-ico {
-  font-size: 1.15rem;
-  flex-shrink: 0;
-}
-
-.px-pillar-blue {
-  background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
-  box-shadow: 0 0 16px rgba(37, 99, 235, 0.48);
-}
-
-.px-pillar-purple {
-  background: linear-gradient(135deg, #9333ea 0%, #6d28d9 100%);
-  box-shadow: 0 0 16px rgba(147, 51, 234, 0.48);
-}
-
-.px-pillar-orange {
-  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
-  box-shadow: 0 0 16px rgba(245, 158, 11, 0.45);
-}
-
-.px-pillar-green {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  box-shadow: 0 0 16px rgba(16, 185, 129, 0.45);
+  max-width: 560px !important;
+  margin-bottom: 1rem !important;
 }
 
 .saas-hero-actions-bar {
@@ -9318,12 +9252,12 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
   bottom: auto !important;
   width: 100% !important;
   max-width: none !important;
-  margin: 0.15rem 0 0 !important;
+  margin: 0 !important;
   padding: 0 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: flex-start !important;
-  gap: 0.6rem !important;
+  gap: 0.55rem !important;
   flex-wrap: wrap !important;
   z-index: 5 !important;
 }
@@ -9333,7 +9267,7 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: clamp(230px, 24vw, 330px);
+  height: clamp(270px, 28vw, 390px);
   overflow: hidden;
 }
 
@@ -9346,29 +9280,33 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
   object-fit: contain !important;
   object-position: center center !important;
   display: block !important;
-  -webkit-mask-image: radial-gradient(ellipse 76% 80% at 50% 50%, #000 58%, rgba(0, 0, 0, 0.65) 78%, transparent 98%);
-  mask-image: radial-gradient(ellipse 76% 80% at 50% 50%, #000 58%, rgba(0, 0, 0, 0.65) 78%, transparent 98%);
+  -webkit-mask-image: radial-gradient(ellipse 74% 78% at 50% 50%, #000 54%, rgba(0, 0, 0, 0.6) 76%, transparent 98%);
+  mask-image: radial-gradient(ellipse 74% 78% at 50% 50%, #000 54%, rgba(0, 0, 0, 0.6) 76%, transparent 98%);
   pointer-events: none;
 }
 
 @media (max-width: 900px) {
   .saas-projectx-hero-grid {
     grid-template-columns: 1fr !important;
-    padding: 0.4rem 1.25rem 1.1rem !important;
+    padding: 0.6rem 1.25rem 1.4rem !important;
     text-align: center;
   }
   .saas-projectx-left {
     align-items: center;
   }
-  .saas-projectx-pillars {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 420px;
+  .saas-px-pillars {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    max-width: 380px !important;
+    row-gap: 0.75rem;
+  }
+  .saas-px-pillars .mx2-pillar:nth-child(2n) {
+    border-right: none;
   }
   .saas-hero-actions-bar {
     justify-content: center !important;
   }
   .saas-projectx-right {
-    height: 210px;
+    height: 230px;
     max-width: 340px;
     margin: 0 auto;
   }
@@ -9376,7 +9314,7 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
 
 @media (max-width: 768px) {
   .saas-topbar-cosmic {
-    padding: 0.75rem 1rem 0.5rem !important;
+    padding: 0.75rem 1rem 0.25rem !important;
     flex-wrap: wrap;
     gap: 0.65rem !important;
   }
