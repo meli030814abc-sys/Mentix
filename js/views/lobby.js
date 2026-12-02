@@ -1285,7 +1285,7 @@ window.LobbyView = {
           try {
             const apiUrl = (window.TeacherView && window.TeacherView.getApiBaseUrl)
               ? window.TeacherView.getApiBaseUrl()
-              : (window.location.hostname.includes('vercel.app') || window.location.hostname === 'localhost' ? '/api/challenges' : 'https://mentixs.vercel.app/api/challenges');
+              : (window.location.hostname.includes('vercel.app') || window.location.hostname.includes('netlify.app') || window.location.hostname === 'localhost' ? '/api/challenges' : 'https://mentix-beta.vercel.app/api/challenges');
             const gRes = await fetch(`${apiUrl}?groupCode=${encodeURIComponent(cleanPin)}&t=${Date.now()}`, { cache: 'no-store' });
             if (gRes.ok) {
               const gJson = await gRes.json();
@@ -1472,7 +1472,7 @@ window.LobbyView = {
     try {
       const apiUrl = (window.TeacherView && window.TeacherView.getApiBaseUrl)
         ? window.TeacherView.getApiBaseUrl()
-        : (window.location.hostname.includes('vercel.app') || window.location.hostname === 'localhost' ? '/api/challenges' : 'https://mentixs.vercel.app/api/challenges');
+        : (window.location.hostname.includes('vercel.app') || window.location.hostname.includes('netlify.app') || window.location.hostname === 'localhost' ? '/api/challenges' : 'https://mentix-beta.vercel.app/api/challenges');
 
       const res = await fetch(apiUrl, {
         method: 'POST',

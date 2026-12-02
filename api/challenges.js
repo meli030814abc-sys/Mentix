@@ -1432,7 +1432,7 @@ export default async function handler(req, res) {
           };
           const manSaved = await writeGitHubJsonFile(manifestPath, manifestObj, `chore(docs): finalizar documento multiparte ${rawFileName}`);
           if (manSaved) {
-            const publicUrl = `https://mentixs.vercel.app/api/challenges?file=${encodeURIComponent(manifestPath)}`;
+            const publicUrl = `https://mentix-beta.vercel.app/api/challenges?file=${encodeURIComponent(manifestPath)}`;
             return res.status(200).json({ success: true, completed: true, persisted: true, path: manifestPath, url: publicUrl });
           }
           return res.status(500).json({ success: false, error: 'No se pudo guardar el manifiesto del documento' });

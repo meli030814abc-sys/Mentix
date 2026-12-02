@@ -133,10 +133,10 @@ window.TeacherView = {
 
   getApiBaseUrl() {
     if (typeof window.MENTIX_API_URL === 'string' && window.MENTIX_API_URL) return window.MENTIX_API_URL;
-    if (window.location.hostname.includes('vercel.app') || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    if (window.location.hostname.includes('vercel.app') || window.location.hostname.includes('netlify.app') || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
       return '/api/challenges';
     }
-    return 'https://mentixs.vercel.app/api/challenges';
+    return 'https://mentix-beta.vercel.app/api/challenges';
   },
 
   async syncGroupsFromCloud() {

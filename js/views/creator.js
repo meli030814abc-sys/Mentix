@@ -808,7 +808,7 @@ window.CreatorView = {
             <div style="margin-top:1rem; padding:0.95rem 1.1rem; border-radius:14px; border:1.5px solid #0ea5e9; background:rgba(14,165,233,0.08);">
               <label style="display:block; font-weight:850; font-size:0.86rem; margin-bottom:0.45rem;">🔗 Enlace Directo Autorizado:</label>
               <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
-                <input type="text" readonly id="challenge-direct-link" class="cwiz-input-3d" style="flex:1; min-width:200px; padding:0.6rem 0.85rem; font-size:0.85rem;" value="https://mentixs.vercel.app/#preview?id=${c.id}" />
+                <input type="text" readonly id="challenge-direct-link" class="cwiz-input-3d" style="flex:1; min-width:200px; padding:0.6rem 0.85rem; font-size:0.85rem;" value="https://mentix-beta.vercel.app/#preview?id=${c.id}" />
                 <button type="button" class="t3d-examhub-back-btn" onclick="navigator.clipboard.writeText(document.getElementById('challenge-direct-link').value); alert('✅ Enlace copiado');">📋 Copiar Enlace</button>
               </div>
             </div>
@@ -1802,7 +1802,7 @@ window.CreatorView = {
                 type="text" 
                 readonly
                 id="challenge-direct-link"
-                value="https://mentixs.vercel.app/#preview?id=${c.id}"
+                value="https://mentix-beta.vercel.app/#preview?id=${c.id}"
                 style="flex: 1; padding: 0.7rem 0.95rem; border-radius: 8px; background: rgba(0,0,0,0.5); border: 1px solid var(--border-color); color: #38bdf8; font-size: 0.88rem; outline: none;"
               />
               <button 
