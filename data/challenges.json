@@ -228,8 +228,12 @@
     "authorRole": "admin",
     "plays": 0,
     "projectType": "quiz",
-    "updatedAt": "2026-12-02T11:20:24.577Z",
-    "createdAt": "2026-12-02T11:20:26.764Z"
+    "updatedAt": "2026-12-02T11:20:24.508Z",
+    "createdAt": "2026-12-02T11:20:26.764Z",
+    "heroBanner": "",
+    "mainImage": "",
+    "thumbnailImage": "",
+    "image": ""
   },
   {
     "id": "reto_1796162068851",
