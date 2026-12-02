@@ -3518,7 +3518,7 @@
     "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795575349043/1795714730665_da38_card_cover.jpg",
     "banner": "https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/uploads/proj_video_1795575349043/1796242370631_kkyg_hero_banner.jpg",
     "createdAt": "2026-11-25T02:55:49.043Z",
-    "updatedAt": "2026-12-02T20:16:38.951Z",
+    "updatedAt": "2026-12-02T20:16:46.431Z",
     "govdata": {
       "id": "proj_video_1795575349043",
       "title": "Diagnóstico de Gobierno de Datos - Afiancol S.A.S.",
@@ -4528,14 +4528,14 @@
     "authorizedAt": "2026-11-26T15:11:13.841Z",
     "authorizedBy": "Melisa",
     "stage": "completed",
-    "_heroBannerUpdatedAt": 1796242599188,
+    "_heroBannerUpdatedAt": 1796242599228,
     "_heroCrop": {
       "zoom": 132,
-      "offsetX": -6.9,
-      "offsetY": -8.3,
+      "offsetX": -8.8,
+      "offsetY": -7,
       "fit": "contain"
     },
-    "_heroCropUpdatedAt": 1796242597644
+    "_heroCropUpdatedAt": 1796242606668
   },
   {
     "id": "proj_presentation_1795607130865",
