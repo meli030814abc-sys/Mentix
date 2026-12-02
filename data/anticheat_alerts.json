@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796210294282_be1p",
+    "examId": "reto_1796161493085",
+    "examTitle": "Examen De La Inteligencia Artificial",
+    "studentName": "Invitado",
+    "studentId": "solo_player",
+    "reason": "Salida de pantalla completa durante el examen",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796210294282
+  },
+  {
     "id": "ac_1796210283956_lrzd",
     "examId": "reto_1796161839114",
     "examTitle": "La Tecnología",
