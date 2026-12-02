@@ -1935,7 +1935,8 @@ class AppRouter {
   }
 
   async hashPassword(email, password) {
-    const data = new TextEncoder().encode(email.toLowerCase() + ':' + password);
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const data = new TextEncoder().encode(cleanEmail + ':' + String(password || ''));
     const buf = await crypto.subtle.digest('SHA-256', data);
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
   }
@@ -2379,18 +2380,33 @@ class AppRouter {
   async remoteLogin(identifier, password) {
     try {
       const base = this.getApiBase();
-      const rl = await fetch(`${base}/api/challenges?users=1&t=${Date.now()}`, { cache: 'no-store' });
-      if (!rl.ok) return { ok: false, reason: 'offline' };
-      const list = await rl.json();
       const id = String(identifier || '').trim().toLowerCase();
-      const entry = (Array.isArray(list) ? list : []).find(x => x && ((x.email && x.email.toLowerCase() === id) || (x.username && x.username.toLowerCase() === id)));
-      if (!entry || !entry.email) return { ok: false, reason: 'not_found' };
-      const hash = await this.hashPassword(entry.email, password);
+      let list = null;
+      try {
+        const rl = await fetch(`${base}/api/challenges?users=1&t=${Date.now()}`, { cache: 'no-store' });
+        if (rl.ok) list = await rl.json();
+      } catch (e) {}
+      if (!Array.isArray(list)) {
+        try {
+          const rGh = await fetch(`https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/users_registry.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (rGh.ok) list = await rGh.json();
+        } catch (e) {}
+      }
+      const entry = (Array.isArray(list) ? list : []).find(x => x && (
+        (x.email && String(x.email).trim().toLowerCase() === id) ||
+        (x.username && String(x.username).trim().toLowerCase() === id)
+      ));
+      const targetEmail = (entry && entry.email) ? String(entry.email).trim().toLowerCase() : (id.includes('@') ? id : '');
+      if (!targetEmail) return { ok: false, reason: 'not_found' };
+      const hash = await this.hashPassword(targetEmail, password);
       const r = await fetch(`${base}/api/challenges`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'USER_LOGIN', email: entry.email, hash })
+        body: JSON.stringify({ type: 'USER_LOGIN', email: targetEmail, identifier: id, hash })
       });
+      if (r.status === 402 || r.status >= 500) {
+        return { ok: false, reason: 'offline' };
+      }
       const j = await r.json().catch(() => ({}));
       if (r.ok && j && j.success && j.user) {
         if (j.authToken) this.setAuthToken(j.authToken);
@@ -2633,6 +2649,8 @@ class AppRouter {
     }
 
     window.appState.users.push(newUser);
+    // Esperar a que la cuenta y su contraseña cifrada se guarden en la nube para poder iniciar sesión en otros dispositivos
+    await this.pushUserToRegistry(newUser, false, true);
     const redirectedToResults = this.finishAuth(newUser, null, true);
     window.soundEngine.playFanfare();
     if (matchedGroup) {

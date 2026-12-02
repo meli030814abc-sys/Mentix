@@ -1,0 +1,28 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/challenges"
+  to = "/.netlify/functions/challenges"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/categories"
+  to = "/.netlify/functions/categories"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/InnovaLab"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/innovalab"
+  to = "/index.html"
+  status = 200

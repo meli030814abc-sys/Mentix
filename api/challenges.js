@@ -1488,11 +1488,14 @@ export default async function handler(req, res) {
       }
 
       // A1c. Inicio de sesion desde cualquier dispositivo con una cuenta del registro global
-      if (body && body.type === 'USER_LOGIN' && body.email && body.hash) {
+      if (body && body.type === 'USER_LOGIN' && (body.email || body.identifier) && body.hash) {
         const { data: usersNow } = await readGitHubJsonFile(USERS_PATH, inMemoryUsers || []);
         const arr = Array.isArray(usersNow) ? usersNow : [];
-        const em = String(body.email).trim().toLowerCase();
-        const found = arr.find(x => x && String(x.email || '').toLowerCase() === em);
+        const em = String(body.email || body.identifier || '').trim().toLowerCase();
+        const found = arr.find(x => x && (
+          String(x.email || '').trim().toLowerCase() === em ||
+          String(x.username || '').trim().toLowerCase() === em
+        ));
         if (!found || !found.pwd) return res.status(404).json({ success: false, error: 'not_found' });
         if (found.pwd !== sealPwd(body.hash)) return res.status(401).json({ success: false, error: 'bad_password' });
         // Si esta bloqueada, devolvemos el usuario con isBlocked: true para que siga "presente" pero sin poder hacer nada
