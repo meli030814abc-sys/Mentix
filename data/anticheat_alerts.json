@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796210505884_f28m",
+    "examId": "reto_1796210328331",
+    "examTitle": "Casos Prácticos de DIAN Funciones",
+    "studentName": "Carlos Canon",
+    "studentId": "solo_player",
+    "reason": "Intento de salir de pantalla completa (tecla ESC)",
+    "action": "WARNING",
+    "violationsCount": 2,
+    "maxViolations": 3,
+    "pin": "SOLO",
+    "timestamp": 1796210505884
+  },
+  {
     "id": "ac_1796210504155_whh6",
     "examId": "reto_1796210328331",
     "examTitle": "Casos Prácticos de DIAN Funciones",
