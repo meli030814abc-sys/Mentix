@@ -54,17 +54,12 @@
             "color": "opt-2"
           },
           {
-            "text": "Era una fragata de la clase Numancia.",
-            "shape": "⚡",
-            "color": "opt-3"
-          },
-          {
             "text": "Era una corbeta de la clase Descubierta.",
             "shape": "🛡️",
             "color": "opt-4"
           }
         ],
-        "correctAnswer": 3,
+        "correctAnswer": 2,
         "_llm": true
       },
       {
@@ -94,11 +89,6 @@
             "text": "Fue transformada para actuar como buque de mando en operaciones de guerra de minas.",
             "shape": "⚡",
             "color": "opt-3"
-          },
-          {
-            "text": "Se convirtió en una fragata dedicada exclusivamente a la defensa aérea de la flota.",
-            "shape": "🛡️",
-            "color": "opt-4"
           }
         ],
         "correctAnswer": 2,
@@ -131,11 +121,6 @@
             "text": "Fue un diseño español construido por Bazán en Cartagena, con experiencia tecnológica derivada de corbetas construidas para Portugal.",
             "shape": "⚡",
             "color": "opt-3"
-          },
-          {
-            "text": "Fue un diseño español de la clase João Coutinho, botado en 1979 en los astilleros de Lisboa.",
-            "shape": "🛡️",
-            "color": "opt-4"
           }
         ],
         "correctAnswer": 2,
@@ -168,11 +153,6 @@
             "text": "Autorizar inmediatamente el levante de las mercancías, teniendo en cuenta que la empresa reconoce la existencia de errores administrativos y manifiesta su intención de corregirlos posteriormente.",
             "shape": "⚡",
             "color": "opt-3"
-          },
-          {
-            "text": "Ordenar el cierre definitivo de la empresa y cancelar su matrícula mercantil, debido a que cualquier inconsistencia documental constituye automáticamente un delito tributario.",
-            "shape": "🛡️",
-            "color": "opt-4"
           }
         ],
         "correctAnswer": 1
@@ -201,17 +181,12 @@
             "color": "opt-2"
           },
           {
-            "text": "Nacionalizar la mercancía con la subpartida declarada por el importador para evitar sobrecostos de bodegaje en el puerto.",
-            "shape": "⚡",
-            "color": "opt-3"
-          },
-          {
             "text": "Reclasificar provisionalmente la mercancía con base en el dictamen técnico del laboratorio oficial, liquidar los gravámenes y derechos antidumping correspondientes y conceder término legal al declarante para presentar controversia arancelaria garantizada.",
             "shape": "🛡️",
             "color": "opt-4"
           }
         ],
-        "correctAnswer": 3
+        "correctAnswer": 2
       }
     ],
     "categoryName": "General",
@@ -228,12 +203,39 @@
     "authorRole": "admin",
     "plays": 0,
     "projectType": "quiz",
-    "updatedAt": "2026-12-02T11:20:24.508Z",
+    "updatedAt": "2026-12-02T11:24:11.713Z",
     "createdAt": "2026-12-02T11:20:26.764Z",
     "heroBanner": "",
     "mainImage": "",
     "thumbnailImage": "",
-    "image": ""
+    "image": "",
+    "customProjectCodes": [
+      {
+        "code": "804263",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:27:35 p.m."
+      },
+      {
+        "code": "371850",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:27:35 p.m."
+      },
+      {
+        "code": "926407",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:23:09 p.m."
+      },
+      {
+        "code": "583194",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:22:51 p.m."
+      }
+    ],
+    "maxOptions": 3
   },
   {
     "id": "reto_1796162068851",
