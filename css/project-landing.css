@@ -9158,14 +9158,8 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
   margin-bottom: 1.5rem;
-  min-height: 540px;
-  background:
-    radial-gradient(ellipse 40% 55% at 14% 28%, rgba(56, 189, 248, 0.18) 0%, transparent 60%),
-    radial-gradient(ellipse 45% 55% at 22% 82%, rgba(99, 102, 241, 0.22) 0%, transparent 62%),
-    radial-gradient(2px 2px at 6% 20%, rgba(255,255,255,0.9) 50%, transparent 100%),
-    radial-gradient(1.8px 1.8px at 15% 64%, rgba(165,243,252,0.85) 50%, transparent 100%),
-    radial-gradient(2px 2px at 26% 14%, rgba(255,255,255,0.85) 50%, transparent 100%),
-    #040418;
+  min-height: 585px;
+  background: #040418;
   box-shadow: 0 14px 36px rgba(7, 5, 31, 0.28);
   overflow: hidden;
   color: #ffffff !important;
@@ -9177,13 +9171,13 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
   inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
-  object-fit: contain !important;
-  object-position: right center !important;
+  object-fit: cover !important;
+  object-position: center 50% !important;
   transform: none !important;
   image-rendering: -webkit-optimize-contrast;
   image-rendering: high-quality;
-  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.22) 0%, #000 18%, #000 100%);
-  mask-image: linear-gradient(90deg, rgba(0,0,0,0.22) 0%, #000 18%, #000 100%);
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
   display: block !important;
   z-index: 0 !important;
   pointer-events: none;
@@ -9194,14 +9188,14 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(4, 4, 24, 0.78) 0%, rgba(4, 4, 24, 0.42) 38%, rgba(4, 4, 24, 0.05) 62%, transparent 100%);
+  background: linear-gradient(90deg, rgba(4, 4, 24, 0.34) 0%, rgba(4, 4, 24, 0.14) 45%, transparent 70%);
 }
 
 .saas-hero-cosmic-inner {
   position: relative;
   z-index: 2;
   width: 100%;
-  min-height: 540px;
+  min-height: 585px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -9223,7 +9217,7 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
   background: transparent !important;
   box-shadow: none !important;
   aspect-ratio: auto !important;
-  min-height: 455px !important;
+  min-height: 500px !important;
   max-height: none !important;
   overflow: visible !important;
 }
@@ -9235,18 +9229,18 @@ body.light-theme .inno-hero-rating-pill #inno-hero-rating-count {
   z-index: 3;
 }
 
-/* Degradado Naranja fluorescente + Azul eléctrico en ProjectX */
+/* Degradado Naranja fluorescente -> Blanco puro en la mitad -> Azul eléctrico en ProjectX */
 body.light-theme .saas-hero-cosmic-band h1.mx2-hero-title.saas-px-title,
 .saas-hero-cosmic-band h1.mx2-hero-title.saas-px-title,
 h1.saas-px-title {
   font-size: clamp(3.35rem, 6.1vw, 5.15rem) !important;
   margin-bottom: 0.65rem !important;
-  background: linear-gradient(90deg, #ff6a00 0%, #ff9900 32%, #00d4ff 68%, #0066ff 100%) !important;
+  background: linear-gradient(90deg, #ff6a00 0%, #ff9d2e 24%, #ffffff 44%, #ffffff 56%, #38bdf8 76%, #0066ff 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
-  filter: drop-shadow(0 5px 16px rgba(4, 6, 24, 0.82)) drop-shadow(0 0 24px rgba(255, 115, 0, 0.42)) drop-shadow(0 0 34px rgba(0, 162, 255, 0.45)) !important;
+  filter: drop-shadow(0 5px 16px rgba(4, 6, 24, 0.85)) drop-shadow(0 0 22px rgba(255, 115, 0, 0.38)) drop-shadow(0 0 30px rgba(0, 140, 255, 0.42)) !important;
 }
 
 .saas-px-subtitle {
