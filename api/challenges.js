@@ -1294,7 +1294,7 @@ export default async function handler(req, res) {
           }
           inMemoryImages.set(filePath, buf);
           const encodedSegments = filePath.split('/').map(s => encodeURIComponent(s)).join('/');
-          const publicUrl = `https://cdn.jsdelivr.net/gh/${GITHUB_REPO}@${DATA_BRANCH}/${encodedSegments}`;
+          const publicUrl = `https://raw.githubusercontent.com/${GITHUB_REPO}/${DATA_BRANCH}/${encodedSegments}`;
           return res.status(200).json({ success: true, persisted: true, path: filePath, url: publicUrl });
         }
         return res.status(200).json({ success: false, persisted: false });
@@ -1370,7 +1370,7 @@ export default async function handler(req, res) {
           }
           inMemoryImages.set(filePath, buf);
           const encodedSegments = filePath.split('/').map(s => encodeURIComponent(s)).join('/');
-          const publicUrl = `https://cdn.jsdelivr.net/gh/${GITHUB_REPO}@${DATA_BRANCH}/${encodedSegments}`;
+          const publicUrl = `https://raw.githubusercontent.com/${GITHUB_REPO}/${DATA_BRANCH}/${encodedSegments}`;
           return res.status(200).json({ success: true, persisted: true, path: filePath, url: publicUrl });
         }
         return res.status(200).json({ success: false, persisted: false });

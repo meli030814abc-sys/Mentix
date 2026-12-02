@@ -53,19 +53,19 @@ class AppRouter {
         this.healAssetUrlsInObject(window.appState.challenges);
       }
       const actRaw = localStorage.getItem('mentix_active_landing_project');
-      if (actRaw && actRaw.includes('mentixs.vercel.app/api/challenges?')) {
+      if (actRaw && (actRaw.includes('mentixs.vercel.app/api/challenges?') || actRaw.includes('cdn.jsdelivr.net/gh/meli030814abc-sys/Mentix@mentix-data/'))) {
         const actObj = JSON.parse(actRaw);
         if (this.healAssetUrlsInObject(actObj)) {
           localStorage.setItem('mentix_active_landing_project', JSON.stringify(actObj));
         }
       }
-      // Limpiar posibles banners antiguos de proyectos guardados con enlace caído de Vercel
+      // Limpiar posibles banners antiguos de proyectos guardados con enlace caído de Vercel o jsDelivr
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
         if (!k) continue;
         if (k.startsWith('mentix_hero_banner_') || k.startsWith('mentix_card_cover_') || k === 'mentix_projects_hero_banner') {
           const val = localStorage.getItem(k);
-          if (val && val.includes('mentixs.vercel.app/api/challenges?')) {
+          if (val && (val.includes('mentixs.vercel.app/api/challenges?') || val.includes('cdn.jsdelivr.net/gh/meli030814abc-sys/Mentix@mentix-data/'))) {
             const fixed = this.resolveMentixAssetUrl(val);
             if (fixed && fixed !== val) localStorage.setItem(k, fixed);
           }
@@ -2968,14 +2968,27 @@ class AppRouter {
   }
 
   resolveMentixAssetUrl(url) {
-    if (typeof url !== 'string' || !url.includes('/api/challenges?')) return url;
+    if (typeof url !== 'string') return url;
+    const ghPagesFolders = ['data/uploads/draft/', 'data/uploads/proj_video_1795486083167/', 'data/uploads/proj_presentation_1795566554804/', 'data/uploads/proj_video_1795575349043/', 'data/uploads/proj_presentation_1795607130865/'];
+    const mapRelPath = (rel) => {
+      const clean = String(rel || '').replace(/^\/+/, '');
+      const enc = clean.split('/').map(seg => encodeURIComponent(seg)).join('/');
+      if (ghPagesFolders.some(prefix => clean.startsWith(prefix))) {
+        return `https://meli030814abc-sys.github.io/Mentix/${enc}`;
+      }
+      return `https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/${enc}`;
+    };
+    const mJs = url.match(/^https?:\/\/cdn\.jsdelivr\.net\/gh\/meli030814abc-sys\/Mentix@mentix-data\/(.+)$/i);
+    if (mJs) {
+      try { return mapRelPath(decodeURIComponent(mJs[1].split('?')[0])); } catch (e) { return url; }
+    }
+    if (!url.includes('/api/challenges?')) return url;
     const m = url.match(/https?:\/\/[^/\s"']+\/api\/challenges\?(?:img|file)=([^&#\s"']+)/i);
     if (!m) return url;
     try {
       const dec = decodeURIComponent(m[1]).replace(/^\/+/, '');
       if (/\.manifest\.json$/i.test(dec)) return url;
-      const enc = dec.split('/').map(seg => encodeURIComponent(seg)).join('/');
-      return `https://cdn.jsdelivr.net/gh/meli030814abc-sys/Mentix@mentix-data/${enc}`;
+      return mapRelPath(dec);
     } catch (e) {
       return url;
     }
@@ -2985,13 +2998,14 @@ class AppRouter {
     if (!root || typeof root !== 'object') return false;
     let changed = false;
     const seen = new Set();
+    const needsCheck = (v) => typeof v === 'string' && (v.includes('/api/challenges?') || v.includes('cdn.jsdelivr.net/gh/meli030814abc-sys/Mentix@mentix-data/'));
     const walk = (node) => {
       if (!node || typeof node !== 'object' || seen.has(node)) return;
       seen.add(node);
       if (Array.isArray(node)) {
         for (let i = 0; i < node.length; i++) {
           const v = node[i];
-          if (typeof v === 'string' && v.includes('/api/challenges?')) {
+          if (needsCheck(v)) {
             const fixed = this.resolveMentixAssetUrl(v);
             if (fixed !== v) { node[i] = fixed; changed = true; }
           } else if (v && typeof v === 'object') {
@@ -3002,7 +3016,7 @@ class AppRouter {
       }
       for (const k of Object.keys(node)) {
         const v = node[k];
-        if (typeof v === 'string' && v.includes('/api/challenges?')) {
+        if (needsCheck(v)) {
           const fixed = this.resolveMentixAssetUrl(v);
           if (fixed !== v) { node[k] = fixed; changed = true; }
         } else if (v && typeof v === 'object') {
