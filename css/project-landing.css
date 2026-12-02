@@ -4638,8 +4638,8 @@ body[data-theme="dark"] .plp-lightbox-content {
   height: 200px !important;
   min-height: 200px !important;
   max-height: 200px !important;
-  object-fit: cover !important;
-  object-position: center !important;
+  object-fit: cover;
+  object-position: center;
   display: block !important;
 }
 

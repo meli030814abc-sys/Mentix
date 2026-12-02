@@ -2082,7 +2082,7 @@ window.ProjectsView = {
   buildProjectCropCss(projId, type = 'card') {
     const c = this.getProjectCrop(projId, type);
     const tf = `translate(${c.offsetX}%, ${c.offsetY}%) scale(${(c.zoom / 100).toFixed(2)})`;
-    return `object-fit: ${c.fit}; transform: ${tf}; transform-origin: center center;`;
+    return `object-fit: ${c.fit} !important; object-position: center center !important; transform: ${tf}; transform-origin: center center;`;
   },
 
   /**
@@ -4751,18 +4751,29 @@ window.ProjectsView = {
       }
     }
 
+    const cardCropObj = (typeof this.getProjectCrop === 'function') ? this.getProjectCrop(c.id, 'card') : { fit: 'cover' };
+    const isContainFit = cardCropObj && cardCropObj.fit === 'contain';
     const cardCropCss = (typeof this.buildProjectCropCss === 'function') ? this.buildProjectCropCss(c.id, 'card') : 'object-fit: cover; object-position: center;';
 
     return `
       <div class="saas-project-card animate-fade-in" data-id="${c.id}" onclick="${cardClickAction}" style="border-radius: 16px; background: #ffffff; border: 1.5px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 18px rgba(0,0,0,0.04); display: flex; flex-direction: column; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; position: relative;">
         
-        <!-- Banner Image Wrapper (Generoso 200px height con encuadre personalizable) -->
-        <div class="saas-card-banner-wrap" style="position: relative; width: 100%; height: 200px; min-height: 200px; max-height: 200px; overflow: hidden; background: #0f172a;">
+        <!-- Banner Image Wrapper (Generoso 200px height con encuadre personalizable y fondo difuminado para banners panorámicos completos) -->
+        <div class="saas-card-banner-wrap${isContainFit ? ' is-contain-fit' : ''}" style="position: relative; width: 100%; height: 200px; min-height: 200px; max-height: 200px; overflow: hidden; background: #041c44;">
+          ${isContainFit ? `
+            <img
+              src="${defaultBanner}"
+              alt=""
+              aria-hidden="true"
+              style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; filter: blur(18px) brightness(0.72) saturate(1.15); transform: scale(1.18); pointer-events: none; z-index: 0; display: block;"
+              onerror="this.style.display='none';"
+            />
+          ` : ''}
           <img 
             src="${defaultBanner}" 
             alt="${this.escapeHtml(c.title)}" 
             class="saas-card-banner-img"
-            style="width: 100%; height: 200px; min-height: 200px; max-height: 200px; ${cardCropCss} display: block;" 
+            style="position: relative; z-index: 1; width: 100%; height: 200px; min-height: 200px; max-height: 200px; ${cardCropCss} display: block;" 
             onerror="this.onerror=null;this.src='assets/projects_ui/card_data_gov.png';" 
           />
 
