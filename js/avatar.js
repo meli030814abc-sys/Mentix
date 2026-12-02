@@ -771,7 +771,224 @@ window.AvatarEngine = {
     `;
   },
 
-  renderHumanPortraitSVG(rawCfg, size = 48, isHero = false) {
+  hairstyleToCharMap: {
+    bun: 'sofia',
+    short_messy: 'mateo',
+    long_wavy: 'valentina',
+    curly_short: 'lucas',
+    hijab: 'amina',
+    curtain_wavy: 'santiago',
+    bob_clips: 'mei',
+    curly_beard: 'arjun',
+    cap_wavy: 'camila',
+    middle_part: 'daniel',
+    afro_headband: 'zara',
+    turban: 'elena'
+  },
+
+  skinToneFilterMap: {
+    '#fde2cc': 'brightness(1.10) saturate(0.92) contrast(0.98)',
+    '#f6c9a5': 'none',
+    '#df9c73': 'brightness(0.94) saturate(1.10) sepia(0.10)',
+    '#a86544': 'brightness(0.84) saturate(1.16) sepia(0.18)',
+    '#683c2a': 'brightness(0.72) saturate(1.14) sepia(0.24) contrast(1.06)'
+  },
+
+  _transparentCache: {},
+  _transparentPending: {},
+
+  applyTransparentBgToImg(imgEl, charKey) {
+    if (!imgEl || !charKey || charKey === 'guest') return;
+    if (this._transparentCache[charKey]) {
+      if (imgEl.src !== this._transparentCache[charKey]) {
+        imgEl.src = this._transparentCache[charKey];
+      }
+      return;
+    }
+    if (!this._transparentPending[charKey]) {
+      this._transparentPending[charKey] = new Promise((resolve) => {
+        const loader = new Image();
+        loader.crossOrigin = 'anonymous';
+        loader.onload = () => {
+          try {
+            const w = loader.naturalWidth || 256;
+            const h = loader.naturalHeight || 256;
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(loader, 0, 0, w, h);
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+
+            // Sample pastel circle background colors at safe rim points
+            const samplePts = [
+              [Math.floor(w * 0.14), Math.floor(h * 0.48)],
+              [Math.floor(w * 0.86), Math.floor(h * 0.48)],
+              [Math.floor(w * 0.50), Math.floor(h * 0.08)],
+              [Math.floor(w * 0.22), Math.floor(h * 0.22)],
+              [Math.floor(w * 0.78), Math.floor(h * 0.22)]
+            ];
+            const refs = [];
+            samplePts.forEach(([sx, sy]) => {
+              const i = (sy * w + sx) * 4;
+              if (d[i + 3] > 200) {
+                const r = d[i], g = d[i + 1], b = d[i + 2];
+                // Pastel/light background check
+                if (r > 165 && g > 155 && b > 155) {
+                  refs.push([r, g, b]);
+                }
+              }
+            });
+
+            if (refs.length > 0) {
+              const visited = new Uint8Array(w * h);
+              const queue = new Int32Array(w * h);
+              let head = 0, tail = 0;
+
+              const matchesBg = (idx4) => {
+                if (d[idx4 + 3] < 25) return true;
+                const r = d[idx4], g = d[idx4 + 1], b = d[idx4 + 2];
+                // Don't erase very dark outlines or deep skin/hair
+                if (r < 140 && g < 140 && b < 140) return false;
+                for (let k = 0; k < refs.length; k++) {
+                  const dr = r - refs[k][0];
+                  const dg = g - refs[k][1];
+                  const db = b - refs[k][2];
+                  if (dr * dr + dg * dg + db * db <= 1850) return true;
+                }
+                return false;
+              };
+
+              // Seed from all 4 outer edges + sample points
+              for (let x = 0; x < w; x++) {
+                [0, h - 1].forEach(y => {
+                  const p = y * w + x;
+                  if (!visited[p] && matchesBg(p * 4)) { visited[p] = 1; queue[tail++] = p; }
+                });
+              }
+              for (let y = 0; y < h; y++) {
+                [0, w - 1].forEach(x => {
+                  const p = y * w + x;
+                  if (!visited[p] && matchesBg(p * 4)) { visited[p] = 1; queue[tail++] = p; }
+                });
+              }
+              samplePts.forEach(([sx, sy]) => {
+                const p = sy * w + sx;
+                if (!visited[p] && matchesBg(p * 4)) { visited[p] = 1; queue[tail++] = p; }
+              });
+
+              while (head < tail) {
+                const p = queue[head++];
+                d[p * 4 + 3] = 0;
+                const x = p % w;
+                const y = (p - x) / w;
+                if (x > 0) { const np = p - 1; if (!visited[np] && matchesBg(np * 4)) { visited[np] = 1; queue[tail++] = np; } }
+                if (x < w - 1) { const np = p + 1; if (!visited[np] && matchesBg(np * 4)) { visited[np] = 1; queue[tail++] = np; } }
+                if (y > 0) { const np = p - w; if (!visited[np] && matchesBg(np * 4)) { visited[np] = 1; queue[tail++] = np; } }
+                if (y < h - 1) { const np = p + w; if (!visited[np] && matchesBg(np * 4)) { visited[np] = 1; queue[tail++] = np; } }
+              }
+              ctx.putImageData(imgData, 0, 0);
+            }
+            const dataUrl = canvas.toDataURL('image/png');
+            this._transparentCache[charKey] = dataUrl;
+            resolve(dataUrl);
+          } catch (e) {
+            resolve(null);
+          }
+        };
+        loader.onerror = () => resolve(null);
+        loader.src = `assets/avatars/${charKey}.png?v=2`;
+      });
+    }
+    this._transparentPending[charKey].then((dataUrl) => {
+      if (dataUrl && imgEl && imgEl.isConnected) {
+        imgEl.src = dataUrl;
+      }
+    });
+  },
+
+  renderOutfitOverlaySVG(outfit, outfitColor) {
+    const col = outfitColor || '#facc15';
+    const dark = this.darkenHex(col, 0.76);
+    const S = '#1e293b';
+    switch (outfit) {
+      case 'hoodie':
+        return `
+          <svg viewBox="0 0 120 120" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; border-radius:50%;">
+            <path d="M16 122 C20 96, 38 89, 49 89 L60 99 L71 89 C82 89, 100 96, 104 122 Z" fill="${col}" stroke="${S}" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M40 90 Q60 103 80 90" fill="none" stroke="${dark}" stroke-width="3" stroke-linecap="round"/>
+            <line x1="53" y1="96" x2="52" y2="112" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="67" y1="96" x2="68" y2="112" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>`;
+      case 'blazer':
+        return `
+          <svg viewBox="0 0 120 120" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; border-radius:50%;">
+            <path d="M16 122 C20 96, 38 89, 49 89 L60 112 L71 89 C82 89, 100 96, 104 122 Z" fill="${col}" stroke="${S}" stroke-width="2.2"/>
+            <polygon points="49,89 60,112 71,89" fill="#f8fafc" stroke="${S}" stroke-width="1.6"/>
+            <polygon points="47,89 56,104 43,104" fill="${dark}" stroke="${S}" stroke-width="1.6"/>
+            <polygon points="73,89 64,104 77,104" fill="${dark}" stroke="${S}" stroke-width="1.6"/>
+          </svg>`;
+      case 'collared_shirt':
+        return `
+          <svg viewBox="0 0 120 120" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; border-radius:50%;">
+            <path d="M16 122 C20 96, 38 89, 49 89 L60 99 L71 89 C82 89, 100 96, 104 122 Z" fill="${col}" stroke="${S}" stroke-width="2.2"/>
+            <polygon points="48,88 57,99 44,101" fill="#ffffff" stroke="${S}" stroke-width="1.7"/>
+            <polygon points="72,88 63,99 76,101" fill="#ffffff" stroke="${S}" stroke-width="1.7"/>
+            <circle cx="60" cy="106" r="1.7" fill="${S}"/>
+            <circle cx="60" cy="114" r="1.7" fill="${S}"/>
+          </svg>`;
+      case 'jacket_tee':
+        return `
+          <svg viewBox="0 0 120 120" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; border-radius:50%;">
+            <path d="M16 122 C20 96, 38 89, 50 89 L60 118 L70 89 C82 89, 100 96, 104 122 Z" fill="${col}" stroke="${S}" stroke-width="2.2"/>
+            <polygon points="50,89 60,118 70,89" fill="#f1f5f9" stroke="${S}" stroke-width="1.7"/>
+          </svg>`;
+      case 'sweater_vest':
+        return `
+          <svg viewBox="0 0 120 120" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; border-radius:50%;">
+            <path d="M16 122 C20 96, 38 89, 48 89 L60 103 L72 89 C82 89, 100 96, 104 122 Z" fill="${col}" stroke="${S}" stroke-width="2.2"/>
+            <polygon points="48,89 60,103 72,89" fill="#ffffff" stroke="${S}" stroke-width="1.7"/>
+          </svg>`;
+      case 'tshirt':
+        return `
+          <svg viewBox="0 0 120 120" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; border-radius:50%;">
+            <path d="M16 122 C20 97, 38 90, 48 90 Q60 99 72 90 C82 90, 100 97, 104 122 Z" fill="${col}" stroke="${S}" stroke-width="2.2"/>
+            <path d="M48 90 Q60 99 72 90" fill="none" stroke="${dark}" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>`;
+      default:
+        return '';
+    }
+  },
+
+  renderEyewearOverlaySVG(eyewear) {
+    switch (eyewear) {
+      case 'glasses':
+        return `
+          <svg viewBox="0 0 120 120" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3;">
+            <circle cx="48" cy="52" r="9.5" fill="rgba(255,255,255,0.12)" stroke="#1e293b" stroke-width="2.1"/>
+            <circle cx="72" cy="52" r="9.5" fill="rgba(255,255,255,0.12)" stroke="#1e293b" stroke-width="2.1"/>
+            <line x1="57.5" y1="52" x2="62.5" y2="52" stroke="#1e293b" stroke-width="2"/>
+          </svg>`;
+      case 'sunglasses':
+        return `
+          <svg viewBox="0 0 120 120" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3;">
+            <rect x="38" y="45" width="19" height="13" rx="4.5" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+            <rect x="63" y="45" width="19" height="13" rx="4.5" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+            <line x1="57" y1="50" x2="63" y2="50" stroke="#1e293b" stroke-width="2.2"/>
+          </svg>`;
+      case 'cyber_visor':
+        return `
+          <svg viewBox="0 0 120 120" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3;">
+            <rect x="36" y="44" width="48" height="13" rx="6.5" fill="rgba(0,245,212,0.58)" stroke="#0f172a" stroke-width="2"/>
+            <line x1="42" y1="48" x2="76" y2="48" stroke="#ffffff" stroke-width="1.6" opacity="0.8" stroke-linecap="round"/>
+          </svg>`;
+      default:
+        return '';
+    }
+  },
+
+  renderHumanPortraitSVG(rawCfg, size = 48, isHero = false, options = {}) {
     const c = this.normalizeConfig(rawCfg);
     const rawKey = String(rawCfg?.animal || rawCfg?.avatar || '').trim().toLowerCase();
     if (rawKey === 'guest' || rawKey === 'unknown' || rawKey === 'invitado' || rawCfg?.isGuest || c.animal === 'guest') {
@@ -779,20 +996,45 @@ window.AvatarEngine = {
     }
     const charKey = this.normalizeCharacterKey(c.animal);
     if (charKey === 'guest') return this.renderGuestSilhouetteSVG(size, isHero);
+
+    const charDef = this.animals[charKey]?.defaults || {};
     const emoteClass = c.emote && c.emote !== 'idle' ? `anim-${c.emote}` : '';
     const shadow = isHero ? 'filter:drop-shadow(0 12px 24px rgba(15,23,42,0.28));' : '';
-    return `<img src="assets/avatars/${charKey}.png?v=2" alt="" decoding="async" class="${emoteClass}" width="${size}" height="${size}" style="display:inline-block;width:${size}px;height:${size}px;object-fit:contain;vertical-align:middle;border-radius:50%;image-rendering:-webkit-optimize-contrast;${shadow}" onerror="this.onerror=null;this.src='assets/avatars/sofia.png?v=2';" />`;
+    const skinFilter = (c.skinTone && c.skinTone !== charDef.skinTone && this.skinToneFilterMap[c.skinTone]) ? this.skinToneFilterMap[c.skinTone] : '';
+    const filterCss = [shadow ? shadow.replace('filter:', '').replace(';', '') : '', skinFilter].filter(Boolean).join(' ');
+    const filterStyle = filterCss ? `filter:${filterCss};` : '';
+
+    // Detectar si estamos dentro de un examen para quitar el fondo amarillo/pastel y dejar solo la persona
+    const inExam = !!(options.transparentBg || (typeof window !== 'undefined' && window.appRouter && window.appRouter.currentView === 'game'));
+    const cachedSrc = inExam && this._transparentCache[charKey] ? this._transparentCache[charKey] : `assets/avatars/${charKey}.png?v=2`;
+    const onLoadAttr = inExam ? ` onload="window.AvatarEngine && window.AvatarEngine.applyTransparentBgToImg(this, '${charKey}')"` : '';
+
+    // Si cambió el tipo o color de camisa respecto al personaje base, superponer la prenda limpia en el torso
+    const outfitChanged = (c.outfit && c.outfit !== charDef.outfit) || (c.outfitColor && charDef.outfitColor && c.outfitColor.toLowerCase() !== charDef.outfitColor.toLowerCase());
+    const outfitOverlay = (outfitChanged && size >= 44) ? this.renderOutfitOverlaySVG(c.outfit || charDef.outfit || 'hoodie', c.outfitColor || charDef.outfitColor) : '';
+
+    // Si activó gafas o visor distintos al personaje base, superponerlos limpio
+    const eyewearChanged = c.eyewear && c.eyewear !== 'none' && c.eyewear !== charDef.eyewear;
+    const eyewearOverlay = (eyewearChanged && size >= 44) ? this.renderEyewearOverlaySVG(c.eyewear) : '';
+
+    return `
+      <span class="${emoteClass}" style="position:relative; display:inline-block; width:${size}px; height:${size}px; vertical-align:middle; border-radius:${inExam ? '0' : '50%'}; overflow:hidden; flex-shrink:0;">
+        <img src="${cachedSrc}" alt="" decoding="async" width="${size}" height="${size}"${onLoadAttr} style="display:block;width:100%;height:100%;object-fit:contain;image-rendering:-webkit-optimize-contrast;${filterStyle}" onerror="this.onerror=null;this.src='assets/avatars/sofia.png?v=2';" />
+        ${outfitOverlay}
+        ${eyewearOverlay}
+      </span>
+    `;
   },
 
-  renderIconSVG(cfg, size = 32) {
-    return this.renderHumanPortraitSVG(cfg, size, false);
+  renderIconSVG(cfg, size = 32, options = {}) {
+    return this.renderHumanPortraitSVG(cfg, size, false, options);
   },
 
   renderSVG(cfg, options = {}) {
     const size = options.size || 240;
     return `
       <div class="mentix-avatar-wrapper" style="display:inline-flex; align-items:center; justify-content:center;">
-        ${this.renderHumanPortraitSVG({ ...(cfg || {}), emote: options.emote || cfg?.emote || 'idle' }, size, true)}
+        ${this.renderHumanPortraitSVG({ ...(cfg || {}), emote: options.emote || cfg?.emote || 'idle' }, size, true, options)}
       </div>
     `;
   },
@@ -816,18 +1058,30 @@ window.AvatarEngine = {
       return `<span style="display:inline-block;width:36px;height:36px;border-radius:50%;background:${id};border:2.5px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.28);"></span>`;
     }
     if (prop === 'hairstyle') {
-      return this.renderHumanPortraitSVG({ ...this.defaultConfig, hairstyle: id, headwear: 'none', eyewear: 'none' }, 48, false);
+      const mappedChar = this.hairstyleToCharMap[id] || 'sofia';
+      return this.renderHumanPortraitSVG({ ...this.defaultConfig, animal: mappedChar, hairstyle: id, headwear: 'none', eyewear: 'none' }, 52, false);
     }
     if (prop === 'outfit') {
-      return this.renderHumanPortraitSVG({ ...this.defaultConfig, outfit: id, outfitColor: color || '#facc15' }, 48, false);
+      return `
+        <div style="width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;">
+          <div style="width:52px;height:52px;position:relative;transform:translateY(-14px) scale(1.25);">
+            ${this.renderOutfitOverlaySVG(id, color || '#facc15')}
+          </div>
+        </div>`;
     }
     if (prop === 'headwear') {
-      return this.renderHumanPortraitSVG({ ...this.defaultConfig, headwear: id, headwearColor: color || '#2563eb' }, 48, false);
+      const icons = { headphones: '🎧', cap: '🧢', crown: '👑', grad_hat: '🎓', beanie: '🧶' };
+      return `<span style="font-size:1.9rem;line-height:1;">${icons[id] || '✨'}</span>`;
     }
     if (prop === 'eyewear') {
-      return this.renderHumanPortraitSVG({ ...this.defaultConfig, eyewear: id }, 48, false);
+      return `
+        <div style="width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;position:relative;">
+          <div style="width:52px;height:52px;position:relative;transform:scale(1.35);">
+            ${this.renderEyewearOverlaySVG(id)}
+          </div>
+        </div>`;
     }
-    return this.renderHumanPortraitSVG({ ...this.defaultConfig, animal: id }, 48, false);
+    return this.renderHumanPortraitSVG({ ...this.defaultConfig, animal: id }, 52, false);
   },
 
   renderPlayerIcon(player, size = 36) {

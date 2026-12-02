@@ -1873,6 +1873,8 @@ window.LobbyView = {
       if (charDef && charDef.defaults) {
         patch = { ...charDef.defaults, animal: val, themeColor: 'default' };
       }
+    } else if (prop === 'hairstyle' && window.AvatarEngine.hairstyleToCharMap?.[val]) {
+      patch.animal = window.AvatarEngine.hairstyleToCharMap[val];
     }
     const updated = window.AvatarEngine.saveAvatar(patch);
     const p = window.realtimeEngine?.localPlayer;

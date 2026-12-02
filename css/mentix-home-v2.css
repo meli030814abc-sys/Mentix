@@ -720,55 +720,114 @@ body:not(.light-theme) .mx2-purpose-banner {
   transform: translateY(-2px);
 }
 
-/* --- 9. RESPONSIVE COMPLETO --- */
+/* --- 9. RESPONSIVE PROPORCIONAL EN TODOS LOS DISPOSITIVOS (IGUAL QUE EN COMPUTADOR) --- */
+.mx2-hero-wrap,
+.mx2-section-wrap,
+.mx2-action-grid,
+.mx2-cards-grid,
+.mx2-purpose-banner {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.mx2-hero-title {
+  font-size: clamp(2.1rem, 5.2vw, 4.1rem) !important;
+}
+
+.mx2-hero-subtitle {
+  font-size: clamp(0.88rem, 1.5vw, 1.12rem) !important;
+}
+
+.challenge-banner {
+  background-size: cover !important;
+  background-position: center center !important;
+}
+
 @media (max-width: 960px) {
   .mx2-hero-wrap {
-    min-height: auto;
-    padding: 1.8rem 1rem 2.6rem;
+    min-height: 360px;
+    padding: 1.35rem 1rem 2.2rem;
   }
   .mx2-hero-inner {
-    grid-template-columns: 1fr;
-    text-align: center;
-  }
-  .mx2-hero-subtitle {
-    margin-left: auto !important;
-    margin-right: auto !important;
-  }
-  .mx2-pillars {
-    margin-left: auto;
-    margin-right: auto;
-  }
-  .mx2-search-box {
-    margin-left: auto;
-    margin-right: auto;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 1rem;
+    text-align: left;
+    align-items: center;
   }
   .mx2-hero-right {
-    min-height: 240px;
-    margin-top: 0.75rem;
+    min-height: 210px;
   }
   .mx2-hero-right img {
     width: 100%;
-    max-width: 420px;
-    height: 260px;
-    margin: 0 auto -1.8rem;
-    object-position: 82% top;
-    -webkit-mask-image: radial-gradient(ellipse 85% 92% at 55% 50%, #000 62%, transparent 100%);
-    mask-image: radial-gradient(ellipse 85% 92% at 55% 50%, #000 62%, transparent 100%);
+    max-width: 300px;
+    height: auto;
+    max-height: 260px;
+    object-fit: contain;
+    margin: 0 auto -1.2rem;
   }
   .mx2-action-grid {
-    grid-template-columns: 1fr;
-    margin-top: 0.5rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .mx2-action-card {
+    padding: 1rem 0.85rem !important;
+  }
+  .mx2-action-card h3 {
+    font-size: clamp(0.92rem, 2.2vw, 1.15rem) !important;
+  }
+  .mx2-action-card p {
+    font-size: clamp(0.72rem, 1.6vw, 0.85rem) !important;
+  }
+  .mx2-cards-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
   }
 }
 
-@media (max-width: 540px) {
-  .mx2-pillars {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+@media (max-width: 600px) {
   .mx2-hero-wrap {
-    padding: 1.5rem 1rem 2.5rem;
+    min-height: 290px;
+    padding: 1.15rem 0.85rem 1.8rem;
+  }
+  .mx2-hero-inner {
+    grid-template-columns: 1.35fr 0.65fr;
+    gap: 0.65rem;
+  }
+  .mx2-hero-right {
+    min-height: 150px;
+  }
+  .mx2-hero-right img {
+    max-height: 175px;
+  }
+  .mx2-pillars {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+  .mx2-pillar-item {
+    font-size: 0.68rem !important;
+    padding: 0.35rem 0.25rem !important;
+  }
+  .mx2-action-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .mx2-action-card {
+    padding: 0.8rem 0.55rem !important;
+    border-radius: 16px !important;
+  }
+  .mx2-action-arrow {
+    display: none !important;
+  }
+  .mx2-cat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+    gap: 0.55rem;
   }
   .mx2-purpose-banner {
-    padding: 1.25rem;
+    padding: 1.15rem;
+    gap: 0.85rem;
+  }
+  .challenge-banner {
+    height: 145px !important;
   }
 }
