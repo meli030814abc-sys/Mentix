@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796210313587_1li1",
+    "examId": "reto_1796158084445",
+    "examTitle": "Prueba de Gobierno de datos",
+    "studentName": "Invitado",
+    "studentId": "solo_player",
+    "reason": "Salida de pantalla completa durante el examen",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796210313587
+  },
+  {
     "id": "ac_1796210294714_lotk",
     "examId": "reto_1796161493085",
     "examTitle": "Examen De La Inteligencia Artificial",
