@@ -3731,7 +3731,7 @@ window.AdminView = {
    * 7. AJUSTES DEL DISEÑO (BANNER DE ROBOT, TEMAS, NEÓN)
    */
   templateDesign() {
-    const heroBanner = localStorage.getItem('mentix_admin_hero_banner') || localStorage.getItem('mentix_projects_hero_banner') || 'assets/projects_ui/robot_hero_banner.png';
+    const heroBanner = this.getHeroBannerUrl();
     const s = this.getSavedDesign();
     const lpCfg = this.getLandingConfig();
     const F3D = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets';

@@ -1072,8 +1072,15 @@ window.ProjectsView = {
     if (!bannerUrl) return;
 
     if (target === 'hero') {
+      if (isStaleMatrix(bannerUrl)) return;
       const incomingTs = Number(data.timestamp || data.updatedAt || data.t || 0);
+      let localTs = 0;
+      try { localTs = Number(localStorage.getItem('mentix_projects_hero_banner_ts') || 0); } catch (e) {}
       if (this._lastLocalAdminBannerSaveAt && (Date.now() - this._lastLocalAdminBannerSaveAt) < 8000) {
+        return;
+      }
+      // Nunca revertir a un banner con timestamp más antiguo (p. ej. mensajes viejos retenidos en MQTT)
+      if (localTs > 0 && (!incomingTs || incomingTs <= localTs)) {
         return;
       }
       this.setHeroBannerUrl(bannerUrl, { skipCloudSync: true, updatedAt: incomingTs || Date.now() });
@@ -3080,9 +3087,9 @@ window.ProjectsView = {
     }
 
     if (projId === 'main_hero') {
-      this.setHeroBannerUrl(finalUrl);
+      this.setHeroBannerUrl(finalUrl, { resetStyle: true });
       this.closeHeroBannerPicker();
-      this.showToast('🎨 ¡Banner principal guardado en la BD y visible para todos!');
+      this.showToast('🎨 ¡Banner principal guardado y sincronizado para todos!');
       return;
     }
 
@@ -3101,13 +3108,13 @@ window.ProjectsView = {
 
   resetHeroBanner(projId) {
     if (projId === 'main_hero') {
-      const defaultUrl = 'assets/projects_ui/hero_banner.png?v=20261101_bright_sharp';
+      const defaultUrl = this.DEFAULT_HERO_BANNER_URL || 'assets/projects_ui/projects_hero_banner.jpg?v=20261202';
       this._tempSelectedHeroBanner = defaultUrl;
-      this.setHeroBannerUrl(defaultUrl);
+      this.setHeroBannerUrl(defaultUrl, { resetStyle: true });
       const heroImg = document.getElementById('mentix-projects-hero-banner-img');
       if (heroImg) heroImg.src = defaultUrl;
       this.closeHeroBannerPicker();
-      this.showToast('🔄 Banner principal restablecido al diseño original.');
+      this.showToast('🔄 Banner principal restablecido al diseño oficial.');
       return;
     }
 
@@ -12434,6 +12441,17 @@ if (typeof window !== 'undefined') {
     if (e.key === 'mentix_projects_hero_banner' || e.key === 'te_reto_projects_hero_banner' || e.key === 'te_reto_hero_banner') {
       const heroImg = document.getElementById('mentix-projects-hero-banner-img');
       if (heroImg && e.newValue) heroImg.src = e.newValue;
+      const adminImg = document.getElementById('mentix-admin-projects-hero-banner-img');
+      if (adminImg && e.newValue) adminImg.src = e.newValue;
+    } else if (e.key === 'mentix_projects_hero_banner_style' && e.newValue) {
+      try {
+        const st = JSON.parse(e.newValue);
+        if (st && typeof st === 'object' && window.ProjectsView) {
+          if (!window.appState) window.appState = {};
+          window.appState.projectsHeroBannerStyle = st;
+          window.ProjectsView.applyHeroBannerStyleToDom(st);
+        }
+      } catch (err) {}
     }
   });
 }

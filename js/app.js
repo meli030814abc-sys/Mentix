@@ -47,6 +47,32 @@ class AppRouter {
 
     // Actualizar navbar
     this.updateNavbar();
+    // Sanear automáticamente enlaces antiguos de mentixs.vercel.app/api/challenges?(img|file)= hacia CDN directo de GitHub
+    try {
+      if (window.appState && Array.isArray(window.appState.challenges)) {
+        this.healAssetUrlsInObject(window.appState.challenges);
+      }
+      const actRaw = localStorage.getItem('mentix_active_landing_project');
+      if (actRaw && actRaw.includes('mentixs.vercel.app/api/challenges?')) {
+        const actObj = JSON.parse(actRaw);
+        if (this.healAssetUrlsInObject(actObj)) {
+          localStorage.setItem('mentix_active_landing_project', JSON.stringify(actObj));
+        }
+      }
+      // Limpiar posibles banners antiguos de proyectos guardados con enlace caído de Vercel
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k) continue;
+        if (k.startsWith('mentix_hero_banner_') || k.startsWith('mentix_card_cover_') || k === 'mentix_projects_hero_banner') {
+          const val = localStorage.getItem(k);
+          if (val && val.includes('mentixs.vercel.app/api/challenges?')) {
+            const fixed = this.resolveMentixAssetUrl(val);
+            if (fixed && fixed !== val) localStorage.setItem(k, fixed);
+          }
+        }
+      }
+    } catch (e) {}
+
     if (window.supabaseService) {
       window.supabaseService.updateStatusBadge();
       window.supabaseService.syncChallenges(window.appState.challenges);
@@ -2941,6 +2967,53 @@ class AppRouter {
     return 'https://mentixs.vercel.app';
   }
 
+  resolveMentixAssetUrl(url) {
+    if (typeof url !== 'string' || !url.includes('/api/challenges?')) return url;
+    const m = url.match(/https?:\/\/[^/\s"']+\/api\/challenges\?(?:img|file)=([^&#\s"']+)/i);
+    if (!m) return url;
+    try {
+      const dec = decodeURIComponent(m[1]).replace(/^\/+/, '');
+      if (/\.manifest\.json$/i.test(dec)) return url;
+      const enc = dec.split('/').map(seg => encodeURIComponent(seg)).join('/');
+      return `https://cdn.jsdelivr.net/gh/meli030814abc-sys/Mentix@mentix-data/${enc}`;
+    } catch (e) {
+      return url;
+    }
+  }
+
+  healAssetUrlsInObject(root) {
+    if (!root || typeof root !== 'object') return false;
+    let changed = false;
+    const seen = new Set();
+    const walk = (node) => {
+      if (!node || typeof node !== 'object' || seen.has(node)) return;
+      seen.add(node);
+      if (Array.isArray(node)) {
+        for (let i = 0; i < node.length; i++) {
+          const v = node[i];
+          if (typeof v === 'string' && v.includes('/api/challenges?')) {
+            const fixed = this.resolveMentixAssetUrl(v);
+            if (fixed !== v) { node[i] = fixed; changed = true; }
+          } else if (v && typeof v === 'object') {
+            walk(v);
+          }
+        }
+        return;
+      }
+      for (const k of Object.keys(node)) {
+        const v = node[k];
+        if (typeof v === 'string' && v.includes('/api/challenges?')) {
+          const fixed = this.resolveMentixAssetUrl(v);
+          if (fixed !== v) { node[k] = fixed; changed = true; }
+        } else if (v && typeof v === 'object') {
+          walk(v);
+        }
+      }
+    };
+    walk(root);
+    return changed;
+  }
+
   async handleCreateCategory(e) {
     e.preventDefault();
     const nameInput = document.getElementById('cat-name');
@@ -3326,6 +3399,10 @@ class AppRouter {
             }
           }
         } catch(e) {}
+      }
+
+      if (Array.isArray(cloudChallenges)) {
+        try { this.healAssetUrlsInObject(cloudChallenges); } catch (e) {}
       }
 
       // Retos eliminados: quitarlos de la nube y de este dispositivo (sin ocultar nunca proyectos autorizados vigentes en la nube)

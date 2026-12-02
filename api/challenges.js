@@ -1293,7 +1293,8 @@ export default async function handler(req, res) {
             inMemoryImages.delete(firstKey);
           }
           inMemoryImages.set(filePath, buf);
-          const publicUrl = `https://mentixs.vercel.app/api/challenges?img=${encodeURIComponent(filePath)}`;
+          const encodedSegments = filePath.split('/').map(s => encodeURIComponent(s)).join('/');
+          const publicUrl = `https://cdn.jsdelivr.net/gh/${GITHUB_REPO}@${DATA_BRANCH}/${encodedSegments}`;
           return res.status(200).json({ success: true, persisted: true, path: filePath, url: publicUrl });
         }
         return res.status(200).json({ success: false, persisted: false });
@@ -1368,7 +1369,8 @@ export default async function handler(req, res) {
             inMemoryImages.delete(firstKey);
           }
           inMemoryImages.set(filePath, buf);
-          const publicUrl = `https://mentixs.vercel.app/api/challenges?file=${encodeURIComponent(filePath)}`;
+          const encodedSegments = filePath.split('/').map(s => encodeURIComponent(s)).join('/');
+          const publicUrl = `https://cdn.jsdelivr.net/gh/${GITHUB_REPO}@${DATA_BRANCH}/${encodedSegments}`;
           return res.status(200).json({ success: true, persisted: true, path: filePath, url: publicUrl });
         }
         return res.status(200).json({ success: false, persisted: false });

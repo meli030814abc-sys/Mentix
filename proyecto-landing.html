@@ -2585,18 +2585,52 @@
           }
         }
 
+        const healLandingProjectUrls = (obj) => {
+          if (!obj || typeof obj !== 'object') return obj;
+          const fixStr = (s) => {
+            if (typeof s !== 'string' || !s.includes('/api/challenges?')) return s;
+            const m = s.match(/https?:\/\/[^/\s"']+\/api\/challenges\?(?:img|file)=([^&#\s"']+)/i);
+            if (!m) return s;
+            try {
+              const dec = decodeURIComponent(m[1]).replace(/^\/+/, '');
+              if (/\.manifest\.json$/i.test(dec)) return s;
+              const enc = dec.split('/').map(seg => encodeURIComponent(seg)).join('/');
+              return `https://cdn.jsdelivr.net/gh/meli030814abc-sys/Mentix@mentix-data/${enc}`;
+            } catch (e) { return s; }
+          };
+          const walk = (node) => {
+            if (!node || typeof node !== 'object') return;
+            if (Array.isArray(node)) {
+              for (let i = 0; i < node.length; i++) {
+                if (typeof node[i] === 'string') node[i] = fixStr(node[i]);
+                else if (node[i] && typeof node[i] === 'object') walk(node[i]);
+              }
+              return;
+            }
+            for (const k of Object.keys(node)) {
+              const v = node[k];
+              if (typeof v === 'string') node[k] = fixStr(v);
+              else if (v && typeof v === 'object') walk(v);
+            }
+          };
+          walk(obj);
+          return obj;
+        };
+
         if (activeProject) {
+          healLandingProjectUrls(activeProject);
           applyProjectToLanding(activeProject);
           return;
         }
 
         // Si no se encontró en localStorage, buscar asíncronamente en data/challenges.json
-        fetch('data/challenges.json')
+        fetch('data/challenges.json?t=' + Date.now(), { cache: 'no-store' })
           .then(r => r.json())
           .then(list => {
             if (!Array.isArray(list)) return;
             const found = list.find(c => isMatching(c)) || (list.length > 0 && !reqId && !reqSlug ? list[0] : null);
             if (found) {
+              healLandingProjectUrls(found);
               try {
                 localStorage.setItem('mentix_active_landing_project', JSON.stringify(found));
               } catch (e) {}
