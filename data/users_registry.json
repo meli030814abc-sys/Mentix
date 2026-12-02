@@ -174,5 +174,22 @@
     "lastLoginAt": "2026-12-01T22:29:20.200Z",
     "pwd": "8b5e51a52769b40ddb6f79187b3dfe6d47d12a19c056928e71e8b393749880b2",
     "createdAt": "2026-12-01T22:29:20.200Z"
+  },
+  {
+    "id": "user_1796241740859",
+    "name": "Carlitos",
+    "username": "Carlos_Pruebas",
+    "email": "carloscanon@gmail.com",
+    "avatar": "sofia",
+    "role": "admin",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "provider": "local",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-02T20:02:21.126Z",
+    "pwd": "dc79c880595fb69a4f9ed3c972eb9033e24351c88140e8ec635be814ce2603b5",
+    "createdAt": "2026-12-02T20:02:21.126Z"
   }
 ]
