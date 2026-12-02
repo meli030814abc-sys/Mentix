@@ -786,34 +786,74 @@ body:not(.light-theme) .mx2-purpose-banner {
 
 @media (max-width: 600px) {
   .mx2-hero-wrap {
-    min-height: 290px;
-    padding: 1.15rem 0.85rem 1.8rem;
+    min-height: 270px;
+    padding: 1rem 0.75rem 1.75rem;
   }
   .mx2-hero-inner {
-    grid-template-columns: 1.35fr 0.65fr;
-    gap: 0.65rem;
+    grid-template-columns: 1.25fr 0.75fr !important;
+    gap: 0.5rem !important;
+    text-align: left !important;
+    align-items: center !important;
+  }
+  .mx2-hero-badge {
+    font-size: 0.62rem !important;
+    padding: 0.26rem 0.6rem !important;
+    margin-bottom: 0.45rem !important;
+  }
+  body.light-theme h1.mx2-hero-title,
+  h1.mx2-hero-title {
+    font-size: clamp(1.95rem, 8.2vw, 2.8rem) !important;
+    margin-bottom: 0.35rem !important;
+  }
+  body.light-theme p.mx2-hero-subtitle,
+  p.mx2-hero-subtitle {
+    font-size: clamp(0.72rem, 2.8vw, 0.9rem) !important;
+    margin: 0 0 0.65rem 0 !important;
+    line-height: 1.32 !important;
   }
   .mx2-hero-right {
-    min-height: 150px;
+    min-height: 145px !important;
+    margin-top: 0 !important;
   }
   .mx2-hero-right img {
-    max-height: 175px;
+    max-height: 175px !important;
+    width: 100% !important;
+    object-fit: contain !important;
+    margin: 0 auto -0.75rem !important;
   }
   .mx2-pillars {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.4rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.3rem !important;
+    margin: 0 0 0.7rem 0 !important;
   }
   .mx2-pillar-item {
-    font-size: 0.68rem !important;
-    padding: 0.35rem 0.25rem !important;
+    font-size: 0.6rem !important;
+    padding: 0.28rem 0.2rem !important;
+  }
+  .mx2-search-box {
+    max-width: 100% !important;
+    padding: 0.25rem 0.35rem !important;
+  }
+  .mx2-search-box input {
+    font-size: 0.76rem !important;
+    padding: 0.35rem 0.4rem !important;
   }
   .mx2-action-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.5rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.45rem !important;
+    margin-top: -0.75rem !important;
   }
   .mx2-action-card {
-    padding: 0.8rem 0.55rem !important;
-    border-radius: 16px !important;
+    padding: 0.7rem 0.45rem !important;
+    border-radius: 14px !important;
+  }
+  .mx2-action-card h3 {
+    font-size: 0.76rem !important;
+    line-height: 1.15 !important;
+  }
+  .mx2-action-card p {
+    font-size: 0.62rem !important;
+    line-height: 1.2 !important;
   }
   .mx2-action-arrow {
     display: none !important;

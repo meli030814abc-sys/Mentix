@@ -1963,7 +1963,7 @@ window.LobbyView = {
         <!-- Banner superior del estudiante -->
         <div class="student-wait-banner">
           <div class="student-wait-banner-text">
-            <div>Modifica tu avatar mientras esperas a que el profesor inicie</div>
+            <div>Esperando a que el profesor inicie el examen</div>
             <small>${room?.challenge?.title || 'Reto MENTIX'} • ${classmates.length + 1} conectados</small>
           </div>
           <button id="btn-ready-toggle" class="student-ready-btn ${p?.isReady ? 'is-ready' : ''}" onclick="window.LobbyView.toggleReadyStatus()">
@@ -1971,12 +1971,8 @@ window.LobbyView = {
           </button>
         </div>
 
-        <!-- Escenario: menú rápido | avatar en pedestal | panel de prendas -->
-        <div class="student-wait-stage">
-          <div class="student-quick-menu" id="student-quick-menu">
-            ${this.renderQuickMenu()}
-          </div>
-
+        <!-- Escenario limpio: solo el personaje en el centro -->
+        <div class="student-wait-stage" style="display:flex; justify-content:center; align-items:center;">
           <div class="student-avatar-zone">
             <div id="waiting-my-badge-container" style="margin-bottom: 0.5rem;">
               ${window.AvatarEngine ? window.AvatarEngine.renderBadgeHTML(p, { size: 38 }) : ''}
@@ -1994,13 +1990,6 @@ window.LobbyView = {
               <div class="xp-progress-track"><div class="xp-progress-fill" id="waiting-my-xp-bar" style="width: ${xpPercent}%;"></div></div>
               <div id="waiting-my-title" style="display:none;">${p?.title || ''}</div>
             </div>
-            <button class="btn btn-outline btn-sm" style="margin-top: 0.6rem; border-radius: 9999px; font-weight: 800;" onclick="window.LobbyView.openAvatarStudio()">🎨 Más opciones</button>
-          </div>
-
-          <div class="student-items-panel">
-            <div class="student-items-title" id="student-items-title"></div>
-            <div class="student-items-grid" id="student-items-grid"></div>
-            <div class="student-items-colors" id="student-items-colors"></div>
           </div>
         </div>
 
