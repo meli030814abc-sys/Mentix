@@ -64,20 +64,21 @@
     "createdAt": "2026-11-23T20:55:29.314Z"
   },
   {
-    "id": "user_1793449675851",
-    "name": "Carlos Canon",
-    "username": "night",
+    "id": "user_1796225773497",
+    "name": "Pruebas2026",
+    "username": "Examen",
     "email": "carlitoscanon@gmail.com",
-    "avatar": "santiago",
+    "avatar": "sofia",
     "role": "student",
     "xp": 100,
     "level": 1,
     "levelName": "Principiante",
     "institution": "Comunidad MENTIX",
     "isBlocked": false,
-    "lastLoginAt": "2026-11-23T20:59:24.615Z",
+    "lastLoginAt": "2026-12-02T20:15:29.015Z",
     "pwd": "9eaa6e0155c77de0a9ba36e8e467706f0d45f7e0475fb826e443d9bdb2fc3635",
-    "createdAt": "2026-11-23T20:59:24.615Z"
+    "createdAt": "2026-11-23T20:59:24.615Z",
+    "provider": "local"
   },
   {
     "id": "user_1795437974586",
