@@ -436,6 +436,11 @@ window.AdminView = {
               <span class="admin-nav-label sidebar-hideable">Mis Proyectos</span>
               <span class="admin-nav-badge sidebar-hideable">${this.getRealProjects().length}</span>
             </button>
+            <button class="admin-nav-item ${this.activeTab === 'slides' ? 'active' : ''}" onclick="window.AdminView.switchTab('slides')">
+              <span class="admin-nav-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Bar%20chart/3D/bar_chart_3d.png" alt="Diapositivas" width="24" height="24" class="rv3d-ico" /></span>
+              <span class="admin-nav-label sidebar-hideable">Diapositivas</span>
+              <span class="admin-nav-badge sidebar-hideable" id="admin-slides-nav-badge">${this.getAllSlidesDecks().length}</span>
+            </button>
             <button class="admin-nav-item ${this.activeTab === 'community' || this.activeTab === 'roles' ? 'active' : ''}" onclick="window.AdminView.switchTab('community')">
               <span class="admin-nav-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Busts%20in%20silhouette/3D/busts_in_silhouette_3d.png" alt="Comunidad" width="24" height="24" class="rv3d-ico" /></span>
               <span class="admin-nav-label sidebar-hideable">Comunidad</span>
@@ -607,6 +612,9 @@ window.AdminView = {
         content.innerHTML = this.templateProjects();
         this.syncApprovedProjectsOnce();
         break;
+      case 'slides':
+        content.innerHTML = this.templateSlides();
+        break;
       case 'teacher':
         content.innerHTML = this.templateTeacher();
         break;
@@ -643,6 +651,172 @@ window.AdminView = {
       default:
         content.innerHTML = this.templateDashboard();
     }
+  },
+
+  getAllSlidesDecks() {
+    const map = new Map();
+    const calcProgress = (slides) => {
+      const arr = Array.isArray(slides) ? slides : [];
+      const filled = arr.filter(s => s && String(s.question || '').trim().length > 0).length;
+      const pct = arr.length > 0 ? Math.round((filled / arr.length) * 100) : 0;
+      return { slideCount: arr.length || 1, filledSlides: filled, progressPct: pct };
+    };
+
+    // 1. Desde la nube / Supabase / appState.challenges (proceso de TODOS los usuarios)
+    try {
+      const list = Array.isArray(window.appState?.challenges) ? window.appState.challenges : [];
+      list.forEach(c => {
+        if (!c || (c.category !== 'slides_poll' && c.projectType !== 'slides_poll')) return;
+        const metaQ = Array.isArray(c.questions) ? c.questions.find(q => q && q.type === 'slides_poll_deck') : null;
+        if (!metaQ || !metaQ.pin) return;
+        const pin = String(metaQ.pin);
+        const prog = calcProgress(metaQ.slides);
+        map.set(pin, {
+          pin,
+          title: c.title || 'Presentación en Vivo',
+          shortDesc: c.description || '',
+          coverUrl: c.banner || 'assets/projects_ui/card_data_gov.png',
+          visibility: metaQ.visibility || (c.isPublic ? 'public' : 'draft'),
+          author: c.author || metaQ.authorName || 'Creador',
+          authorEmail: c.authorEmail || metaQ.authorEmail || '',
+          ownerId: metaQ.ownerId || c.author || '',
+          slides: Array.isArray(metaQ.slides) ? metaQ.slides : [],
+          slideCount: prog.slideCount,
+          filledSlides: prog.filledSlides,
+          progressPct: prog.progressPct,
+          updatedAt: c.updatedAt || Date.now()
+        });
+      });
+    } catch (e) {}
+
+    // 2. Complementar con índice local
+    try {
+      const raw = localStorage.getItem('mentix_slides_decks_index');
+      const arr = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(arr)) {
+        arr.forEach(d => {
+          if (!d || !d.pin) return;
+          const pin = String(d.pin);
+          if (map.has(pin)) return;
+          let slides = [];
+          try {
+            const full = JSON.parse(localStorage.getItem('mentix_slides_poll_' + pin) || 'null');
+            if (full && Array.isArray(full.slides)) slides = full.slides;
+          } catch (e) {}
+          const prog = calcProgress(slides);
+          map.set(pin, {
+            pin,
+            title: d.title || 'Presentación en Vivo',
+            shortDesc: d.shortDesc || '',
+            coverUrl: d.coverUrl || 'assets/projects_ui/card_data_gov.png',
+            visibility: d.visibility || 'draft',
+            author: d.authorName || d.ownerId || 'Creador local',
+            authorEmail: '',
+            ownerId: d.ownerId || '',
+            slides,
+            slideCount: slides.length || d.slideCount || 1,
+            filledSlides: prog.filledSlides,
+            progressPct: slides.length ? prog.progressPct : (d.progressPct || 0),
+            updatedAt: d.updatedAt || Date.now()
+          });
+        });
+      }
+    } catch (e) {}
+
+    return Array.from(map.values()).sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
+  },
+
+  async deleteSlideDeckFromAdmin(pin, title) {
+    if (window.HomeView && typeof window.HomeView.deleteSavedSlideDeck === 'function') {
+      await window.HomeView.deleteSavedSlideDeck(pin, title);
+      this.renderActiveTab();
+      const badge = document.getElementById('admin-slides-nav-badge');
+      if (badge) badge.textContent = String(this.getAllSlidesDecks().length);
+    }
+  },
+
+  templateSlides() {
+    const decks = this.getAllSlidesDecks();
+    const pubCount = decks.filter(d => d.visibility === 'public').length;
+    const wipCount = decks.length - pubCount;
+    const totalSlides = decks.reduce((acc, d) => acc + (d.slideCount || 0), 0);
+
+    const statusBadge = (vis) => {
+      if (vis === 'public') return '<span style="background:#dcfce7; color:#15803d; padding:0.22rem 0.65rem; border-radius:999px; font-size:0.74rem; font-weight:800;">🌐 Publicada</span>';
+      if (vis === 'enabled') return '<span style="background:#e0f2fe; color:#0369a1; padding:0.22rem 0.65rem; border-radius:999px; font-size:0.74rem; font-weight:800;">✅ Habilitada</span>';
+      if (vis === 'private') return '<span style="background:#f1f5f9; color:#334155; padding:0.22rem 0.65rem; border-radius:999px; font-size:0.74rem; font-weight:800;">🔒 Privada</span>';
+      return '<span style="background:#fef3c7; color:#b45309; padding:0.22rem 0.65rem; border-radius:999px; font-size:0.74rem; font-weight:800;">🛠️ En creación</span>';
+    };
+
+    return `
+      <div style="padding: 1.25rem 0;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1.4rem;">
+          <div>
+            <h2 style="margin:0; font-size:1.5rem; font-weight:950; color:#0f172a;">📊 Supervisión Global de Diapositivas</h2>
+            <p style="margin:0.25rem 0 0; font-size:0.9rem; color:#64748b;">Revisa el proceso, avance y estado de todas las diapositivas creadas y publicadas por los usuarios.</p>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="window.appRouter.navigate('slides-poll')">➕ Nueva Diapositiva</button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:1rem; margin-bottom:1.5rem;">
+          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:1rem 1.15rem;">
+            <div style="font-size:0.78rem; font-weight:800; color:#64748b;">TOTAL PRESENTACIONES</div>
+            <div style="font-size:1.85rem; font-weight:950; color:#0f172a; margin-top:0.2rem;">${decks.length}</div>
+          </div>
+          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:1rem 1.15rem;">
+            <div style="font-size:0.78rem; font-weight:800; color:#15803d;">PUBLICADAS (PÚBLICO)</div>
+            <div style="font-size:1.85rem; font-weight:950; color:#15803d; margin-top:0.2rem;">${pubCount}</div>
+          </div>
+          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:1rem 1.15rem;">
+            <div style="font-size:0.78rem; font-weight:800; color:#b45309;">EN PROCESO / PRIVADAS</div>
+            <div style="font-size:1.85rem; font-weight:950; color:#d97706; margin-top:0.2rem;">${wipCount}</div>
+          </div>
+          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:1rem 1.15rem;">
+            <div style="font-size:0.78rem; font-weight:800; color:#6366f1;">LÁMINAS CREADAS</div>
+            <div style="font-size:1.85rem; font-weight:950; color:#4f46e5; margin-top:0.2rem;">${totalSlides}</div>
+          </div>
+        </div>
+
+        ${decks.length === 0 ? `
+          <div style="background:#fff; border:1.5px dashed #cbd5e1; border-radius:18px; padding:2.5rem; text-align:center; color:#64748b;">
+            Aún no hay diapositivas registradas. Cuando los usuarios creen o publiquen diapositivas aparecerán aquí con su progreso.
+          </div>
+        ` : `
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(310px, 1fr)); gap:1.15rem;">
+            ${decks.map(d => `
+              <div style="background:#fff; border:1px solid #e2e8f0; border-radius:18px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 8px 22px rgba(15,23,42,0.05);">
+                <div style="position:relative; height:120px; background:#0f172a;">
+                  <img src="${d.coverUrl}" alt="" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='assets/projects_ui/card_data_gov.png';" />
+                  <div style="position:absolute; top:0.6rem; left:0.6rem;">${statusBadge(d.visibility)}</div>
+                  <div style="position:absolute; top:0.6rem; right:0.6rem; background:rgba(15,23,42,0.85); color:#fff; padding:0.18rem 0.55rem; border-radius:999px; font-size:0.72rem; font-weight:800;">Código: ${d.pin}</div>
+                </div>
+                <div style="padding:1rem; flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:0.75rem;">
+                  <div>
+                    <div style="font-size:0.76rem; font-weight:800; color:#6366f1;">👤 ${d.author}${d.authorEmail ? ` (${d.authorEmail})` : ''}</div>
+                    <h3 style="margin:0.2rem 0; font-size:1.02rem; font-weight:900; color:#0f172a;">${d.title}</h3>
+                    <p style="margin:0; font-size:0.8rem; color:#64748b;">${d.shortDesc || 'Sin descripción'}</p>
+                    <div style="margin-top:0.65rem;">
+                      <div style="display:flex; justify-content:space-between; font-size:0.74rem; font-weight:800; color:#475569; margin-bottom:0.25rem;">
+                        <span>Avance (${d.filledSlides}/${d.slideCount} láminas completas)</span>
+                        <span style="color:#4f46e5;">${d.progressPct}%</span>
+                      </div>
+                      <div style="height:7px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+                        <div style="width:${d.progressPct}%; height:100%; background:linear-gradient(90deg, #6366f1, #ec4899); border-radius:999px;"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:0.45rem;">
+                    <button type="button" class="btn btn-primary" style="flex:1; font-size:0.78rem; padding:0.45rem;" onclick="window.appRouter.navigate('slides-poll', { pin: '${d.pin}', mode: 'fullscreen' })">▶ Presentar</button>
+                    <button type="button" class="btn btn-outline" style="flex:1; font-size:0.78rem; padding:0.45rem;" onclick="window.appRouter.navigate('slides-poll', { pin: '${d.pin}', mode: 'studio' })">👁️ Revisar</button>
+                    <button type="button" class="btn btn-danger" style="padding:0.45rem 0.65rem; font-size:0.82rem;" title="Eliminar" onclick="window.AdminView.deleteSlideDeckFromAdmin('${d.pin}', '${String(d.title || '').replace(/'/g, "\\'")}')">🗑️</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    `;
   },
 
   isExamItem(c) {

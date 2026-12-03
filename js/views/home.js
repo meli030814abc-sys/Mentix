@@ -418,6 +418,15 @@ window.HomeView = {
               ${this.getCategory3DIconHtml('all', '⭐')}
               <span class="mx2-cat-name">Todas</span>
             </button>
+            <button
+              type="button"
+              class="mx2-cat-pill ${this.activeCategory === 'slides_poll' ? 'is-active' : ''}"
+              style="--mx-pill-bg: #f5f3ff; --mx-pill-accent: #7c3aed;"
+              title="Diapositivas"
+              onclick="window.HomeView.filterCategory('slides_poll')">
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Bar%20chart/3D/bar_chart_3d.png" alt="📊" width="28" height="28" style="width:28px;height:28px;object-fit:contain;" />
+              <span class="mx2-cat-name">Diapositivas</span>
+            </button>
             ${(() => {
               // Mostrar las 6 categorías principales (priorizando las que tienen exámenes y la activa si no está entre ellas)
               const catThemes = [
@@ -486,7 +495,7 @@ window.HomeView = {
         ` : ''}
 
         <!-- Todos los Retos / Resultados de Búsqueda -->
-        <section id="mentix-all-retos" style="margin-bottom: 2.5rem;">
+        <section id="mentix-all-retos" style="margin-bottom: 2.5rem; ${this.activeCategory === 'slides_poll' ? 'display:none;' : ''}">
           <div class="mx2-section-head">
             <div>
               <h2 class="mx2-section-title">
@@ -876,6 +885,10 @@ window.HomeView = {
   },
 
   renderSavedSlidesSection(currentUser) {
+    if (this.activeCategory && this.activeCategory !== 'all' && this.activeCategory !== 'slides_poll') {
+      return '';
+    }
+    const isAdmin = !!(currentUser && currentUser.role === 'admin');
     let decks = [];
     try {
       const raw = localStorage.getItem('mentix_slides_decks_index');
@@ -883,7 +896,7 @@ window.HomeView = {
       if (Array.isArray(parsed)) decks = parsed;
     } catch (e) {}
 
-    // Combinar con diapositivas públicas guardadas para siempre en Supabase / cloud challenges
+    // Combinar con diapositivas guardadas en Supabase / cloud challenges
     try {
       const cloudList = Array.isArray(window.appState?.challenges) ? window.appState.challenges : [];
       cloudList.forEach(c => {
@@ -891,24 +904,35 @@ window.HomeView = {
         const metaQ = Array.isArray(c.questions) ? c.questions.find(q => q && q.type === 'slides_poll_deck') : null;
         if (!metaQ || !metaQ.pin) return;
         const pin = String(metaQ.pin);
-        if (!decks.some(d => String(d.pin) === pin)) {
-          decks.push({
-            pin,
-            title: c.title || 'Presentación en Vivo',
-            shortDesc: c.description || '',
-            coverUrl: c.banner || 'assets/projects_ui/card_data_gov.png',
-            visibility: metaQ.visibility || (c.isPublic !== false ? 'public' : 'private'),
-            ownerId: metaQ.ownerId || c.author || 'cloud',
-            slideCount: Array.isArray(metaQ.slides) ? metaQ.slides.length : 1,
-            updatedAt: Date.now()
-          });
+        const vis = metaQ.visibility || (c.isPublic !== false ? 'public' : 'private');
+        const slideArr = Array.isArray(metaQ.slides) ? metaQ.slides : [];
+        const filledCount = slideArr.filter(s => s && String(s.question || '').trim().length > 0).length;
+        const progressPct = slideArr.length > 0 ? Math.round((filledCount / slideArr.length) * 100) : 0;
+        const existingIdx = decks.findIndex(d => String(d.pin) === pin);
+        const mergedObj = {
+          pin,
+          title: c.title || 'Presentación en Vivo',
+          shortDesc: c.description || '',
+          coverUrl: c.banner || 'assets/projects_ui/card_data_gov.png',
+          visibility: vis,
+          ownerId: metaQ.ownerId || c.author || 'cloud',
+          authorName: c.author || metaQ.authorName || 'Creador',
+          slideCount: slideArr.length || 1,
+          filledSlides: filledCount,
+          progressPct,
+          updatedAt: c.updatedAt || Date.now()
+        };
+        if (existingIdx >= 0) {
+          decks[existingIdx] = { ...decks[existingIdx], ...mergedObj };
+        } else {
+          decks.push(mergedObj);
           // Guardar copia local para abrir al instante al hacer clic
           try {
             if (!localStorage.getItem('mentix_slides_poll_' + pin)) {
               localStorage.setItem('mentix_slides_poll_' + pin, JSON.stringify({
                 pin,
-                deckMeta: metaQ.deckMeta || { title: c.title, shortDesc: c.description, coverUrl: c.banner, visibility: 'public' },
-                slides: metaQ.slides || [],
+                deckMeta: metaQ.deckMeta || { title: c.title, shortDesc: c.description, coverUrl: c.banner, visibility: vis },
+                slides: slideArr,
                 votesBySlide: {},
                 activeSlideIndex: 0,
                 updatedAt: Date.now()
@@ -925,19 +949,38 @@ window.HomeView = {
       });
     }
 
-    if (decks.length === 0) return '';
-
     const myId = (currentUser && (currentUser.id || currentUser.email))
       ? String(currentUser.id || currentUser.email)
       : String(localStorage.getItem('mentix_slides_voter_id') || 'local_host');
 
     const visible = decks.filter(d => {
+      if (isAdmin) return true; // El administrador puede ver el proceso de TODAS las diapositivas
       const vis = d.visibility || 'public';
       if (vis === 'public') return true;
       return String(d.ownerId) === myId;
     });
 
-    if (visible.length === 0) return '';
+    if (visible.length === 0) {
+      if (this.activeCategory === 'slides_poll') {
+        return `
+          <section style="margin-bottom: 2.3rem;">
+            <div class="mx2-section-head">
+              <div>
+                <h2 class="mx2-section-title"><span>📊</span><span>Diapositivas</span></h2>
+                <p class="mx2-section-sub">Todas las diapositivas interactivas publicadas y creadas</p>
+              </div>
+            </div>
+            <div style="background:#ffffff; border:1.5px dashed #cbd5e1; border-radius:20px; padding:2.5rem 1.5rem; text-align:center;">
+              <div style="font-size:2.5rem; margin-bottom:0.5rem;">📊</div>
+              <h3 style="margin:0 0 0.4rem; color:#0f172a; font-weight:900;">Aún no hay diapositivas aquí</h3>
+              <p style="margin:0 0 1.2rem; color:#64748b; font-size:0.9rem;">Crea tu primera presentación interactiva en tiempo real.</p>
+              <button type="button" class="btn btn-primary" onclick="window.appRouter.navigate('slides-poll')">➕ Crear Diapositiva</button>
+            </div>
+          </section>
+        `;
+      }
+      return '';
+    }
 
     const visBadge = (vis) => {
       if (vis === 'private') return '<span style="background:#0f172a; color:#fff; padding:0.2rem 0.6rem; border-radius:999px; font-size:0.74rem; font-weight:800;">🔒 Privado</span>';
@@ -951,14 +994,17 @@ window.HomeView = {
           <div>
             <h2 class="mx2-section-title">
               <span>📊</span>
-              <span>Diapositivas en Vivo</span>
+              <span>${this.activeCategory === 'slides_poll' ? 'Diapositivas' : 'Diapositivas en Vivo'}</span>
             </h2>
-            <p class="mx2-section-sub">Presentaciones interactivas listas para participar o presentar</p>
+            <p class="mx2-section-sub">${isAdmin ? 'Vista completa: supervisa el proceso de todas las diapositivas creadas y publicadas' : 'Presentaciones interactivas listas para participar o presentar'}</p>
           </div>
+          ${isAdmin ? `
+            <button type="button" class="btn btn-outline" style="font-size:0.82rem; border-radius:999px;" onclick="window.appRouter.navigate('admin', { tab: 'slides' })">🛡️ Ver Proceso en Panel Admin →</button>
+          ` : ''}
         </div>
         <div class="mx2-cards-grid">
           ${visible.map(d => {
-            const isMine = String(d.ownerId) === myId;
+            const canManage = isAdmin || String(d.ownerId) === myId;
             return `
               <div class="mx2-card" style="display:flex; flex-direction:column; overflow:hidden; background:#ffffff; border-radius:20px; border:1px solid #e2e8f0; box-shadow:0 10px 26px rgba(15,23,42,0.06);">
                 <div style="position:relative; height:140px; background:#0f172a; overflow:hidden;">
@@ -968,12 +1014,23 @@ window.HomeView = {
                 </div>
                 <div style="padding:1rem 1.15rem; flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:0.75rem;">
                   <div>
-                    <div style="font-size:0.78rem; font-weight:800; color:#6366f1; margin-bottom:0.2rem;">Diapositivas · ${d.slideCount || 1} ${d.slideCount === 1 ? 'diapositiva' : 'diapositivas'}</div>
+                    <div style="font-size:0.78rem; font-weight:800; color:#6366f1; margin-bottom:0.2rem;">Diapositivas · ${d.slideCount || 1} ${d.slideCount === 1 ? 'diapositiva' : 'diapositivas'}${d.authorName ? ` · 👤 ${d.authorName}` : ''}</div>
                     <h3 style="margin:0 0 0.25rem; font-size:1.05rem; font-weight:900; color:#0f172a;">${d.title || 'Presentación en Vivo'}</h3>
                     <p style="margin:0; font-size:0.82rem; color:#64748b; line-height:1.35;">${d.shortDesc || ''}</p>
+                    ${isAdmin && d.progressPct !== undefined ? `
+                      <div style="margin-top:0.55rem;">
+                        <div style="display:flex; justify-content:space-between; font-size:0.72rem; font-weight:800; color:#475569; margin-bottom:0.2rem;">
+                          <span>Proceso de creación</span>
+                          <span style="color:#4f46e5;">${d.progressPct}%</span>
+                        </div>
+                        <div style="height:6px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+                          <div style="width:${d.progressPct}%; height:100%; background:linear-gradient(90deg, #6366f1, #ec4899); border-radius:999px;"></div>
+                        </div>
+                      </div>
+                    ` : ''}
                   </div>
                   <div style="display:flex; gap:0.5rem; align-items:center;">
-                    ${isMine ? `
+                    ${canManage ? `
                       <button type="button" class="btn btn-primary" style="flex:1; font-size:0.82rem;" onclick="window.appRouter.navigate('slides-poll', { pin: '${d.pin}', mode: 'fullscreen' })">▶ Presentar</button>
                       <button type="button" class="btn btn-outline" style="flex:1; font-size:0.82rem;" onclick="window.appRouter.navigate('slides-poll', { pin: '${d.pin}', mode: 'studio' })">✏️ Editar</button>
                       <button type="button" class="btn btn-danger" title="Eliminar presentación" aria-label="Eliminar presentación" style="flex:0 0 auto; width:42px; min-width:42px; height:42px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; font-size:1rem;" onclick="event.stopPropagation(); window.HomeView.deleteSavedSlideDeck('${d.pin}', '${String(d.title || '').replace(/'/g, "\\'")}')">🗑️</button>

@@ -1053,8 +1053,11 @@ window.SlidesPollView = {
     this.votesBySlide = { [firstSlide.id]: {} };
     this.activeSlideIndex = 0;
     this.hasVotedCurrentSlide = false;
+    this.deckMeta.visibility = 'draft';
     this.mode = 'studio';
     this.saveLocalState();
+    this.saveDeckToHomeIndex();
+    this.persistDeckToSupabase();
     this.render();
   },
 
@@ -1934,10 +1937,13 @@ window.SlidesPollView = {
 
   persistDeckToSupabase() {
     if (!this.pin) return;
-    const vis = this.deckMeta.visibility || 'public';
+    const vis = this.deckMeta.visibility || 'draft';
     const isPublic = vis === 'public';
     const user = (window.appState && window.appState.currentUser) || {};
     const deckId = 'slides_' + this.pin;
+    const slideArr = Array.isArray(this.slides) ? this.slides : [];
+    const filledSlides = slideArr.filter(s => s && String(s.question || '').trim().length > 0).length;
+    const progressPct = slideArr.length > 0 ? Math.round((filledSlides / slideArr.length) * 100) : 0;
     const payloadObj = {
       id: deckId,
       title: this.deckMeta.title || 'Presentación en Vivo',
@@ -1945,6 +1951,7 @@ window.SlidesPollView = {
       category: 'slides_poll',
       categoryName: 'Diapositivas',
       author: user.name || user.email || 'Anfitrión',
+      authorEmail: user.email || '',
       authorAvatar: user.avatar || 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Bar%20chart/3D/bar_chart_3d.png',
       plays: 0,
       difficulty: 'En Vivo',
@@ -1957,50 +1964,48 @@ window.SlidesPollView = {
       visibility: vis,
       accessMode: isPublic ? 'public' : 'private',
       projectType: 'slides_poll',
+      updatedAt: new Date().toISOString(),
       questions: [{
         type: 'slides_poll_deck',
         pin: this.pin,
         visibility: vis,
         ownerId: user.id || user.email || this._voterId || 'local_host',
+        authorName: user.name || user.email || 'Anfitrión',
+        authorEmail: user.email || '',
+        filledSlides,
+        progressPct,
         deckMeta: this.deckMeta,
-        slides: this.slides
+        slides: slideArr
       }]
     };
 
     try {
       if (window.appState && Array.isArray(window.appState.challenges)) {
         const idx = window.appState.challenges.findIndex(c => c && c.id === deckId);
-        if (isPublic) {
-          if (idx >= 0) window.appState.challenges[idx] = payloadObj;
-          else window.appState.challenges.unshift(payloadObj);
-        } else if (idx >= 0) {
-          window.appState.challenges.splice(idx, 1);
-        }
+        if (idx >= 0) window.appState.challenges[idx] = payloadObj;
+        else window.appState.challenges.unshift(payloadObj);
       }
-      if (isPublic && window.appRouter && typeof window.appRouter.pushChallengeToCloud === 'function') {
+      // Subir siempre (pública, privada o en proceso) para que el Admin pueda supervisar el proceso de todos
+      if (window.appRouter && typeof window.appRouter.pushChallengeToCloud === 'function') {
         window.appRouter.pushChallengeToCloud(payloadObj).catch(() => {});
-      } else if (!isPublic && window.appRouter && typeof window.appRouter.getApiBase === 'function') {
-        fetch(`${window.appRouter.getApiBase()}/api/challenges?id=${encodeURIComponent(deckId)}`, { method: 'DELETE' }).catch(() => {});
       }
       if (window.supabaseService && window.supabaseService.isConnected && window.supabaseService.client) {
-        if (isPublic) {
-          window.supabaseService.client.from('challenges').upsert({
-            id: payloadObj.id,
-            title: payloadObj.title,
-            description: payloadObj.description,
-            category: 'slides_poll',
-            category_name: 'Diapositivas',
-            author: payloadObj.author,
-            author_avatar: payloadObj.authorAvatar,
-            plays: 0,
-            difficulty: 'En Vivo',
-            banner: payloadObj.banner,
-            time_per_question: 0,
-            points_standard: 0,
-            is_public: true,
-            questions: payloadObj.questions
-          }).then(() => console.log('✅ Diapositiva guardada para siempre en Supabase')).catch(() => {});
-        }
+        window.supabaseService.client.from('challenges').upsert({
+          id: payloadObj.id,
+          title: payloadObj.title,
+          description: payloadObj.description,
+          category: 'slides_poll',
+          category_name: 'Diapositivas',
+          author: payloadObj.author,
+          author_avatar: payloadObj.authorAvatar,
+          plays: 0,
+          difficulty: 'En Vivo',
+          banner: payloadObj.banner,
+          time_per_question: 0,
+          points_standard: 0,
+          is_public: isPublic,
+          questions: payloadObj.questions
+        }).then(() => console.log('✅ Diapositiva sincronizada en Supabase')).catch(() => {});
       }
     } catch (e) {}
   },
@@ -2535,6 +2540,8 @@ window.SlidesPollView = {
 
     this.editing = false;
     this.saveLocalState();
+    this.saveDeckToHomeIndex();
+    this.persistDeckToSupabase();
     this.broadcastSlideState();
     this.render();
 
