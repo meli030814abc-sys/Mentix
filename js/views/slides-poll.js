@@ -667,8 +667,14 @@ window.SlidesPollView = {
       this.mode = params.mode;
       if (params.mode === 'studio' || params.mode === 'fullscreen') this.voterOnly = false;
     } else if (!params || (!params.pin && this.mode !== 'studio' && this.mode !== 'fullscreen' && this.mode !== 'vote')) {
-      this.mode = 'wizard';
-      this.voterOnly = false;
+      this.mode = this.isAnonymousUser() ? 'join' : 'wizard';
+      this.voterOnly = this.isAnonymousUser();
+    }
+
+    // Los usuarios anónimos/invitados no pueden crear ni editar diapositivas: solo unirse y votar
+    if (this.isAnonymousUser() && (this.mode === 'wizard' || this.mode === 'studio')) {
+      this.mode = 'join';
+      this.voterOnly = true;
     }
 
     const container = document.getElementById('view-slides-poll');
@@ -1427,22 +1433,41 @@ window.SlidesPollView = {
     }).join('');
   },
 
+  isAnonymousUser() {
+    const u = window.appState && window.appState.currentUser;
+    if (!u || u.isGuest) return true;
+    const r = String(u.role || '').toLowerCase().trim();
+    return r === 'guest' || r === 'anonimo' || r === 'anónimo';
+  },
+
+  hasLockedVote(slideId) {
+    if (!slideId) return false;
+    try {
+      if (this.pin && localStorage.getItem(`mentix_voted_${this.pin}_${slideId}`) === '1') return true;
+    } catch (e) {}
+    return !!(this.votesBySlide && this.votesBySlide[slideId] && this._voterId && this.votesBySlide[slideId][this._voterId]);
+  },
+
+  lockVoteForSlide(slideId) {
+    if (!this.pin || !slideId) return;
+    try { localStorage.setItem(`mentix_voted_${this.pin}_${slideId}`, '1'); } catch (e) {}
+  },
+
   renderVoterView(slide) {
-    if (this.hasVotedCurrentSlide) {
+    if (this.hasVotedCurrentSlide || (slide && this.hasLockedVote(slide.id))) {
       return `
         <div class="sp-voter-card sp-voter-done">
           <div class="sp-voter-brand">${this.e3d('chart', 18)} <strong>MENTIX</strong> · Votación en Vivo</div>
           <div style="margin: 1rem 0 0.5rem;">${this.e3d('check', 52)}</div>
-          <h2 style="margin: 0 0 0.5rem; color: #0f172a; font-size: 1.5rem; font-weight: 900;">¡Tu respuesta se envió a la diapositiva!</h2>
-          <p style="color: #64748b; margin: 0 0 1.5rem;">La diapositiva en pantalla ya se actualizó en tiempo real.</p>
-          <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
-            <button type="button" class="sp-btn sp-btn-primary" onclick="window.SlidesPollView.switchMode('fullscreen')">
-              ${this.e3d('tv', 17)} Ver Diapositiva en Grande
-            </button>
-            <button type="button" class="sp-btn sp-btn-outline" onclick="window.SlidesPollView.hasVotedCurrentSlide = false; window.SlidesPollView.render();">
-              ${this.e3d('pencil', 16)} Enviar otra respuesta
-            </button>
-          </div>
+          <h2 style="margin: 0 0 0.5rem; color: #0f172a; font-size: 1.5rem; font-weight: 900;">¡Tu voto quedó registrado!</h2>
+          <p style="color: #64748b; margin: 0 0 1.25rem; line-height: 1.45;">Tu respuesta se envió en tiempo real y ya no se puede modificar. Espera a que el presentador avance a la siguiente diapositiva.</p>
+          ${!this.voterOnly && !this.isAnonymousUser() ? `
+            <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
+              <button type="button" class="sp-btn sp-btn-primary" onclick="window.SlidesPollView.switchMode('fullscreen')">
+                ${this.e3d('tv', 17)} Ver Diapositiva en Grande
+              </button>
+            </div>
+          ` : ''}
         </div>
       `;
     }
@@ -2624,11 +2649,13 @@ window.SlidesPollView = {
   submitGuessVote() {
     const slide = this.getActiveSlide();
     if (!slide) return;
+    if (this.hasLockedVote(slide.id)) { this.hasVotedCurrentSlide = true; this.render(); return; }
     const min = (slide.min !== '' && slide.min !== undefined && slide.min !== null) ? Number(slide.min) : 0;
     const guess = (this.voterGuess !== undefined && this.voterGuess !== null) ? Number(this.voterGuess) : min;
     if (!this.votesBySlide[slide.id]) this.votesBySlide[slide.id] = {};
     this.votesBySlide[slide.id][this._voterId] = { guess, ts: Date.now() };
     this.hasVotedCurrentSlide = true;
+    this.lockVoteForSlide(slide.id);
     this.saveLocalState();
     this.broadcastVote(slide.id, { guess });
     this.render();
@@ -2641,7 +2668,9 @@ window.SlidesPollView = {
 
   submitMultipleVote() {
     const slide = this.getActiveSlide();
-    if (!slide || !this.voterChoice) {
+    if (!slide) return;
+    if (this.hasLockedVote(slide.id)) { this.hasVotedCurrentSlide = true; this.render(); return; }
+    if (!this.voterChoice) {
       alert('Por favor selecciona una opción.');
       return;
     }
@@ -2649,6 +2678,7 @@ window.SlidesPollView = {
     if (!this.votesBySlide[slide.id]) this.votesBySlide[slide.id] = {};
     this.votesBySlide[slide.id][this._voterId] = { choice, ts: Date.now() };
     this.hasVotedCurrentSlide = true;
+    this.lockVoteForSlide(slide.id);
     this.saveLocalState();
     this.broadcastVote(slide.id, { choice });
     this.render();
@@ -2657,10 +2687,12 @@ window.SlidesPollView = {
   submitRankingVote() {
     const slide = this.getActiveSlide();
     if (!slide || !Array.isArray(this.voterRankOrder) || this.voterRankOrder.length === 0) return;
+    if (this.hasLockedVote(slide.id)) { this.hasVotedCurrentSlide = true; this.render(); return; }
     const ranking = this.voterRankOrder.slice();
     if (!this.votesBySlide[slide.id]) this.votesBySlide[slide.id] = {};
     this.votesBySlide[slide.id][this._voterId] = { ranking, ts: Date.now() };
     this.hasVotedCurrentSlide = true;
+    this.lockVoteForSlide(slide.id);
     this.saveLocalState();
     this.broadcastVote(slide.id, { ranking });
     this.render();
@@ -2669,6 +2701,7 @@ window.SlidesPollView = {
   submitVote() {
     const slide = this.getActiveSlide();
     if (!slide) return;
+    if (this.hasLockedVote(slide.id)) { this.hasVotedCurrentSlide = true; this.render(); return; }
     const min = Number(slide.min ?? 0);
     const max = Number(slide.max ?? 4);
     const mid = Math.round((min + max) / 2);
@@ -2681,6 +2714,7 @@ window.SlidesPollView = {
     if (!this.votesBySlide[slide.id]) this.votesBySlide[slide.id] = {};
     this.votesBySlide[slide.id][this._voterId] = { values, ts: Date.now() };
     this.hasVotedCurrentSlide = true;
+    this.lockVoteForSlide(slide.id);
     this.saveLocalState();
     this.broadcastVote(slide.id, { values });
     this.render();
@@ -2689,6 +2723,7 @@ window.SlidesPollView = {
   submitWordCloudVote() {
     const slide = this.getActiveSlide();
     if (!slide) return;
+    if (this.hasLockedVote(slide.id)) { this.hasVotedCurrentSlide = true; this.render(); return; }
     const maxW = Math.max(1, Math.min(5, Number(slide.maxWords || 3)));
     const words = [];
     for (let i = 0; i < maxW; i++) {
@@ -2702,6 +2737,7 @@ window.SlidesPollView = {
     if (!this.votesBySlide[slide.id]) this.votesBySlide[slide.id] = {};
     this.votesBySlide[slide.id][this._voterId] = { words, ts: Date.now() };
     this.hasVotedCurrentSlide = true;
+    this.lockVoteForSlide(slide.id);
     this.saveLocalState();
     this.broadcastVote(slide.id, { words });
     this.render();
@@ -2712,6 +2748,7 @@ window.SlidesPollView = {
     if (!slide) return;
     this.votesBySlide[slide.id] = {};
     this.hasVotedCurrentSlide = false;
+    try { localStorage.removeItem(`mentix_voted_${this.pin}_${slide.id}`); } catch (e) {}
     this.saveLocalState();
     if (this.bc) { try { this.bc.postMessage({ type: 'SLIDE_RESET_VOTES', pin: this.pin, slideId: slide.id }); } catch (e) {} }
     if (this.mqttClient && this.mqttClient.connected) {

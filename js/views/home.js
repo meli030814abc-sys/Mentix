@@ -356,6 +356,7 @@ window.HomeView = {
             </span>
           </button>
 
+          ${!(currentUser && currentUser.isGuest) && currentUser ? `
           <button type="button" class="mx2-action-card mx2-action-emerald" onclick="window.appRouter.navigate('slides-poll')">
             <div class="mx2-action-left">
               <div class="mx2-action-icon">
@@ -370,6 +371,7 @@ window.HomeView = {
               <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </span>
           </button>
+          ` : ''}
 
           <button type="button" class="mx2-action-card mx2-action-amber" onclick="window.appRouter.navigate('slides-poll', { join: '1' })">
             <div class="mx2-action-left">
@@ -404,9 +406,11 @@ window.HomeView = {
                   <span>→</span>
                 </button>
               ` : ''}
+              ${!(currentUser && currentUser.isGuest) && currentUser ? `
               <button class="btn btn-outline" style="font-size: 0.82rem; padding: 0.38rem 0.85rem; border-radius: 999px;" onclick="window.appRouter.openCategoryModal()">
                 <span>➕</span> Nueva Categoría
               </button>
+              ` : ''}
             </div>
           </div>
 
@@ -889,6 +893,7 @@ window.HomeView = {
       return '';
     }
     const isAdmin = !!(currentUser && currentUser.role === 'admin');
+    const isAnonymous = !currentUser || !!currentUser.isGuest;
     let decks = [];
     try {
       const raw = localStorage.getItem('mentix_slides_decks_index');
@@ -973,8 +978,8 @@ window.HomeView = {
             <div style="background:#ffffff; border:1.5px dashed #cbd5e1; border-radius:20px; padding:2.5rem 1.5rem; text-align:center;">
               <div style="font-size:2.5rem; margin-bottom:0.5rem;">📊</div>
               <h3 style="margin:0 0 0.4rem; color:#0f172a; font-weight:900;">Aún no hay diapositivas aquí</h3>
-              <p style="margin:0 0 1.2rem; color:#64748b; font-size:0.9rem;">Crea tu primera presentación interactiva en tiempo real.</p>
-              <button type="button" class="btn btn-primary" onclick="window.appRouter.navigate('slides-poll')">➕ Crear Diapositiva</button>
+              <p style="margin:0 0 1.2rem; color:#64748b; font-size:0.9rem;">${isAnonymous ? 'Cuando se publiquen presentaciones interactivas aparecerán aquí para participar.' : 'Crea tu primera presentación interactiva en tiempo real.'}</p>
+              ${!isAnonymous ? `<button type="button" class="btn btn-primary" onclick="window.appRouter.navigate('slides-poll')">➕ Crear Diapositiva</button>` : `<button type="button" class="btn btn-primary" onclick="window.appRouter.navigate('slides-poll', { join: '1' })">📲 Unirse con Código</button>`}
             </div>
           </section>
         `;
@@ -1004,7 +1009,7 @@ window.HomeView = {
         </div>
         <div class="mx2-cards-grid">
           ${visible.map(d => {
-            const canManage = isAdmin || String(d.ownerId) === myId;
+            const canManage = !isAnonymous && (isAdmin || String(d.ownerId) === myId);
             return `
               <div class="mx2-card" style="display:flex; flex-direction:column; overflow:hidden; background:#ffffff; border-radius:20px; border:1px solid #e2e8f0; box-shadow:0 10px 26px rgba(15,23,42,0.06);">
                 <div style="position:relative; height:140px; background:#0f172a; overflow:hidden;">
