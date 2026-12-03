@@ -699,8 +699,29 @@ window.SlidesPollView = {
               <button type="button" class="sp-fs-exit-btn" onclick="window.SlidesPollView.copyShareLink()">${this.e3d('link', 16)} Copiar Link</button>
             </div>
           </div>
-          <div class="sp-fs-slide-body ${this.hideFsResults ? 'sp-fs-hide-results' : ''}">
-            ${this.renderPresenterView(slide, stats)}
+          <div class="sp-fs-main-split ${this.showFsQr ? 'has-qr' : ''}">
+            <div class="sp-fs-slide-body ${this.hideFsResults ? 'sp-fs-hide-results' : ''}">
+              ${this.renderPresenterView(slide, stats)}
+            </div>
+
+            ${this.showFsQr ? `
+              <aside class="sp-fs-qr-card" aria-label="Código QR para votar">
+                <button type="button" class="sp-fs-qr-close" onclick="window.SlidesPollView.toggleFsQr()" title="Ocultar QR">✕</button>
+                <div class="sp-fs-qr-head">
+                  ${this.e3d('phone', 26)}
+                  <span>Escanea para votar en vivo</span>
+                </div>
+                <div style="text-align:center; font-size:0.82rem; font-weight:800; color:#bae6fd; margin:-0.35rem 0 0.25rem;">Diapositiva ${this.activeSlideIndex + 1} de ${this.slides.length}</div>
+                <div class="sp-fs-qr-box">
+                  <img src="${qrImgUrl}" alt="Código QR para votar en diapositiva ${this.activeSlideIndex + 1}" class="sp-fs-qr-img" />
+                </div>
+                <div class="sp-fs-qr-footer">
+                  <button type="button" class="sp-fs-qr-site-btn" onclick="window.SlidesPollView.openCodeEntryPage()" title="Abrir espacio para ingresar código">${this.escapeHtml(joinUrl)}</button>
+                  <div class="sp-fs-qr-code">${this.formatPin(this.pin)}</div>
+                  <div class="sp-fs-qr-hint">Al escanear el QR irás directo a votar</div>
+                </div>
+              </aside>
+            ` : ''}
           </div>
 
           <div class="sp-fs-dock">
@@ -708,25 +729,6 @@ window.SlidesPollView = {
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h3"/></svg>
             </button>
           </div>
-
-          ${this.showFsQr ? `
-            <div class="sp-fs-qr-card">
-              <button type="button" class="sp-fs-qr-close" onclick="window.SlidesPollView.toggleFsQr()" title="Cerrar">✕</button>
-              <div class="sp-fs-qr-head">
-                ${this.e3d('phone', 26)}
-                <span>Escanea para votar en vivo</span>
-              </div>
-              <div style="text-align:center; font-size:0.78rem; font-weight:800; color:#6366f1; margin:-0.25rem 0 0.45rem;">Diapositiva ${this.activeSlideIndex + 1} de ${this.slides.length}</div>
-              <div class="sp-fs-qr-box">
-                <img src="${qrImgUrl}" alt="Código QR para votar en diapositiva ${this.activeSlideIndex + 1}" class="sp-fs-qr-img" />
-              </div>
-              <div class="sp-fs-qr-footer">
-                <button type="button" class="sp-fs-qr-site-btn" onclick="window.SlidesPollView.openCodeEntryPage()" title="Abrir espacio para ingresar código">${this.escapeHtml(joinUrl)}</button>
-                <div class="sp-fs-qr-code">${this.formatPin(this.pin)}</div>
-                <div class="sp-fs-qr-hint">Al escanear el QR irás directo a votar</div>
-              </div>
-            </div>
-          ` : ''}
         </div>
       `;
       this.saveLocalState();

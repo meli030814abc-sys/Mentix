@@ -2120,27 +2120,51 @@ h1.sp-slide-question {
   background: #818cf8;
 }
 
+.sp-fs-main-split {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.sp-fs-main-split > .sp-fs-slide-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
 .sp-fs-qr-card {
-  position: fixed;
-  right: 1.5rem;
-  top: 4.1rem;
-  bottom: 3.8rem;
-  z-index: 100002;
-  width: 350px;
+  position: relative;
+  flex: 0 0 330px;
+  width: 330px;
+  max-width: 34vw;
   background:
     radial-gradient(circle at 18% 15%, rgba(56, 189, 248, 0.45) 0%, transparent 45%),
     radial-gradient(circle at 85% 85%, rgba(236, 72, 153, 0.45) 0%, transparent 45%),
     linear-gradient(160deg, #1e1b4b 0%, #312e81 48%, #701a75 100%);
-  border: 1.5px solid rgba(255, 255, 255, 0.28);
-  border-radius: 26px;
-  padding: 2.25rem 1.5rem 1.75rem;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.55);
+  border-left: 1.5px solid rgba(255, 255, 255, 0.22);
+  border-radius: 0;
+  padding: 2.4rem 1.35rem 1.75rem;
+  box-shadow: -10px 0 34px rgba(15, 23, 42, 0.25);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: space-evenly;
+  gap: 0.75rem;
   text-align: center;
   color: #ffffff;
+  overflow-y: auto;
+}
+
+.sp-fs-main-split.has-qr .sp-fs-slide-body .sp-slide-canvas {
+  padding: 1.75rem 2.25rem;
+}
+
+.sp-fs-main-split.has-qr .sp-fs-slide-body h1.sp-slide-question {
+  font-size: clamp(3rem, 5vw, 4.8rem) !important;
+  padding: 0 10rem;
 }
 
 .sp-fs-qr-head {
@@ -3759,13 +3783,18 @@ h1, h2, h3, h4, p,
     padding: 0.2rem 0.55rem !important;
   }
 
+  .sp-fs-main-split {
+    flex-direction: column !important;
+    overflow-y: auto !important;
+  }
+
   .sp-fs-qr-card {
-    right: 0.75rem !important;
-    left: 0.75rem !important;
-    bottom: 4.5rem !important;
-    width: auto !important;
-    max-width: calc(100vw - 1.5rem) !important;
-    padding: 1rem !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border-left: none !important;
+    border-top: 1.5px solid rgba(255, 255, 255, 0.22) !important;
+    padding: 1.25rem 1rem 4.25rem !important;
   }
 
   .sp-fs-qr-img {
