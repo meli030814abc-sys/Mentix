@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -525,35 +525,7 @@
           </button>
         </form>
 
-        <form id="auth-group-register-form" style="display: none;" onsubmit="window.appRouter.handleGroupRegister(event)">
-          <div style="margin-bottom: 0.8rem;">
-            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Código de Grupo</label>
-            <input type="text" id="grp-reg-code" placeholder="Ej: 123456 (Código que te dio tu profesor)" maxlength="12" required style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white; letter-spacing: 1px;" />
-          </div>
-          <div style="margin-bottom: 0.8rem;">
-            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Nombre Completo</label>
-            <input type="text" id="grp-reg-name" placeholder="Ej: Camilo Torres" required style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
-          </div>
-          <div style="margin-bottom: 0.8rem;">
-            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Usuario / Nickname</label>
-            <input type="text" id="grp-reg-username" placeholder="camilo_gamer" required style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
-          </div>
-          <div style="margin-bottom: 0.8rem;">
-            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Correo Electrónico</label>
-            <input type="email" id="grp-reg-email" placeholder="camilo@correo.com" required style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
-          </div>
-          <div style="margin-bottom: 0.8rem;">
-            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Contraseña</label>
-            <input type="password" id="grp-reg-password" placeholder="Mínimo 6 caracteres" minlength="6" required autocomplete="new-password" style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
-          </div>
-          <div style="margin-bottom: 1.15rem;">
-            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Confirmar Contraseña</label>
-            <input type="password" id="grp-reg-password2" placeholder="Repite tu contraseña" minlength="6" required autocomplete="new-password" style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
-          </div>
-          <button type="submit" class="btn btn-cyan btn-lg" style="width: 100%; margin-bottom: 0.75rem;">
-            Registrarme en el Grupo ✨
-          </button>
-        </form>
+        <div id="auth-group-register-form" style="display: none;"><div id="grp-wiz-body"></div></div>
       </div>
 
     </div>
@@ -1317,7 +1289,7 @@
   <script src="js/supabase.js?v=20261122_light_admin_join_roadmap_v145"></script>
   <script src="js/realtime.js?v=20261202_community_live_v280"></script>
   <script src="js/pptx-render.js?v=20261122_autofit_large_text_v152"></script>
-  <script src="js/avatar.js?v=20261201_canvas_recolor_v270"></script>
+  <script src="js/avatar.js?v=20261203_uni_avatars_v293"></script>
   <script src="js/minigames.js?v=20261016_utf8"></script>
   
   <script src="js/views/home.js?v=20261201_no_avatar_names_v267"></script>
@@ -1330,7 +1302,7 @@
   <script src="js/views/leaderboard.js?v=20261016_utf8"></script>
   <script src="js/views/podium.js?v=20261201_no_avatar_names_v267"></script>
   <script src="js/views/profile.js?v=20261201_no_avatar_names_v267"></script>
-  <script src="js/views/teacher.js?v=20261202_mentix_beta_v281"></script>
+  <script src="js/views/teacher.js?v=20261203_group_domain_v293"></script>
   <script src="js/views/exam-details.js?v=20261130_brief_desc_2lines_v225"></script>
   <script src="js/views/admin.js?v=20261202_orange_blue_px_v286"></script>
   <script src="js/views/ranking.js?v=20261016_utf8"></script>
@@ -1343,7 +1315,7 @@
   <script src="js/views/document-project.js?v=20261108_permissions_speed_v69"></script>
   <script src="js/views/url-project.js?v=20261108_permissions_speed_v69"></script>
   
-  <script src="js/app.js?v=20261202_mentix_beta_v281"></script>
+  <script src="js/app.js?v=20261203_group_wizard_v293"></script>
 </body>
 </html>
 

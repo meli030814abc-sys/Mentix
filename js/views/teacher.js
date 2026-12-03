@@ -909,6 +909,11 @@ window.TeacherView = {
             </div>
           </div>
 
+          <div style="margin-bottom: 1.4rem; padding: 0.95rem 1.1rem; border-radius: 16px; background: rgba(99,102,241,0.08); border: 1.5px solid rgba(99,102,241,0.28);">
+            <label class="t3d-form-label">📧 Dominio de correo del grupo (opcional):</label>
+            <input type="text" id="t3d-new-group-domain" class="t3d-form-input" placeholder="Ej: @colegio.edu.co (solo podrán registrarse con este correo)" />
+          </div>
+
           <!-- SECCIÓN: ¿QUÉ EXAMEN VA A IR EN ESTE GRUPO? -->
           <div style="padding: 1.35rem; border-radius: 22px; border: 2px solid rgba(59, 130, 246, 0.35); background: rgba(59, 130, 246, 0.04); margin-bottom: 1.25rem;">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
@@ -1022,6 +1027,11 @@ window.TeacherView = {
               <label class="t3d-form-label">🎯 Promedio Base (%):</label>
               <input type="number" id="t3d-edit-group-avg" class="t3d-form-input" min="0" max="100" />
             </div>
+          </div>
+
+          <div style="margin-bottom: 1.25rem; padding: 0.9rem 1.1rem; border-radius: 16px; background: rgba(99,102,241,0.08); border: 1.5px solid rgba(99,102,241,0.28);">
+            <label class="t3d-form-label">📧 Dominio de correo del grupo (opcional):</label>
+            <input type="text" id="t3d-edit-group-domain" class="t3d-form-input" placeholder="Ej: @colegio.edu.co" />
           </div>
 
           <div class="t3d-hologram-code-card" style="margin-bottom: 1.35rem;">
@@ -1516,9 +1526,14 @@ window.TeacherView = {
     const count = parseInt(countInput?.value) || 30;
     const avg = parseInt(avgInput?.value) || 80;
 
+    let newGroupDomain = String(document.getElementById('t3d-new-group-domain')?.value || '').trim().toLowerCase();
+    if (newGroupDomain && !newGroupDomain.startsWith('@')) newGroupDomain = '@' + newGroupDomain;
+
     const newGroup = {
       id: 'group_' + Date.now(),
       name: name.toUpperCase(),
+      institutionDomain: newGroupDomain,
+      domain: newGroupDomain,
       studentsCount: count,
       avgScore: avg,
       accessCode: cleanCode,
@@ -1558,6 +1573,8 @@ window.TeacherView = {
     document.getElementById('t3d-edit-group-count').value = group.studentsCount || 30;
     document.getElementById('t3d-edit-group-avg').value = group.avgScore || 80;
     document.getElementById('t3d-edit-group-code').value = group.accessCode || this.generateGroupAccessCode();
+    const editDomEl = document.getElementById('t3d-edit-group-domain');
+    if (editDomEl) editDomEl.value = group.institutionDomain || group.domain || '';
 
     this.renderEditingGroupExamsList();
     if (modal) modal.style.display = 'flex';
@@ -1683,6 +1700,12 @@ window.TeacherView = {
     group.studentsCount = parseInt(document.getElementById('t3d-edit-group-count')?.value) || 30;
     group.avgScore = parseInt(document.getElementById('t3d-edit-group-avg')?.value) || 80;
     group.accessCode = code;
+    {
+      let editDom = String(document.getElementById('t3d-edit-group-domain')?.value || '').trim().toLowerCase();
+      if (editDom && !editDom.startsWith('@')) editDom = '@' + editDom;
+      group.institutionDomain = editDom;
+      group.domain = editDom;
+    }
     group.updatedAt = Date.now();
 
     if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);

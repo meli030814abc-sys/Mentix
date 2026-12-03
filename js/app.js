@@ -1725,6 +1725,10 @@ class AppRouter {
       bReg.classList.toggle('btn-cyan', !isLogin);
       bReg.classList.toggle('btn-outline', isLogin);
     }
+    if (!isLogin) {
+      if (!this.groupWiz) this.resetGroupWizard();
+      else this.renderGroupWizard();
+    }
   }
 
   async handleGroupLogin(e) {
@@ -1772,22 +1776,242 @@ class AppRouter {
     }
   }
 
-  async handleGroupRegister(e) {
-    e.preventDefault();
-    const code = (document.getElementById('grp-reg-code')?.value || '').replace(/\D/g, '').trim();
-    if (!code) {
-      alert('⚠️ Ingresa el código de tu grupo.');
-      return;
+  /* ============ ASISTENTE DE REGISTRO POR GRUPO (paso a paso) ============ */
+  GROUP_WIZ_AVATARS = ['uni_01','uni_02','uni_03','uni_04','uni_05','uni_06','uni_07','uni_08','uni_09','uni_10','uni_11','uni_12','uni_13','uni_14','uni_15','uni_16'];
+
+  resetGroupWizard() {
+    this.groupWiz = { step: 1, group: null, code: '', name: '', username: '', email: '', idType: '', idNumber: '', password: '', password2: '', avatar: '', error: '' };
+    this.renderGroupWizard();
+  }
+
+  async findGroupByCode(code) {
+    const clean = String(code || '').replace(/\D/g, '').trim();
+    if (!clean) return null;
+    let grp = (window.appState?.groups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === clean);
+    if (!grp) {
+      try {
+        const res = await fetch(`${this.getApiBase()}/api/challenges?groupCode=${encodeURIComponent(clean)}&t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const j = await res.json();
+          if (j && j.group) {
+            grp = j.group;
+            if (!Array.isArray(window.appState.groups)) window.appState.groups = [];
+            window.appState.groups.unshift(grp);
+          }
+        }
+      } catch (e) {}
     }
-    this._pendingGroupCode = code;
+    return grp || null;
+  }
+
+  groupWizSaveCurrentInputs() {
+    const w = this.groupWiz;
+    if (!w) return;
+    const val = (id) => (document.getElementById(id)?.value ?? null);
+    if (w.step === 1 && val('gw-code') !== null) w.code = val('gw-code');
+    if (w.step === 2) {
+      if (val('gw-name') !== null) w.name = val('gw-name').trim();
+      if (val('gw-username') !== null) w.username = val('gw-username').trim();
+    }
+    if (w.step === 3 && val('gw-email') !== null) w.email = val('gw-email').trim();
+    if (w.step === 4 && val('gw-idnumber') !== null) w.idNumber = val('gw-idnumber').trim();
+    if (w.step === 5) {
+      if (val('gw-pass') !== null) w.password = val('gw-pass');
+      if (val('gw-pass2') !== null) w.password2 = val('gw-pass2');
+    }
+  }
+
+  groupWizSetError(msg) {
+    if (this.groupWiz) this.groupWiz.error = msg || '';
+    const el = document.getElementById('gw-error');
+    if (el) {
+      el.textContent = msg || '';
+      el.style.display = msg ? 'block' : 'none';
+    }
+  }
+
+  groupWizSelectIdType(type) {
+    this.groupWizSaveCurrentInputs();
+    this.groupWiz.idType = type;
+    this.groupWiz.idNumber = '';
+    this.groupWiz.error = '';
+    this.renderGroupWizard();
+  }
+
+  groupWizPickAvatar(key) {
+    this.groupWiz.avatar = key;
+    this.groupWiz.error = '';
+    this.renderGroupWizard();
+  }
+
+  groupWizBack() {
+    this.groupWizSaveCurrentInputs();
+    if (this.groupWiz.step > 1) {
+      this.groupWiz.step--;
+      this.groupWiz.error = '';
+      this.renderGroupWizard();
+    }
+  }
+
+  async groupWizNext() {
+    const w = this.groupWiz;
+    if (!w) return;
+    this.groupWizSaveCurrentInputs();
+
+    if (w.step === 1) {
+      const clean = String(w.code || '').replace(/\D/g, '').trim();
+      if (clean.length < 4) return this.groupWizSetError('⚠️ Escribe el código de grupo que te dio tu profesor.');
+      const btn = document.getElementById('gw-next-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Buscando grupo...'; }
+      const grp = await this.findGroupByCode(clean);
+      if (btn) { btn.disabled = false; btn.textContent = 'Siguiente →'; }
+      if (!grp) return this.groupWizSetError('⚠️ No encontramos ningún grupo con ese código. Verifica con tu profesor.');
+      w.group = grp;
+      w.code = clean;
+    } else if (w.step === 2) {
+      if (w.name.length < 3) return this.groupWizSetError('⚠️ Escribe tu nombre completo.');
+      if (w.username.length < 3) return this.groupWizSetError('⚠️ Escribe un usuario / nickname (mínimo 3 caracteres).');
+    } else if (w.step === 3) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(w.email)) return this.groupWizSetError('⚠️ Escribe un correo electrónico válido.');
+      const dom = String(w.group?.institutionDomain || w.group?.domain || '').trim();
+      if (dom && !this.matchInstitutionalDomain(w.email, dom)) {
+        return this.groupWizSetError(`🚫 Este grupo solo permite correos del dominio ${dom.startsWith('@') ? dom : '@' + dom}. Usa tu correo institucional para continuar.`);
+      }
+    } else if (w.step === 4) {
+      if (!w.idType) return this.groupWizSetError('⚠️ Elige tu tipo de identificación.');
+      const digits = String(w.idNumber || '').replace(/\D/g, '');
+      if (digits.length < 5) return this.groupWizSetError('⚠️ Escribe tu número de identificación (solo números, mínimo 5 dígitos).');
+      w.idNumber = digits;
+    } else if (w.step === 5) {
+      if (w.password.length < 6) return this.groupWizSetError('⚠️ La contraseña debe tener al menos 6 caracteres.');
+      if (w.password !== w.password2) return this.groupWizSetError('⚠️ Las contraseñas no coinciden.');
+    } else if (w.step === 6) {
+      if (!w.avatar) return this.groupWizSetError('⚠️ Elige tu avatar para finalizar.');
+      return this.groupWizFinish();
+    }
+
+    w.step++;
+    w.error = '';
+    this.renderGroupWizard();
+  }
+
+  async groupWizFinish() {
+    const w = this.groupWiz;
     const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
-    setVal('reg-name', document.getElementById('grp-reg-name')?.value || '');
-    setVal('reg-username', document.getElementById('grp-reg-username')?.value || '');
-    setVal('reg-email', document.getElementById('grp-reg-email')?.value || '');
-    setVal('reg-password', document.getElementById('grp-reg-password')?.value || '');
-    setVal('reg-password2', document.getElementById('grp-reg-password2')?.value || '');
+    setVal('reg-name', w.name);
+    setVal('reg-username', w.username);
+    setVal('reg-email', w.email);
+    setVal('reg-password', w.password);
+    setVal('reg-password2', w.password2);
     setVal('reg-role', 'student');
-    await this.handleRegister(e);
+    this._pendingGroupCode = w.code;
+    this._pendingRegExtras = { avatar: w.avatar, idType: w.idType, idNumber: w.idNumber };
+    const btn = document.getElementById('gw-next-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Creando cuenta...'; }
+    try {
+      await this.handleRegister({ preventDefault() {} });
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Finalizar ✨'; }
+    }
+  }
+
+  renderGroupWizard() {
+    const host = document.getElementById('grp-wiz-body');
+    if (!host) return;
+    if (!this.groupWiz) { this.resetGroupWizard(); return; }
+    const w = this.groupWiz;
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const total = 6;
+    const titles = ['Código de Grupo', 'Nombre y Usuario', 'Correo del Grupo', 'Identificación', 'Contraseña', 'Elige tu Avatar'];
+    const inputStyle = 'width:100%; padding:0.75rem; border-radius:var(--border-radius-md); background:rgba(0,0,0,0.4); border:1px solid var(--border-color); color:white; box-sizing:border-box;';
+    const labelStyle = 'display:block; font-weight:700; margin-bottom:0.35rem; font-size:0.9rem;';
+    const grpDom = String(w.group?.institutionDomain || w.group?.domain || '').trim();
+
+    let body = '';
+    if (w.step === 1) {
+      body = `
+        <label style="${labelStyle}">Código de Grupo</label>
+        <input type="text" id="gw-code" value="${esc(w.code)}" placeholder="Ej: 123456 (Código que te dio tu profesor)" maxlength="12" inputmode="numeric" style="${inputStyle} letter-spacing:1px;" onkeydown="if(event.key==='Enter'){event.preventDefault();window.appRouter.groupWizNext();}" />
+      `;
+    } else if (w.step === 2) {
+      body = `
+        <div style="margin-bottom:0.85rem;">
+          <label style="${labelStyle}">Nombre Completo</label>
+          <input type="text" id="gw-name" value="${esc(w.name)}" placeholder="Ej: Camilo Torres" style="${inputStyle}" />
+        </div>
+        <div>
+          <label style="${labelStyle}">Usuario / Nickname</label>
+          <input type="text" id="gw-username" value="${esc(w.username)}" placeholder="camilo_gamer" style="${inputStyle}" onkeydown="if(event.key==='Enter'){event.preventDefault();window.appRouter.groupWizNext();}" />
+        </div>
+      `;
+    } else if (w.step === 3) {
+      body = `
+        <label style="${labelStyle}">Correo Electrónico</label>
+        <input type="email" id="gw-email" value="${esc(w.email)}" placeholder="${grpDom ? 'tunombre' + (grpDom.startsWith('@') ? grpDom : '@' + grpDom) : 'camilo@correo.com'}" style="${inputStyle}" onkeydown="if(event.key==='Enter'){event.preventDefault();window.appRouter.groupWizNext();}" />
+        ${grpDom ? `<div style="margin-top:0.55rem; font-size:0.82rem; padding:0.55rem 0.75rem; border-radius:12px; background:rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.3);">🔒 Este grupo solo acepta correos del dominio <strong>${esc(grpDom.startsWith('@') ? grpDom : '@' + grpDom)}</strong></div>` : ''}
+      `;
+    } else if (w.step === 4) {
+      const types = [
+        { id: 'TI', label: 'Tarjeta de Identidad', ico: '🪪' },
+        { id: 'CC', label: 'Cédula de Ciudadanía', ico: '🆔' },
+        { id: 'CE', label: 'Cédula de Extranjería', ico: '🌎' }
+      ];
+      const sel = types.find(t => t.id === w.idType);
+      body = `
+        <label style="${labelStyle}">Tipo de Identificación</label>
+        <div style="display:flex; flex-direction:column; gap:0.5rem; margin-bottom:1rem;">
+          ${types.map(t => `
+            <button type="button" class="btn ${w.idType === t.id ? 'btn-cyan' : 'btn-outline'}" style="display:flex; align-items:center; gap:0.6rem; justify-content:flex-start; padding:0.7rem 0.9rem; text-align:left;" onclick="window.appRouter.groupWizSelectIdType('${t.id}')">
+              <span style="font-size:1.25rem;">${t.ico}</span>
+              <span><strong>${t.id}</strong> · ${t.label}</span>
+            </button>
+          `).join('')}
+        </div>
+        ${sel ? `
+          <label style="${labelStyle}">Número de ${esc(sel.label)} (${sel.id})</label>
+          <input type="text" id="gw-idnumber" value="${esc(w.idNumber)}" inputmode="numeric" maxlength="15" placeholder="Escribe tu número de ${sel.id}" style="${inputStyle} letter-spacing:1px;" oninput="this.value=this.value.replace(/\\D/g,'')" onkeydown="if(event.key==='Enter'){event.preventDefault();window.appRouter.groupWizNext();}" />
+        ` : ''}
+      `;
+    } else if (w.step === 5) {
+      body = `
+        <div style="margin-bottom:0.85rem;">
+          <label style="${labelStyle}">Contraseña</label>
+          <input type="password" id="gw-pass" value="${esc(w.password)}" placeholder="Mínimo 6 caracteres" autocomplete="new-password" style="${inputStyle}" />
+        </div>
+        <div>
+          <label style="${labelStyle}">Confirmar Contraseña</label>
+          <input type="password" id="gw-pass2" value="${esc(w.password2)}" placeholder="Repite tu contraseña" autocomplete="new-password" style="${inputStyle}" onkeydown="if(event.key==='Enter'){event.preventDefault();window.appRouter.groupWizNext();}" />
+        </div>
+      `;
+    } else {
+      body = `
+        <label style="${labelStyle}">Elige tu avatar</label>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.5rem; max-height:300px; overflow-y:auto; padding:0.25rem;">
+          ${this.GROUP_WIZ_AVATARS.map(k => `
+            <button type="button" onclick="window.appRouter.groupWizPickAvatar('${k}')" style="padding:0; border:3px solid ${w.avatar === k ? '#22d3ee' : 'transparent'}; border-radius:16px; background:transparent; cursor:pointer; overflow:hidden; aspect-ratio:1/1; box-shadow:${w.avatar === k ? '0 0 0 3px rgba(34,211,238,0.35)' : 'none'}; transition:transform .12s ease;">
+              <img src="assets/avatars/${k}.png" alt="Avatar" style="width:100%; height:100%; object-fit:cover; display:block;" />
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    host.innerHTML = `
+      <div style="display:flex; align-items:center; gap:0.35rem; margin-bottom:0.65rem;">
+        ${Array.from({ length: total }, (_, i) => `<div style="flex:1; height:6px; border-radius:999px; background:${i < w.step ? 'linear-gradient(90deg,#22d3ee,#6366f1)' : 'rgba(148,163,184,0.3)'};"></div>`).join('')}
+      </div>
+      <div style="font-size:0.78rem; font-weight:800; opacity:0.8; margin-bottom:0.2rem;">PASO ${w.step} DE ${total}</div>
+      <h3 style="margin:0 0 0.9rem; font-size:1.15rem; font-weight:900;">${titles[w.step - 1]}</h3>
+      ${w.group && w.step > 1 ? `<div style="margin-bottom:0.85rem; font-size:0.82rem; padding:0.4rem 0.7rem; border-radius:999px; display:inline-block; background:rgba(34,211,238,0.12); border:1px solid rgba(34,211,238,0.35);">👥 ${esc(w.group.name || 'Grupo')} · Código ${esc(w.code)}</div>` : ''}
+      <div>${body}</div>
+      <div id="gw-error" style="display:${w.error ? 'block' : 'none'}; margin-top:0.8rem; padding:0.6rem 0.8rem; border-radius:12px; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.45); color:#fecaca; font-size:0.84rem; font-weight:700;">${esc(w.error)}</div>
+      <div style="display:flex; gap:0.6rem; margin-top:1.15rem;">
+        ${w.step > 1 ? `<button type="button" class="btn btn-outline" style="flex:0 0 auto; padding:0.75rem 1.1rem;" onclick="window.appRouter.groupWizBack()">← Atrás</button>` : ''}
+        <button type="button" id="gw-next-btn" class="btn btn-cyan btn-lg" style="flex:1;" onclick="window.appRouter.groupWizNext()">${w.step === total ? 'Finalizar ✨' : 'Siguiente →'}</button>
+      </div>
+    `;
+    const firstInput = host.querySelector('input');
+    if (firstInput && w.step !== 6) setTimeout(() => { try { firstInput.focus(); } catch (e) {} }, 40);
   }
 
   // Registro global de cuentas: cada persona que crea cuenta / inicia sesión queda visible para el Admin con su animal
@@ -2694,6 +2918,17 @@ class AppRouter {
       status: 'active'
     };
 
+    // Datos extra del asistente de registro por Grupo (avatar, tipo y número de identificación)
+    const regExtras = this._pendingRegExtras || null;
+    this._pendingRegExtras = null;
+    if (regExtras) {
+      if (regExtras.avatar) newUser.avatar = regExtras.avatar;
+      if (regExtras.idType) {
+        newUser.idType = regExtras.idType;
+        newUser.idNumber = regExtras.idNumber || '';
+      }
+    }
+
     // Vincular al grupo si se ingresó código o si el docente ya lo registró previamente
     let matchedGroup = null;
     if (groupCode) {
@@ -2713,6 +2948,12 @@ class AppRouter {
             }
           }
         } catch(e) {}
+      }
+      // El correo debe pertenecer al dominio del grupo cuando el grupo define uno
+      const grpDomain = matchedGroup ? String(matchedGroup.institutionDomain || matchedGroup.domain || '').trim() : '';
+      if (grpDomain && !this.matchInstitutionalDomain(email, grpDomain)) {
+        alert(`⚠️ Tu correo debe ser del dominio del grupo (${grpDomain.startsWith('@') ? grpDomain : '@' + grpDomain}).`);
+        return;
       }
     }
 
