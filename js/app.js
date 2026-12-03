@@ -1787,7 +1787,8 @@ class AppRouter {
   async findGroupByCode(code) {
     const clean = String(code || '').replace(/\D/g, '').trim();
     if (!clean) return null;
-    let grp = (window.appState?.groups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === clean);
+    let grp = (window.appState?.groups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === clean)
+      || (window.appState?.adminGroups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === clean);
     if (!grp) {
       try {
         const res = await fetch(`${this.getApiBase()}/api/challenges?groupCode=${encodeURIComponent(clean)}&t=${Date.now()}`, { cache: 'no-store' });

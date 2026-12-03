@@ -641,6 +641,7 @@ window.AdminView = {
         break;
       case 'groups':
         content.innerHTML = this.templateGroups();
+        this.persistBackfilledGroupCodes();
         break;
       case 'categories':
         content.innerHTML = this.templateCategories();
@@ -1224,6 +1225,7 @@ window.AdminView = {
         ` : `
           <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(365px, 1fr)); gap:1.25rem;">
             ${groups.map(grp => {
+              const grpCode = this.ensureAdminGroupCode(grp);
               const examId = grp.activeExamId || (Array.isArray(grp.assignedExamIds) ? grp.assignedExamIds[0] : '');
               const exam = allExams.find(e => String(e.id) === String(examId));
               const isActive = grp.isActive !== false;
@@ -1242,6 +1244,11 @@ window.AdminView = {
                         <span style="display:inline-flex; align-items:center; gap:0.3rem; padding:0.26rem 0.68rem; border-radius:999px; background:#ecfdf5; border:1px solid #a7f3d0; color:#047857; font-size:0.75rem; font-weight:850;">
                           ♾️ Permanente
                         </span>
+                      </div>
+                      <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-top:0.6rem; padding:0.5rem 0.7rem; border-radius:14px; background:#fffbeb; border:1.5px solid #fde68a;">
+                        <span style="font-size:0.74rem; font-weight:900; color:#92400e; text-transform:uppercase; letter-spacing:0.4px;">🔑 Código de registro</span>
+                        <strong style="font-size:1.25rem; letter-spacing:3px; color:#0f172a; font-family:'Montserrat', monospace;">${esc(grpCode)}</strong>
+                        <button type="button" onclick="window.AdminView.copyAdminGroupCode('${esc(grpCode)}', this)" style="padding:0.25rem 0.65rem; border-radius:999px; border:1.5px solid #f59e0b; background:#ffffff; color:#b45309; font-size:0.74rem; font-weight:900; cursor:pointer;">📋 Copiar</button>
                       </div>
                     </div>
                     <button
@@ -1483,13 +1490,102 @@ window.AdminView = {
     }
 
     this.syncLocalChallengeExclusivity(window.appState.adminGroups);
+    this.ensureAdminGroupCode(groupObj);
     if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
     document.getElementById('admin-group-modal-overlay')?.remove();
     const ok = await this.pushAdminGroupToCloud(groupObj);
+    // Publicar el código de registro para que los estudiantes puedan unirse desde cualquier dispositivo
+    this.mirrorAdminGroupCodeToCloud(groupObj);
     if (ok && typeof this.showToast === 'function') {
       this.showToast(`✅ Acceso institucional "${name}" (${domain}) guardado`, 'success');
     }
     this.render();
+    if (!existingId) {
+      setTimeout(() => {
+        alert(`🔑 Código de registro para los estudiantes de "${name}":\n\n${groupObj.accessCode}\n\nCompártelo: en Acceso → Grupo → Registrarme deben escribir este código y usar un correo ${domain}.`);
+      }, 250);
+    }
+  },
+
+  digitsOnlyCode(v) {
+    return String(v || '').replace(/\D/g, '').trim();
+  },
+
+  async persistBackfilledGroupCodes() {
+    if (!this._adminCodeBackfilled) return;
+    this._adminCodeBackfilled = false;
+    const list = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    try { if (typeof saveGlobalState === 'function') saveGlobalState(window.appState); } catch (e) {}
+    for (const g of list) {
+      if (!g || !g.accessCode) continue;
+      await this.pushAdminGroupToCloud(g);
+      await this.mirrorAdminGroupCodeToCloud(g);
+    }
+  },
+
+  generateAdminGroupCode() {
+    const used = new Set();
+    [...(window.appState?.adminGroups || []), ...(window.appState?.groups || [])].forEach(g => {
+      const c = this.digitsOnlyCode(g && g.accessCode);
+      if (c) used.add(c);
+    });
+    for (let i = 0; i < 60; i++) {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      if (!used.has(code)) return code;
+    }
+    return String(Date.now()).slice(-6);
+  },
+
+  ensureAdminGroupCode(grp) {
+    if (!grp) return '';
+    if (!this.digitsOnlyCode(grp.accessCode)) {
+      grp.accessCode = this.generateAdminGroupCode();
+      this._adminCodeBackfilled = true;
+    }
+    return grp.accessCode;
+  },
+
+  async mirrorAdminGroupCodeToCloud(grp) {
+    if (!grp || !grp.accessCode) return;
+    try {
+      const mirror = {
+        id: 'instcode_' + grp.id,
+        type: 'institutional_code',
+        adminGroupId: grp.id,
+        name: grp.name,
+        accessCode: this.digitsOnlyCode(grp.accessCode),
+        institutionDomain: grp.institutionDomain || '',
+        domain: grp.institutionDomain || '',
+        examId: grp.activeExamId || null,
+        examIds: grp.activeExamId ? [grp.activeExamId] : [],
+        teacherId: 'admin_institutional',
+        students: [],
+        updatedAt: Date.now()
+      };
+      await fetch(this.getAdminGroupsApiUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'SAVE_TEACHER_GROUP', group: mirror })
+      });
+    } catch (e) {
+      console.warn('No se pudo publicar el código del grupo institucional:', e);
+    }
+  },
+
+  copyAdminGroupCode(code, btn) {
+    const text = String(code || '');
+    const done = () => {
+      if (btn) {
+        const prev = btn.textContent;
+        btn.textContent = '✅ Copiado';
+        setTimeout(() => { btn.textContent = prev; }, 1400);
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => { prompt('Copia el código:', text); });
+    } else {
+      prompt('Copia el código:', text);
+    }
   },
 
   async deleteAdminGroup(groupId) {
