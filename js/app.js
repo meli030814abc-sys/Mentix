@@ -1811,11 +1811,11 @@ class AppRouter {
     if (!w) return;
     const val = (id) => (document.getElementById(id)?.value ?? null);
     if (w.step === 1 && val('gw-code') !== null) w.code = val('gw-code');
-    if (w.step === 2) {
+    if (w.step === 2 && val('gw-email') !== null) w.email = val('gw-email').trim();
+    if (w.step === 3) {
       if (val('gw-name') !== null) w.name = val('gw-name').trim();
       if (val('gw-username') !== null) w.username = val('gw-username').trim();
     }
-    if (w.step === 3 && val('gw-email') !== null) w.email = val('gw-email').trim();
     if (w.step === 4 && val('gw-idnumber') !== null) w.idNumber = val('gw-idnumber').trim();
     if (w.step === 5) {
       if (val('gw-pass') !== null) w.password = val('gw-pass');
@@ -1871,14 +1871,14 @@ class AppRouter {
       w.group = grp;
       w.code = clean;
     } else if (w.step === 2) {
-      if (w.name.length < 3) return this.groupWizSetError('⚠️ Escribe tu nombre completo.');
-      if (w.username.length < 3) return this.groupWizSetError('⚠️ Escribe un usuario / nickname (mínimo 3 caracteres).');
-    } else if (w.step === 3) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(w.email)) return this.groupWizSetError('⚠️ Escribe un correo electrónico válido.');
       const dom = String(w.group?.institutionDomain || w.group?.domain || '').trim();
       if (dom && !this.matchInstitutionalDomain(w.email, dom)) {
         return this.groupWizSetError(`🚫 Este grupo solo permite correos del dominio ${dom.startsWith('@') ? dom : '@' + dom}. Usa tu correo institucional para continuar.`);
       }
+    } else if (w.step === 3) {
+      if (w.name.length < 3) return this.groupWizSetError('⚠️ Escribe tu nombre completo.');
+      if (w.username.length < 3) return this.groupWizSetError('⚠️ Escribe un usuario / nickname (mínimo 3 caracteres).');
     } else if (w.step === 4) {
       if (!w.idType) return this.groupWizSetError('⚠️ Elige tu tipo de identificación.');
       const digits = String(w.idNumber || '').replace(/\D/g, '');
@@ -1924,7 +1924,7 @@ class AppRouter {
     const w = this.groupWiz;
     const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     const total = 6;
-    const titles = ['Código de Grupo', 'Nombre y Usuario', 'Correo del Grupo', 'Identificación', 'Contraseña', 'Elige tu Avatar'];
+    const titles = ['Código de Grupo', 'Correo del Grupo', 'Nombre y Usuario', 'Identificación', 'Contraseña', 'Elige tu Avatar'];
     const inputStyle = 'width:100%; padding:0.75rem; border-radius:var(--border-radius-md); background:rgba(0,0,0,0.4); border:1px solid var(--border-color); color:white; box-sizing:border-box;';
     const labelStyle = 'display:block; font-weight:700; margin-bottom:0.35rem; font-size:0.9rem;';
     const grpDom = String(w.group?.institutionDomain || w.group?.domain || '').trim();
@@ -1937,6 +1937,12 @@ class AppRouter {
       `;
     } else if (w.step === 2) {
       body = `
+        <label style="${labelStyle}">Correo Electrónico</label>
+        <input type="email" id="gw-email" value="${esc(w.email)}" placeholder="${grpDom ? 'tunombre' + (grpDom.startsWith('@') ? grpDom : '@' + grpDom) : 'camilo@correo.com'}" style="${inputStyle}" onkeydown="if(event.key==='Enter'){event.preventDefault();window.appRouter.groupWizNext();}" />
+        ${grpDom ? `<div style="margin-top:0.55rem; font-size:0.82rem; padding:0.55rem 0.75rem; border-radius:12px; background:rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.3);">🔒 Este grupo solo acepta correos del dominio <strong>${esc(grpDom.startsWith('@') ? grpDom : '@' + grpDom)}</strong></div>` : ''}
+      `;
+    } else if (w.step === 3) {
+      body = `
         <div style="margin-bottom:0.85rem;">
           <label style="${labelStyle}">Nombre Completo</label>
           <input type="text" id="gw-name" value="${esc(w.name)}" placeholder="Ej: Camilo Torres" style="${inputStyle}" />
@@ -1945,12 +1951,6 @@ class AppRouter {
           <label style="${labelStyle}">Usuario / Nickname</label>
           <input type="text" id="gw-username" value="${esc(w.username)}" placeholder="camilo_gamer" style="${inputStyle}" onkeydown="if(event.key==='Enter'){event.preventDefault();window.appRouter.groupWizNext();}" />
         </div>
-      `;
-    } else if (w.step === 3) {
-      body = `
-        <label style="${labelStyle}">Correo Electrónico</label>
-        <input type="email" id="gw-email" value="${esc(w.email)}" placeholder="${grpDom ? 'tunombre' + (grpDom.startsWith('@') ? grpDom : '@' + grpDom) : 'camilo@correo.com'}" style="${inputStyle}" onkeydown="if(event.key==='Enter'){event.preventDefault();window.appRouter.groupWizNext();}" />
-        ${grpDom ? `<div style="margin-top:0.55rem; font-size:0.82rem; padding:0.55rem 0.75rem; border-radius:12px; background:rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.3);">🔒 Este grupo solo acepta correos del dominio <strong>${esc(grpDom.startsWith('@') ? grpDom : '@' + grpDom)}</strong></div>` : ''}
       `;
     } else if (w.step === 4) {
       const types = [
