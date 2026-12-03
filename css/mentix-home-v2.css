@@ -3426,6 +3426,7 @@ body.light-theme .sp-fs-slide-body h1.sp-slide-question,
    Evita letra corrida, zoom forzado, desbordes horizontales y desajustes por marca
    ============================================================================ */
 html {
+  font-size: 16px;
   -webkit-text-size-adjust: 100% !important;
   -moz-text-size-adjust: 100% !important;
   text-size-adjust: 100% !important;
@@ -3434,11 +3435,27 @@ html {
 }
 
 body {
+  font-size: 16px;
   overflow-x: clip;
   max-width: 100%;
+  -webkit-text-size-adjust: 100% !important;
+  text-size-adjust: 100% !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+/* Neutraliza Chrome/Android Font Boosting al apagar y prender la pantalla */
+.sp-shell,
+.sp-studio-shell,
+.sp-voter-card,
+.sp-join-only-card,
+.sp-slide-canvas,
+.mx2-page,
+.mx2-card {
+  max-height: 999999px;
+  -webkit-text-size-adjust: 100% !important;
+  text-size-adjust: 100% !important;
 }
 
 *, *::before, *::after {

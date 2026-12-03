@@ -55,6 +55,62 @@
     window.addEventListener('unhandledrejection', function(e) {
       console.warn('[Mentix Mobile Watchdog] Promesa neutralizada:', e && e.reason);
     });
+
+    // 🛡️ Wake/Resume Guard (Celular Android/iOS + Portátil):
+    // Al apagar/bloquear y volver a prender la pantalla, evita que crezcan las letras,
+    // se corra el diseño, se quede congelado el zoom o se desconecten las diapositivas.
+    (function () {
+      var wakeTimer = null;
+      function restoreViewportAndLayout() {
+        try {
+          // 1. Re-fijar viewport para evitar zoom fantasma o texto gigante al desbloquear
+          var vpMeta = document.querySelector('meta[name="viewport"]');
+          if (vpMeta) {
+            vpMeta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+          }
+          // 2. Actualizar altura real visible (--app-dvh) y corregir desplazamiento horizontal
+          var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+          if (h && h > 100) {
+            document.documentElement.style.setProperty('--app-dvh', Math.round(h) + 'px');
+          }
+          if (document.documentElement) document.documentElement.scrollLeft = 0;
+          if (document.body) {
+            document.body.scrollLeft = 0;
+            // Forzar repintado limpio de capas GPU tras suspender pantalla
+            void document.body.offsetHeight;
+          }
+          // 3. Re-sincronizar Diapositivas en vivo si el socket se durmió
+          var spView = document.getElementById('view-slides-poll');
+          if (spView && spView.classList.contains('active') && window.SlidesPollView) {
+            if (window.SlidesPollView.mqttClient && !window.SlidesPollView.mqttClient.connected) {
+              try { window.SlidesPollView.mqttClient.reconnect(); } catch (e) {}
+            } else if (!window.SlidesPollView.mqttClient && window.SlidesPollView.pin) {
+              try { window.SlidesPollView.connectRealtime(); } catch (e) {}
+            }
+          }
+        } catch (err) {}
+      }
+      function scheduleRestore() {
+        clearTimeout(wakeTimer);
+        restoreViewportAndLayout();
+        wakeTimer = setTimeout(restoreViewportAndLayout, 180);
+      }
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') scheduleRestore();
+      });
+      window.addEventListener('pageshow', scheduleRestore);
+      window.addEventListener('focus', scheduleRestore);
+      window.addEventListener('orientationchange', function () {
+        setTimeout(scheduleRestore, 120);
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', function () {
+          var h = window.visualViewport.height;
+          if (h && h > 100) document.documentElement.style.setProperty('--app-dvh', Math.round(h) + 'px');
+        });
+      }
+      window.addEventListener('DOMContentLoaded', restoreViewportAndLayout);
+    })();
   </script>
   <title>🧠 MENTIX — Plataforma de Juegos y Cuestionarios en Vivo</title>
   
@@ -70,7 +126,7 @@
   <link rel="stylesheet" href="css/admin-saas.css?v=20261124_brand_logo_v181" />
   <link rel="stylesheet" href="css/project-hub.css?v=20261122_light_admin_join_roadmap_v145" />
   <link rel="stylesheet" href="css/teacher-3d.css?v=20261129_cheat_table_3d_v218" />
-  <link rel="stylesheet" href="css/mentix-home-v2.css?v=20261203_mobile_universal_v288" />
+  <link rel="stylesheet" href="css/mentix-home-v2.css?v=20261203_wake_guard_v289" />
 
   <!-- Supabase JS Client v2, PeerJS & MQTT.js para conexión Multidispositivo en Tiempo Real (CDN Ultra Rápido) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
