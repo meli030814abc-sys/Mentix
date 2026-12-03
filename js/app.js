@@ -552,7 +552,7 @@ class AppRouter {
     const navEl = document.getElementById('main-navbar');
     if (navEl) {
       const isProjectsView = (viewName === 'projects');
-      if (viewName === 'lobby-join' || viewName === 'game' || viewName === 'leaderboard' || viewName === 'podium' || isProjectsView) {
+      if (viewName === 'lobby-join' || viewName === 'game' || viewName === 'leaderboard' || viewName === 'podium' || viewName === 'slides-poll' || isProjectsView) {
         navEl.style.display = 'none';
       } else {
         navEl.style.display = '';
@@ -3274,7 +3274,17 @@ class AppRouter {
         challenge.projectType = (challenge.isGovDataProject || challenge.slides) ? 'presentation' : 'quiz';
       }
       // Los proyectos solo son públicos en la nube cuando un administrador los autoriza
-      if (challenge.projectType !== 'quiz') {
+      // (Las diapositivas interactivas 'slides_poll' marcadas como públicas se publican directamente para todos)
+      if (challenge.projectType === 'slides_poll') {
+        const wantsPublic = challenge.isPublic !== false;
+        challenge.isPublic = wantsPublic;
+        if (wantsPublic) {
+          challenge.approvalStatus = 'approved';
+          challenge.accessMode = 'public';
+          challenge.visibility = 'public';
+          challenge.publicationStatus = 'published';
+        }
+      } else if (challenge.projectType !== 'quiz') {
         const isApprovedNow = challenge.approvalStatus === 'approved' && !challenge.rejectionReason;
         challenge.isPublic = isApprovedNow;
         if (isApprovedNow) {

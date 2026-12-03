@@ -882,6 +882,42 @@ window.HomeView = {
       const parsed = raw ? JSON.parse(raw) : [];
       if (Array.isArray(parsed)) decks = parsed;
     } catch (e) {}
+
+    // Combinar con diapositivas públicas guardadas para siempre en Supabase / cloud challenges
+    try {
+      const cloudList = Array.isArray(window.appState?.challenges) ? window.appState.challenges : [];
+      cloudList.forEach(c => {
+        if (!c || (c.category !== 'slides_poll' && c.projectType !== 'slides_poll')) return;
+        const metaQ = Array.isArray(c.questions) ? c.questions.find(q => q && q.type === 'slides_poll_deck') : null;
+        if (!metaQ || !metaQ.pin) return;
+        const pin = String(metaQ.pin);
+        if (!decks.some(d => String(d.pin) === pin)) {
+          decks.push({
+            pin,
+            title: c.title || 'Presentación en Vivo',
+            shortDesc: c.description || '',
+            coverUrl: c.banner || 'assets/projects_ui/card_data_gov.png',
+            visibility: metaQ.visibility || (c.isPublic !== false ? 'public' : 'private'),
+            ownerId: metaQ.ownerId || c.author || 'cloud',
+            slideCount: Array.isArray(metaQ.slides) ? metaQ.slides.length : 1,
+            updatedAt: Date.now()
+          });
+          // Guardar copia local para abrir al instante al hacer clic
+          try {
+            if (!localStorage.getItem('mentix_slides_poll_' + pin)) {
+              localStorage.setItem('mentix_slides_poll_' + pin, JSON.stringify({
+                pin,
+                deckMeta: metaQ.deckMeta || { title: c.title, shortDesc: c.description, coverUrl: c.banner, visibility: 'public' },
+                slides: metaQ.slides || [],
+                votesBySlide: {},
+                activeSlideIndex: 0,
+                updatedAt: Date.now()
+              }));
+            }
+          } catch (err) {}
+        }
+      });
+    } catch (e) {}
     if (window.SlidesPollView && typeof window.SlidesPollView.syncPublicCatalog === 'function') {
       window.SlidesPollView.syncPublicCatalog(() => {
         const box = document.getElementById('mx2-saved-slides-section');
@@ -936,10 +972,11 @@ window.HomeView = {
                     <h3 style="margin:0 0 0.25rem; font-size:1.05rem; font-weight:900; color:#0f172a;">${d.title || 'Presentación en Vivo'}</h3>
                     <p style="margin:0; font-size:0.82rem; color:#64748b; line-height:1.35;">${d.shortDesc || ''}</p>
                   </div>
-                  <div style="display:flex; gap:0.5rem;">
+                  <div style="display:flex; gap:0.5rem; align-items:center;">
                     ${isMine ? `
                       <button type="button" class="btn btn-primary" style="flex:1; font-size:0.82rem;" onclick="window.appRouter.navigate('slides-poll', { pin: '${d.pin}', mode: 'fullscreen' })">▶ Presentar</button>
                       <button type="button" class="btn btn-outline" style="flex:1; font-size:0.82rem;" onclick="window.appRouter.navigate('slides-poll', { pin: '${d.pin}', mode: 'studio' })">✏️ Editar</button>
+                      <button type="button" class="btn btn-danger" title="Eliminar presentación" aria-label="Eliminar presentación" style="flex:0 0 auto; width:42px; min-width:42px; height:42px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; font-size:1rem;" onclick="event.stopPropagation(); window.HomeView.deleteSavedSlideDeck('${d.pin}', '${String(d.title || '').replace(/'/g, "\\'")}')">🗑️</button>
                     ` : `
                       <button type="button" class="btn btn-primary" style="width:100%; font-size:0.84rem;" onclick="window.appRouter.navigate('slides-poll', { pin: '${d.pin}', vote: '1' })">📲 Participar</button>
                     `}
@@ -951,6 +988,68 @@ window.HomeView = {
         </div>
       </section>
     `;
+  },
+
+  async deleteSavedSlideDeck(pin, title) {
+    const cleanPin = String(pin || '').trim();
+    if (!cleanPin) return;
+    const label = title ? `"${title}"` : `código ${cleanPin}`;
+    if (!confirm(`¿Seguro que deseas eliminar la presentación ${label}? Esta acción no se puede deshacer.`)) {
+      return;
+    }
+
+    // 1. Quitar del índice local y borrar datos locales de la diapositiva
+    try {
+      const raw = localStorage.getItem('mentix_slides_decks_index');
+      const list = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(list)) {
+        const filtered = list.filter(d => String(d.pin) !== cleanPin);
+        localStorage.setItem('mentix_slides_decks_index', JSON.stringify(filtered));
+      }
+      localStorage.removeItem('mentix_slides_poll_' + cleanPin);
+    } catch (e) {}
+
+    // 2. Quitar del estado en memoria (appState.challenges)
+    const deckId = 'slides_' + cleanPin;
+    try {
+      if (window.appState && Array.isArray(window.appState.challenges)) {
+        window.appState.challenges = window.appState.challenges.filter(c => {
+          if (!c) return false;
+          if (c.id === deckId) return false;
+          if ((c.category === 'slides_poll' || c.projectType === 'slides_poll') && Array.isArray(c.questions)) {
+            const metaQ = c.questions.find(q => q && q.type === 'slides_poll_deck');
+            if (metaQ && String(metaQ.pin) === cleanPin) return false;
+          }
+          return true;
+        });
+      }
+    } catch (e) {}
+
+    // 3. Borrar de la nube (/api/challenges y Supabase) si está conectado
+    try {
+      if (window.appRouter && typeof window.appRouter.getApiBase === 'function') {
+        fetch(`${window.appRouter.getApiBase()}/api/challenges?id=${encodeURIComponent(deckId)}`, { method: 'DELETE' }).catch(() => {});
+      }
+      if (window.supabaseService && window.supabaseService.isConnected && window.supabaseService.client) {
+        await window.supabaseService.client.from('challenges').delete().eq('id', deckId);
+      }
+    } catch (e) {}
+
+    // 4. Limpiar del catálogo público MQTT para que no reaparezca
+    try {
+      const cli = window.SlidesPollView && window.SlidesPollView._catalogClient;
+      if (cli && cli.connected) {
+        cli.publish('mentix/slides_poll/public_catalog/' + cleanPin, '', { qos: 0, retain: true });
+      }
+    } catch (e) {}
+
+    // 5. Actualizar la sección en pantalla
+    const box = document.getElementById('mx2-saved-slides-section');
+    if (box) {
+      box.innerHTML = this.renderSavedSlidesSection(window.appState?.currentUser);
+    } else if (window.appRouter && typeof window.appRouter.navigate === 'function') {
+      window.appRouter.navigate('home');
+    }
   },
 
   renderCard(challenge) {
