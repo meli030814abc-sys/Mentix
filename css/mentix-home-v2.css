@@ -3420,3 +3420,349 @@ body.light-theme .sp-fs-slide-body h1.sp-slide-question,
   justify-content: flex-end;
   gap: 0.6rem;
 }
+
+/* ============================================================================
+   UNIVERSAL MOBILE SHIELD (Android Chrome, Samsung, Xiaomi, Apple iOS Safari)
+   Evita letra corrida, zoom forzado, desbordes horizontales y desajustes por marca
+   ============================================================================ */
+html {
+  -webkit-text-size-adjust: 100% !important;
+  -moz-text-size-adjust: 100% !important;
+  text-size-adjust: 100% !important;
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+body {
+  overflow-x: clip;
+  max-width: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+img, svg, video, canvas {
+  max-width: 100%;
+}
+
+h1, h2, h3, h4, p,
+.sp-slide-question,
+.sp-voter-question,
+.sp-voter-mc-text,
+.sp-voter-item-title,
+.sp-voter-rank-label,
+.sp-mc-label,
+.sp-scale-label,
+.sp-ranking-label,
+.mx2-card h3,
+.mx2-card p {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+@media (max-width: 1024px) {
+  /* Evita el bug de background-attachment: fixed en Safari iOS (iPhone/iPad) */
+  .sp-shell,
+  .sp-studio-shell {
+    background-attachment: scroll !important;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .sp-fullscreen-overlay {
+    height: 100vh;
+    height: 100dvh;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Previene zoom automático de iOS Safari al tocar inputs y unifica apariencia Android/iOS */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+    -webkit-appearance: none;
+    appearance: none;
+    max-width: 100%;
+  }
+
+  /* Respeta notch, Dynamic Island y barra gestual en iPhone y Android modernos */
+  .sp-topbar,
+  .sp-studio-topbar,
+  .sp-fs-top-strip {
+    padding-top: max(0.65rem, env(safe-area-inset-top));
+    padding-left: max(0.8rem, env(safe-area-inset-left));
+    padding-right: max(0.8rem, env(safe-area-inset-right));
+  }
+
+  .sp-shell,
+  .sp-studio-footer-bar {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  /* Contenedores generales sin desborde lateral */
+  #app-viewport,
+  .app-view,
+  .mx2-page,
+  .mx2-container,
+  .sp-shell,
+  .sp-studio-shell,
+  .sp-presenter-outer,
+  .sp-stage-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: clip;
+  }
+
+  /* Navbar superior adaptable en todos los teléfonos */
+  #main-navbar > div {
+    padding: 0.65rem 0.85rem !important;
+    gap: 0.55rem !important;
+    flex-wrap: wrap !important;
+  }
+
+  #main-navbar nav {
+    width: 100%;
+    justify-content: flex-start !important;
+    gap: 0.4rem !important;
+  }
+
+  #main-navbar .brand-title-text {
+    font-size: 1.3rem !important;
+  }
+
+  /* Tarjetas y grillas de Inicio en columna limpia */
+  .mx2-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 1rem !important;
+  }
+
+  .mx2-card,
+  .challenge-card {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  /* Vista Votante y Unirse con Código (QR en celular Android / iPhone) */
+  .sp-shell {
+    padding: 0.65rem !important;
+    gap: 0.75rem !important;
+  }
+
+  .sp-topbar {
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+    border-radius: 16px !important;
+  }
+
+  .sp-pin-badge {
+    font-size: 0.82rem !important;
+    padding: 0.3rem 0.7rem !important;
+  }
+
+  .sp-stage-wrap {
+    padding: 0.25rem 0 !important;
+  }
+
+  .sp-voter-card,
+  .sp-join-only-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 1.2rem 1rem !important;
+    border-radius: 18px !important;
+    margin: 0 auto !important;
+  }
+
+  .sp-voter-question {
+    font-size: clamp(1.25rem, 5.2vw, 1.65rem) !important;
+    line-height: 1.24 !important;
+  }
+
+  .sp-voter-mc-opt {
+    width: 100% !important;
+    padding: 0.85rem 0.9rem !important;
+    gap: 0.65rem !important;
+    min-height: 52px;
+  }
+
+  .sp-voter-mc-text,
+  .sp-voter-rank-label,
+  .sp-voter-item-title {
+    font-size: 0.96rem !important;
+    line-height: 1.3 !important;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sp-voter-rank-item {
+    padding: 0.7rem 0.75rem !important;
+    gap: 0.55rem !important;
+  }
+
+  .sp-voter-slider-row {
+    width: 100% !important;
+    gap: 0.5rem !important;
+  }
+
+  .sp-join-only-card h1 {
+    font-size: clamp(1.3rem, 5.5vw, 1.75rem) !important;
+    line-height: 1.2 !important;
+  }
+
+  .sp-join-only-input {
+    width: 100% !important;
+    font-size: 1.2rem !important;
+    letter-spacing: 0.08em !important;
+    text-align: center;
+  }
+
+  /* Estudio y Presentar Diapositivas en celulares */
+  .sp-studio-workspace {
+    grid-template-columns: 1fr !important;
+    padding: 0.65rem !important;
+    gap: 0.85rem !important;
+  }
+
+  .sp-studio-canvas-area .sp-slide-canvas {
+    aspect-ratio: auto !important;
+    min-height: 300px !important;
+    padding: 1rem !important;
+  }
+
+  .sp-slide-header-row {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.45rem !important;
+    margin: 0.5rem 0 1rem !important;
+  }
+
+  body.light-theme h1.sp-slide-question,
+  h1.sp-slide-question {
+    font-size: clamp(1.25rem, 5.2vw, 1.75rem) !important;
+    line-height: 1.2 !important;
+    width: 100% !important;
+  }
+
+  .sp-fs-slide-body .sp-slide-canvas {
+    padding: 1rem 0.85rem !important;
+  }
+
+  .sp-fs-slide-body .sp-slide-header-row {
+    align-items: center !important;
+    margin-bottom: 0.85rem !important;
+  }
+
+  .sp-fs-slide-body .sp-slide-brand-mini {
+    position: static !important;
+    margin-bottom: 0.15rem !important;
+  }
+
+  .sp-fs-slide-body .sp-brand-logo-svg,
+  .sp-brand-logo-svg {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .sp-fs-slide-body .sp-brand-logo-text,
+  .sp-brand-logo-text {
+    font-size: 1.15rem !important;
+  }
+
+  body.light-theme .sp-fs-slide-body h1.sp-slide-question,
+  .sp-fs-slide-body h1.sp-slide-question,
+  .sp-fs-slide-body .sp-slide-question {
+    padding: 0 0.25rem !important;
+    font-size: clamp(1.45rem, 6vw, 2.15rem) !important;
+    line-height: 1.18 !important;
+    text-align: center !important;
+  }
+
+  .sp-mc-board,
+  .sp-fs-slide-body .sp-mc-board {
+    min-height: 230px !important;
+    gap: 0.65rem !important;
+    padding: 0.75rem 0.25rem !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sp-fs-slide-body .sp-mc-bar-area {
+    height: 190px !important;
+  }
+
+  .sp-fs-slide-body .sp-mc-pct {
+    font-size: 1.1rem !important;
+  }
+
+  .sp-fs-slide-body .sp-mc-label {
+    font-size: 0.88rem !important;
+  }
+
+  .sp-fs-slide-body .sp-mc-votes {
+    font-size: 0.74rem !important;
+  }
+
+  .sp-fs-slide-body .sp-mc-noto-emoji {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .sp-fs-top-strip {
+    flex-wrap: wrap !important;
+    gap: 0.4rem !important;
+    padding: 0.5rem 0.65rem !important;
+  }
+
+  .sp-fs-code-pill {
+    font-size: 0.75rem !important;
+    padding: 0.2rem 0.55rem !important;
+  }
+
+  .sp-fs-qr-card {
+    right: 0.75rem !important;
+    left: 0.75rem !important;
+    bottom: 4.5rem !important;
+    width: auto !important;
+    max-width: calc(100vw - 1.5rem) !important;
+    padding: 1rem !important;
+  }
+
+  .sp-fs-qr-img {
+    width: min(210px, 58vw) !important;
+    height: min(210px, 58vw) !important;
+  }
+
+  .sp-studio-footer-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.6rem !important;
+    padding: 0.75rem !important;
+  }
+
+  .sp-vis-modal {
+    max-width: calc(100vw - 1.5rem) !important;
+    padding: 1.15rem !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .sp-shell {
+    padding: 0.5rem !important;
+  }
+
+  .sp-voter-card,
+  .sp-join-only-card {
+    padding: 1rem 0.85rem !important;
+  }
+
+  .sp-slide-top-code {
+    font-size: 0.78rem !important;
+    padding: 0.32rem 0.65rem !important;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
