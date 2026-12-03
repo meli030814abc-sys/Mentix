@@ -21,6 +21,8 @@ window.SlidesPollView = {
   voterSkipped: {},
   hasVotedCurrentSlide: false,
   showAddMenu: false,
+  showFsQr: false,
+  hideFsResults: false,
   mqttClient: null,
   bc: null,
 
@@ -37,7 +39,8 @@ window.SlidesPollView = {
     save: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Floppy%20disk/3D/floppy_disk_3d.png', '💾', 'rgba(59,130,246,0.5)'],
     folder: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Open%20file%20folder/3D/open_file_folder_3d.png', '📁', 'rgba(245,158,11,0.55)'],
     pencil: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Pencil/3D/pencil_3d.png', '✏️', 'rgba(249,115,22,0.55)'],
-    tv: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Television/3D/television_3d.png', '📺', 'rgba(59,130,246,0.55)']
+    tv: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Television/3D/television_3d.png', '📺', 'rgba(59,130,246,0.55)'],
+    target: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Direct%20hit/3D/direct_hit_3d.png', '🎯', 'rgba(239,68,68,0.55)']
   },
 
   e3d(key, size = 18) {
@@ -46,11 +49,67 @@ window.SlidesPollView = {
     return `<img src="${entry[0]}" alt="${entry[1]}" width="${size}" height="${size}" class="sp-emoji-3d" style="width:${size}px; height:${size}px; filter: drop-shadow(0 2px 6px ${entry[2]});" />`;
   },
 
+  renderRichEmoji(emojiStr, size = 50) {
+    const clean = String(emojiStr || '').trim();
+    if (!clean) return '';
+    const hex = Array.from(clean)
+      .map(ch => ch.codePointAt(0).toString(16).padStart(4, '0'))
+      .filter(h => h !== 'fe0f')
+      .join('-');
+    if (!hex) return `<span class="sp-mc-top-emoji">${this.escapeHtml(clean)}</span>`;
+    const src = `https://cdn.jsdelivr.net/npm/emoji-datasource-google/img/google/64/${hex}.png`;
+    return `<img src="${src}" alt="${this.escapeHtml(clean)}" width="${size}" height="${size}" class="sp-mc-noto-emoji" style="width:${size}px; height:${size}px;" onerror="this.style.display='none'; if(this.nextElementSibling)this.nextElementSibling.style.display='inline-block';" /><span class="sp-mc-top-emoji" style="display:none;">${this.escapeHtml(clean)}</span>`;
+  },
+
   typeKey(type) {
     if (type === 'wordcloud') return 'cloud';
     if (type === 'ranking') return 'trophy';
     if (type === 'multiple') return 'check';
+    if (type === 'guess') return 'target';
     return 'chart';
+  },
+
+  FONT_MAP: {
+    sans: "'Inter', 'Segoe UI', system-ui, sans-serif",
+    serif: "'Georgia', 'Times New Roman', serif",
+    rounded: "'Trebuchet MS', 'Nunito', 'Segoe UI', sans-serif",
+    display: "'Impact', 'Arial Black', sans-serif",
+    mono: "'Consolas', 'Courier New', monospace"
+  },
+
+  getSlideTheme(slide) {
+    const st = (slide && slide.style) ? slide.style : {};
+    const bgPreset = st.bgPreset || 'white';
+    let bgCss = '#ffffff';
+    let isDark = false;
+
+    if (bgPreset === 'dark') {
+      bgCss = '#0f172a';
+      isDark = true;
+    } else if (bgPreset === 'gradient') {
+      bgCss = 'linear-gradient(135deg, #1e1b4b 0%, #581c87 48%, #be185d 100%)';
+      isDark = true;
+    } else if (bgPreset === 'custom' && st.bgColor) {
+      bgCss = st.bgColor;
+      const hex = String(st.bgColor).replace('#', '');
+      if (hex.length === 6) {
+        const r = parseInt(hex.slice(0, 2), 16);
+        const g = parseInt(hex.slice(2, 4), 16);
+        const b = parseInt(hex.slice(4, 6), 16);
+        isDark = (0.299 * r + 0.587 * g + 0.114 * b) < 140;
+      }
+    }
+
+    if (st.bgImage) {
+      bgCss = `linear-gradient(${isDark ? 'rgba(15,23,42,0.58)' : 'rgba(255,255,255,0.72)'}, ${isDark ? 'rgba(15,23,42,0.58)' : 'rgba(255,255,255,0.72)'}), url('${this.escapeHtml(st.bgImage)}') center/cover no-repeat`;
+    }
+
+    const textColor = (st.textColor && st.textColor !== 'auto') ? st.textColor : (isDark ? '#f8fafc' : '#0f172a');
+    const mutedColor = isDark ? '#cbd5e1' : '#475569';
+    const fontCss = this.FONT_MAP[st.fontFamily || 'sans'] || this.FONT_MAP.sans;
+    const chartColor = st.chartColor || '#6366f1';
+
+    return { bgPreset, bgCss, isDark, textColor, mutedColor, fontCss, chartColor };
   },
   _voterId: '',
 
@@ -127,6 +186,17 @@ window.SlidesPollView = {
         items: []
       };
     }
+    if (type === 'guess') {
+      return {
+        id,
+        type: 'guess',
+        question: '',
+        min: '',
+        max: '',
+        step: '',
+        correctAnswer: ''
+      };
+    }
     return {
       id,
       type: 'scales',
@@ -147,9 +217,7 @@ window.SlidesPollView = {
   },
 
   getVoteShareUrl() {
-    const origin = window.location.origin;
-    const basePath = window.location.pathname.replace(/\/InnovaLab\/?$/i, '/');
-    return `${origin}${basePath}#slides-poll?pin=${this.pin}&vote=1`;
+    return `https://mentix-beta.vercel.app/#slides-poll?pin=${this.pin}&vote=1`;
   },
 
   saveLocalState() {
@@ -258,6 +326,8 @@ window.SlidesPollView = {
           this.hasVotedCurrentSlide = false;
           this.voterDraft = {};
           this.voterSkipped = {};
+          this.voterRankOrder = null;
+          this.voterChoice = null;
         }
         this.saveLocalState();
         this.render();
@@ -267,6 +337,9 @@ window.SlidesPollView = {
       this.votesBySlide[msg.slideId][msg.voterId] = {
         values: msg.values || undefined,
         words: msg.words || undefined,
+        ranking: msg.ranking || undefined,
+        choice: msg.choice || undefined,
+        guess: msg.guess !== undefined ? msg.guess : undefined,
         ts: msg.ts || Date.now()
       };
       this.saveLocalState();
@@ -310,6 +383,23 @@ window.SlidesPollView = {
       return { totalRespondents, words, maxCount };
     }
 
+    if (slide && slide.type === 'guess') {
+      const min = (slide.min !== '' && slide.min !== undefined && slide.min !== null) ? Number(slide.min) : 0;
+      const maxRaw = (slide.max !== '' && slide.max !== undefined && slide.max !== null) ? Number(slide.max) : 10;
+      const max = Math.min(100, Math.max(min + 1, maxRaw));
+      const guesses = [];
+      voters.forEach(v => {
+        if (v && v.guess !== undefined && v.guess !== null && !Number.isNaN(Number(v.guess))) {
+          guesses.push(Number(v.guess));
+        }
+      });
+      const avg = guesses.length > 0 ? (guesses.reduce((a, b) => a + b, 0) / guesses.length) : null;
+      const correctAnswer = (slide.correctAnswer !== '' && slide.correctAnswer !== undefined && slide.correctAnswer !== null && !Number.isNaN(Number(slide.correctAnswer)))
+        ? Number(slide.correctAnswer)
+        : null;
+      return { totalRespondents, min, max, guesses, avg, correctAnswer };
+    }
+
     if (slide && slide.type === 'multiple') {
       const baseItems = slide.items || [];
       const countMap = {};
@@ -323,7 +413,8 @@ window.SlidesPollView = {
       const items = baseItems.map(it => {
         const count = countMap[it.id] || 0;
         const pct = (totalRespondents > 0 && maxCount > 0) ? (count / maxCount) * 100 : 0;
-        return { ...it, count, pct };
+        const sharePct = totalRespondents > 0 ? (count / totalRespondents) * 100 : 0;
+        return { ...it, count, pct, sharePct };
       });
       return { totalRespondents, items };
     }
@@ -416,6 +507,12 @@ window.SlidesPollView = {
       return;
     }
 
+    if (slide.type === 'guess') {
+      const box = document.getElementById('sp-guess-board');
+      if (box) box.innerHTML = this.renderGuessChart(stats);
+      return;
+    }
+
     stats.items.forEach(it => {
       const fillEl = document.getElementById(`sp-bar-fill-${it.id}`);
       const dotEl = document.getElementById(`sp-bar-dot-${it.id}`);
@@ -438,6 +535,8 @@ window.SlidesPollView = {
 
     if (params && (params.vote === true || params.vote === '1' || params.mode === 'vote')) {
       this.mode = 'vote';
+    } else if (params && (params.join === '1' || params.join === true || params.mode === 'join')) {
+      this.mode = 'join';
     } else if (params && params.mode) {
       this.mode = params.mode;
     } else if (!params || (!params.pin && this.mode !== 'studio' && this.mode !== 'fullscreen' && this.mode !== 'vote')) {
@@ -446,6 +545,16 @@ window.SlidesPollView = {
 
     const container = document.getElementById('view-slides-poll');
     if (!container) return;
+    container.classList.remove('sp-is-fullscreen');
+
+    if (this.mode === 'join') {
+      container.innerHTML = this.renderJoinOnlyPage();
+      setTimeout(() => {
+        const inp = document.getElementById('sp-join-pin-input');
+        if (inp) inp.focus();
+      }, 60);
+      return;
+    }
 
     if (this.mode === 'wizard') {
       container.innerHTML = this.renderWizard();
@@ -457,10 +566,15 @@ window.SlidesPollView = {
     const stats = this.computeSlideStats(slide);
 
     if (this.mode === 'fullscreen') {
+      container.classList.add('sp-is-fullscreen');
+      const voteUrl = this.getVoteShareUrl();
+      const joinUrl = 'https://mentix-beta.vercel.app/#slides-poll?join=1';
+      const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=340x340&margin=10&data=${encodeURIComponent(voteUrl)}`;
       container.innerHTML = `
-        <div class="sp-fullscreen-overlay animate-fade-in">
+        <div class="sp-fullscreen-overlay">
           <div class="sp-fs-top-strip">
             <button type="button" class="sp-fs-exit-btn" onclick="window.SlidesPollView.switchMode('studio')">← Volver al Editor</button>
+            <div class="sp-fs-code-pill">Entra a <strong>MENTIX</strong> · Código: <strong>${this.formatPin(this.pin)}</strong></div>
             <div class="sp-fs-nav">
               <button type="button" class="sp-fs-exit-btn" ${this.activeSlideIndex <= 0 ? 'disabled' : ''} onclick="window.SlidesPollView.prevSlide()">◀</button>
               <span>${this.activeSlideIndex + 1} / ${this.slides.length}</span>
@@ -468,9 +582,33 @@ window.SlidesPollView = {
               <button type="button" class="sp-fs-exit-btn" onclick="window.SlidesPollView.copyShareLink()">${this.e3d('link', 16)} Copiar Link</button>
             </div>
           </div>
-          <div class="sp-fs-slide-body">
+          <div class="sp-fs-slide-body ${this.hideFsResults ? 'sp-fs-hide-results' : ''}">
             ${this.renderPresenterView(slide, stats)}
           </div>
+
+          <div class="sp-fs-dock">
+            <button type="button" class="sp-fs-dock-btn ${this.showFsQr ? 'active' : ''}" onclick="window.SlidesPollView.toggleFsQr()" title="Mostrar / Ocultar código QR">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h3"/></svg>
+            </button>
+          </div>
+
+          ${this.showFsQr ? `
+            <div class="sp-fs-qr-card">
+              <button type="button" class="sp-fs-qr-close" onclick="window.SlidesPollView.toggleFsQr()" title="Cerrar">✕</button>
+              <div class="sp-fs-qr-head">
+                ${this.e3d('phone', 26)}
+                <span>Escanea para votar en vivo</span>
+              </div>
+              <div class="sp-fs-qr-box">
+                <img src="${qrImgUrl}" alt="Código QR para votar" class="sp-fs-qr-img" />
+              </div>
+              <div class="sp-fs-qr-footer">
+                <button type="button" class="sp-fs-qr-site-btn" onclick="window.SlidesPollView.openCodeEntryPage()" title="Abrir espacio para ingresar código">${this.escapeHtml(joinUrl)}</button>
+                <div class="sp-fs-qr-code">${this.formatPin(this.pin)}</div>
+                <div class="sp-fs-qr-hint">Haz clic en el enlace para ingresar el código</div>
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
       this.saveLocalState();
@@ -478,8 +616,9 @@ window.SlidesPollView = {
     }
 
     if (this.mode === 'vote') {
+      const vTheme = this.getSlideTheme(slide);
       container.innerHTML = `
-        <div class="sp-shell animate-fade-in">
+        <div class="sp-shell animate-fade-in" style="--sp-voter-font:${vTheme.fontCss}; --sp-voter-bg:${vTheme.bgCss}; --sp-voter-text:${vTheme.textColor}; --sp-voter-muted:${vTheme.mutedColor};">
           <header class="sp-topbar">
             <div class="sp-topbar-left">
               <button type="button" class="sp-btn sp-btn-ghost" onclick="window.SlidesPollView.switchMode('studio')">← Volver</button>
@@ -533,6 +672,7 @@ window.SlidesPollView = {
                   <button type="button" onclick="window.SlidesPollView.showAddMenu=false; window.SlidesPollView.addNewSlide('scales');">${this.e3d('chart', 18)} Encuesta de Escalas</button>
                   <button type="button" onclick="window.SlidesPollView.showAddMenu=false; window.SlidesPollView.addNewSlide('multiple');">${this.e3d('check', 18)} Opción Múltiple</button>
                   <button type="button" onclick="window.SlidesPollView.showAddMenu=false; window.SlidesPollView.addNewSlide('ranking');">${this.e3d('trophy', 18)} Ranking</button>
+                  <button type="button" onclick="window.SlidesPollView.showAddMenu=false; window.SlidesPollView.addNewSlide('guess');">${this.e3d('target', 18)} Adivinar Número</button>
                   <button type="button" onclick="window.SlidesPollView.showAddMenu=false; window.SlidesPollView.addNewSlide('wordcloud');">${this.e3d('cloud', 18)} Nube de Palabras</button>
                 </div>
               ` : ''}
@@ -565,6 +705,7 @@ window.SlidesPollView = {
                   <option value="scales" ${slide.type === 'scales' || !slide.type ? 'selected' : ''}>Escalas</option>
                   <option value="multiple" ${slide.type === 'multiple' ? 'selected' : ''}>Opción Múltiple</option>
                   <option value="ranking" ${slide.type === 'ranking' ? 'selected' : ''}>Ranking</option>
+                  <option value="guess" ${slide.type === 'guess' ? 'selected' : ''}>Adivinar Número</option>
                   <option value="wordcloud" ${slide.type === 'wordcloud' ? 'selected' : ''}>Nube de Palabras</option>
                 </select>
                 <span class="sp-type-arrow" aria-hidden="true">▾</span>
@@ -577,6 +718,25 @@ window.SlidesPollView = {
       </div>
     `;
     this.saveLocalState();
+  },
+
+  renderJoinOnlyPage() {
+    return `
+      <div class="sp-shell sp-join-only-shell animate-fade-in">
+        <div class="sp-join-only-card">
+          <div class="sp-join-only-ico">${this.e3d('phone', 56)}</div>
+          <div class="sp-join-only-brand">MENTIX · Diapositivas en Vivo</div>
+          <h1>Ingresa el código de la diapositiva</h1>
+          <p>Escribe el código de 8 dígitos que aparece en pantalla para participar y responder en tiempo real.</p>
+          <div class="sp-join-only-form">
+            <input type="text" id="sp-join-pin-input" class="sp-join-only-input" placeholder="Ej. 1234 5678" maxlength="12" onkeydown="if(event.key==='Enter') window.SlidesPollView.joinByPinInput();" />
+            <button type="button" class="sp-btn sp-btn-primary sp-join-only-btn" onclick="window.SlidesPollView.joinByPinInput()">
+              Entrar a la diapositiva →
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
   },
 
   renderWizard() {
@@ -786,21 +946,31 @@ window.SlidesPollView = {
     const isWC = slide && slide.type === 'wordcloud';
     const isRanking = slide && slide.type === 'ranking';
     const isMultiple = slide && slide.type === 'multiple';
+    const isGuess = slide && slide.type === 'guess';
+    const theme = this.getSlideTheme(slide);
+    const canvasStyle = `background:${theme.bgCss}; color:${theme.textColor}; --sp-text:${theme.textColor}; --sp-muted:${theme.mutedColor};`;
+    const qStyle = `font-family:${theme.fontCss}; ${!slide.question ? `color:${theme.mutedColor} !important; font-weight:700 !important;` : `color:${theme.textColor} !important;`}`;
     return `
-      <div class="sp-slide-canvas">
-        <div class="sp-slide-top-code">
+      <div class="sp-presenter-outer">
+        <div class="sp-slide-top-code sp-top-code-outside">
           Entra a <strong>MENTIX</strong> y usa el código
           <span class="sp-code-highlight">${this.formatPin(this.pin)}</span>
         </div>
+        <div class="sp-slide-canvas ${theme.isDark ? 'sp-theme-dark' : ''}" style="${canvasStyle}">
+          <div class="sp-slide-header-row">
+            <h1 class="sp-slide-question" style="${qStyle}">${this.escapeHtml(slide.question || 'Tu pregunta aparecerá aquí')}</h1>
+            <div class="sp-slide-brand-mini" style="color:${theme.mutedColor};">MENTIX</div>
+          </div>
 
-        <div class="sp-slide-header-row">
-          <h1 class="sp-slide-question" style="${!slide.question ? 'color:#94a3b8 !important; font-weight:700 !important;' : ''}">${this.escapeHtml(slide.question || 'Tu pregunta aparecerá aquí')}</h1>
-          <div class="sp-slide-brand-mini">MENTIX</div>
-        </div>
+        ${slide.questionImage ? `<div class="sp-slide-split"><div class="sp-question-img-box"><img src="${this.escapeHtml(slide.questionImage)}" alt="" class="sp-question-img" /></div><div class="sp-slide-stats-col">` : ''}
 
         ${isWC ? `
           <div id="sp-wordcloud-canvas" class="sp-wordcloud-canvas">
             ${this.renderWordCloudItems(stats)}
+          </div>
+        ` : (isGuess ? `
+          <div id="sp-guess-board" class="sp-guess-board">
+            ${this.renderGuessChart(stats, theme)}
           </div>
         ` : (isRanking ? `
           <div id="sp-ranking-board" class="sp-ranking-board">
@@ -837,7 +1007,9 @@ window.SlidesPollView = {
               <span>${this.escapeHtml(slide.maxLabel || '')}</span>
             </div>
           </div>
-        `)))}
+        `))))}
+
+        ${slide.questionImage ? `</div></div>` : ''}
 
         <div class="sp-slide-footer" style="justify-content: flex-end;">
           <div class="sp-resp-counter">
@@ -845,8 +1017,142 @@ window.SlidesPollView = {
             <strong id="sp-total-responses-count">${stats.totalRespondents}</strong>
           </div>
         </div>
+        </div>
       </div>
     `;
+  },
+
+  renderGuessChart(stats, theme) {
+    const t = theme || this.getSlideTheme(this.getActiveSlide());
+    const min = Number(stats.min ?? 0);
+    const max = Math.min(100, Number(stats.max ?? 10));
+    const span = Math.max(1, max - min);
+    const guesses = Array.isArray(stats.guesses) ? stats.guesses : [];
+
+    const W = span >= 40 ? 920 : 680;
+    const H = 250;
+    const padX = 32;
+    const plotW = W - padX * 2;
+    const baseY = 204;
+    const steps = span >= 40 ? 300 : 220;
+    const sigma = Math.max(0.16, span * 0.014);
+    const correctAns = stats.correctAnswer !== undefined && stats.correctAnswer !== null ? Number(stats.correctAnswer) : null;
+    const wrongGuesses = correctAns !== null ? guesses.filter(g => g !== correctAns) : guesses;
+    const correctGuesses = correctAns !== null ? guesses.filter(g => g === correctAns) : [];
+
+    const buildDensity = (arr) => {
+      const out = [];
+      for (let i = 0; i <= steps; i++) {
+        const xVal = min + (i / steps) * span;
+        let sum = 0;
+        for (let g = 0; g < arr.length; g++) {
+          const d = (xVal - arr[g]) / sigma;
+          sum += Math.exp(-0.5 * d * d);
+        }
+        out.push({ i, val: sum });
+      }
+      return out;
+    };
+
+    const allDensities = guesses.length > 0 ? buildDensity(guesses) : [];
+    const peak = allDensities.reduce((m, d) => Math.max(m, d.val), 0);
+
+    const buildPath = (arr, fill, stroke, extraStyle = '') => {
+      if (peak <= 0 || arr.length === 0) return '';
+      const dens = buildDensity(arr);
+      const pts = dens.map(d => {
+        const x = (padX + (d.i / steps) * plotW).toFixed(1);
+        const y = (baseY - (d.val / peak) * 165).toFixed(1);
+        return `${x},${y}`;
+      });
+      return `<path d="M ${padX},${baseY} L ${pts.join(' L ')} L ${padX + plotW},${baseY} Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" style="${extraStyle}" />`;
+    };
+
+    const chartHex = t.chartColor || '#6366f1';
+    const areaPathWrong = buildPath(wrongGuesses, `${chartHex}78`, chartHex);
+    const areaPathCorrect = buildPath(correctGuesses, 'rgba(0, 255, 136, 0.58)', '#00ff88', 'filter: drop-shadow(0 0 8px rgba(0, 255, 136, 0.85));');
+    const areaPath = areaPathWrong + areaPathCorrect;
+
+    // Agrupar respuestas únicas para mostrar tooltip al rozar o tocar cada pico
+    const freqMap = {};
+    guesses.forEach(g => {
+      const key = String(g);
+      freqMap[key] = (freqMap[key] || 0) + 1;
+    });
+    const hotspots = Object.keys(freqMap).map(k => {
+      const val = Number(k);
+      const count = freqMap[k];
+      const isCorrect = correctAns !== null && val === correctAns;
+      let dAtVal = 0;
+      for (let g = 0; g < guesses.length; g++) {
+        const d = (val - guesses[g]) / sigma;
+        dAtVal += Math.exp(-0.5 * d * d);
+      }
+      const xPct = (((val - min) / span) * 100);
+      const cx = (padX + ((val - min) / span) * plotW).toFixed(1);
+      const cy = peak > 0 ? (baseY - (dAtVal / peak) * 165).toFixed(1) : baseY;
+      const dotFill = isCorrect ? '#00ff88' : chartHex;
+      const dotStyle = isCorrect ? 'filter: drop-shadow(0 0 6px rgba(0, 255, 136, 0.95));' : '';
+      return `
+        <g class="sp-guess-hotspot"
+           onmouseenter="window.SlidesPollView.showGuessTooltip(${val}, ${count}, ${xPct.toFixed(2)}, ${isCorrect})"
+           ontouchstart="window.SlidesPollView.showGuessTooltip(${val}, ${count}, ${xPct.toFixed(2)}, ${isCorrect})"
+           onclick="window.SlidesPollView.showGuessTooltip(${val}, ${count}, ${xPct.toFixed(2)}, ${isCorrect})"
+           onmouseleave="window.SlidesPollView.hideGuessTooltip()">
+          <rect x="${(Number(cx) - 18).toFixed(1)}" y="12" width="36" height="${baseY - 6}" fill="transparent" />
+          <circle cx="${cx}" cy="${cy}" r="${isCorrect ? 6 : 5}" fill="${dotFill}" stroke="#ffffff" stroke-width="2" style="${dotStyle}" />
+        </g>
+      `;
+    }).join('');
+
+    const tickStep = span <= 10 ? 1 : (span <= 20 ? 2 : (span <= 40 ? 5 : 10));
+    const tickValues = [];
+    const firstTick = Math.ceil(min / tickStep) * tickStep;
+    if (min < firstTick) tickValues.push(min);
+    for (let v = firstTick; v <= max; v += tickStep) {
+      tickValues.push(v);
+    }
+    if (tickValues[tickValues.length - 1] !== max) tickValues.push(max);
+
+    const tickColor = t.isDark ? '#e2e8f0' : '#334155';
+    const ticks = tickValues.map(val => {
+      const ratio = (val - min) / span;
+      const label = Number.isInteger(val) ? String(val) : val.toFixed(1);
+      const x = (padX + plotW * ratio).toFixed(1);
+      return `
+        <line x1="${x}" y1="${baseY + 4}" x2="${x}" y2="${baseY + 11}" stroke="${t.isDark ? '#64748b' : '#cbd5e1'}" stroke-width="1.5" />
+        <text x="${x}" y="${baseY + 29}" text-anchor="middle" fill="${tickColor}" font-size="13.5" font-weight="750">${label}</text>
+      `;
+    }).join('');
+
+    return `
+      <div class="sp-guess-wrap">
+        ${stats.avg !== null ? `<div class="sp-guess-avg-pill">Promedio: <strong>${stats.avg.toFixed(1)}</strong></div>` : ''}
+        <div class="sp-guess-stage">
+          <div id="sp-guess-tooltip" class="sp-guess-tooltip" style="display:none;"></div>
+          <svg viewBox="0 0 ${W} ${H}" class="sp-guess-svg" preserveAspectRatio="xMidYMid meet">
+            ${areaPath}
+            <rect x="${padX}" y="${baseY - 3}" width="${plotW}" height="6" rx="3" fill="${chartHex}" />
+            ${ticks}
+            ${hotspots}
+          </svg>
+        </div>
+      </div>
+    `;
+  },
+
+  showGuessTooltip(val, count, xPct, isCorrect = false) {
+    const tip = document.getElementById('sp-guess-tooltip');
+    if (!tip) return;
+    const clampedPct = Math.max(8, Math.min(92, Number(xPct || 50)));
+    tip.innerHTML = `${isCorrect ? '<span style="color:#00ff88;">🎯 ¡Correcto!</span> · ' : ''}Número: <strong>${val}</strong> · ${count} ${count === 1 ? 'voto' : 'votos'}`;
+    tip.style.left = `${clampedPct}%`;
+    tip.style.display = 'block';
+  },
+
+  hideGuessTooltip() {
+    const tip = document.getElementById('sp-guess-tooltip');
+    if (tip) tip.style.display = 'none';
   },
 
   renderMultipleBars(stats) {
@@ -857,16 +1163,32 @@ window.SlidesPollView = {
         </div>
       `;
     }
-    return stats.items.map(it => `
-      <div class="sp-mc-col">
-        <div class="sp-mc-bar-area">
-          <span class="sp-mc-count">${it.count}</span>
-          <div class="sp-mc-bar" style="height: ${it.count > 0 ? Math.max(6, it.pct) : 0}%; background: ${it.color};"></div>
-        </div>
-        <div class="sp-mc-baseline" style="background: ${it.color};"></div>
-        <div class="sp-mc-label">${this.escapeHtml(it.label)}</div>
+    return `
+      <div class="sp-mc-grid-bg" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
       </div>
-    `).join('');
+      ${stats.items.map(it => {
+        const share = Number(it.sharePct || 0).toFixed(1);
+        const hPct = it.count > 0 ? Math.max(12, Math.min(68, it.pct * 0.68)) : 4;
+        const voteWord = it.count === 1 ? 'voto' : 'votos';
+        const topMedia = it.image
+          ? `<img src="${this.escapeHtml(it.image)}" alt="" class="sp-mc-top-img" />`
+          : (it.emoji ? this.renderRichEmoji(it.emoji, 52) : '');
+        return `
+          <div class="sp-mc-col" style="--bar-color: ${it.color};">
+            <div class="sp-mc-bar-area">
+              <span class="sp-mc-pct" style="color: ${it.color};">${share}%</span>
+              ${topMedia}
+              <div class="sp-mc-bar-glass ${it.count === 0 ? 'is-empty' : ''}" style="height: ${hPct}%;">
+                <span class="sp-mc-bar-shine"></span>
+              </div>
+            </div>
+            <div class="sp-mc-label">${this.escapeHtml(it.label)}</div>
+            <div class="sp-mc-votes">${it.count} ${voteWord}</div>
+          </div>
+        `;
+      }).join('')}
+    `;
   },
 
   renderRankingBars(stats) {
@@ -878,14 +1200,11 @@ window.SlidesPollView = {
       `;
     }
     const hasScores = !!stats.hasAnyScore || stats.totalRespondents > 0;
-    return stats.items.map((it, idx) => `
+    return stats.items.map((it) => `
       <div class="sp-ranking-row">
         <div class="sp-ranking-row-head">
-          <span class="sp-ranking-label">
-            ${hasScores ? `<span class="sp-ranking-pos">${idx + 1}º</span>` : ''}
-            ${this.escapeHtml(it.label)}
-          </span>
-          ${hasScores ? `<span class="sp-ranking-score">${Number.isInteger(it.score) ? it.score : it.score.toFixed(1)} pts</span>` : ''}
+          <span class="sp-ranking-label">${this.escapeHtml(it.label)}</span>
+          ${hasScores ? `<span class="sp-ranking-score">${Number.isInteger(it.score) ? it.score : it.score.toFixed(1)} ${it.score === 1 ? 'pt' : 'pts'}</span>` : ''}
         </div>
         <div class="sp-ranking-track" style="--rank-color: ${it.color};">
           <div class="sp-ranking-accent" style="background: ${it.color};"></div>
@@ -904,13 +1223,12 @@ window.SlidesPollView = {
         </div>
       `;
     }
-    const maxC = Math.max(1, stats.maxCount || 1);
     return stats.words.map((w, i) => {
-      const ratio = w.count / maxC;
-      const sizeRem = (1.15 + ratio * 2.35).toFixed(2);
+      const sizeRem = Math.min(5.0, 1.25 + (w.count - 1) * 0.65).toFixed(2);
+      const weight = w.count >= 3 ? 900 : (w.count === 2 ? 800 : 700);
       const rot = (i % 5 === 1) ? '-4deg' : ((i % 5 === 3) ? '4deg' : '0deg');
       return `
-        <span class="sp-wc-word" style="font-size:${sizeRem}rem; color:${w.color}; transform: rotate(${rot});" title="${w.count} vez/veces">
+        <span class="sp-wc-word" style="font-size:${sizeRem}rem; font-weight:${weight}; color:${w.color}; transform: rotate(${rot}); transition: font-size 0.35s ease, transform 0.35s ease;" title="${w.count} vez/veces">
           ${this.escapeHtml(w.word)}
           ${w.count > 1 ? `<sup>${w.count}</sup>` : ''}
         </span>
@@ -959,22 +1277,29 @@ window.SlidesPollView = {
       `;
     }
 
-    if (slide && slide.type === 'multiple') {
-      const baseItems = slide.items || [];
-      const countMap = {};
-      baseItems.forEach(it => { countMap[it.id] = 0; });
-      voters.forEach(v => {
-        if (v && v.choice && countMap[v.choice] !== undefined) {
-          countMap[v.choice] += 1;
-        }
-      });
-      const maxCount = Math.max(0, ...Object.values(countMap));
-      const items = baseItems.map(it => {
-        const count = countMap[it.id] || 0;
-        const pct = (totalRespondents > 0 && maxCount > 0) ? (count / maxCount) * 100 : 0;
-        return { ...it, count, pct };
-      });
-      return { totalRespondents, items };
+    if (slide && slide.type === 'guess') {
+      const min = (slide.min !== '' && slide.min !== undefined && slide.min !== null) ? Number(slide.min) : 0;
+      const maxRaw = (slide.max !== '' && slide.max !== undefined && slide.max !== null) ? Number(slide.max) : 10;
+      const max = Math.min(100, Math.max(min + 1, maxRaw));
+      const step = (slide.step !== '' && slide.step !== undefined && slide.step !== null && Number(slide.step) > 0) ? Number(slide.step) : 1;
+      const val = this.voterGuess !== undefined && this.voterGuess !== null ? Number(this.voterGuess) : min;
+      return `
+        <div class="sp-voter-card">
+          <div class="sp-voter-brand">${this.e3d('target', 18)} <strong>MENTIX</strong> · Código ${this.formatPin(this.pin)}</div>
+          <h2 class="sp-voter-question">${this.escapeHtml(slide.question || 'Adivina el número')}</h2>
+          <div class="sp-voter-guess-box">
+            <div class="sp-voter-guess-val">Tu respuesta: <strong id="sp-voter-guess-num">${val}</strong></div>
+            <div class="sp-voter-slider-row">
+              <span class="sp-bound-num">${min}</span>
+              <input type="range" min="${min}" max="${max}" step="${step}" value="${val}" style="accent-color: #5b6ef5;" oninput="window.SlidesPollView.setVoterGuess(this.value)" />
+              <span class="sp-bound-num">${max}</span>
+            </div>
+          </div>
+          <button type="button" class="sp-submit-btn" onclick="window.SlidesPollView.submitGuessVote()">
+            Enviar Respuesta
+          </button>
+        </div>
+      `;
     }
 
     if (slide && slide.type === 'multiple') {
@@ -991,6 +1316,7 @@ window.SlidesPollView = {
               return `
                 <button type="button" class="sp-voter-mc-opt ${selected ? 'selected' : ''}" style="--mc-color:${it.color};" onclick="window.SlidesPollView.selectMultipleChoice('${it.id}')">
                   <span class="sp-voter-mc-radio"></span>
+                  ${it.image ? `<img src="${this.escapeHtml(it.image)}" alt="" class="sp-voter-mc-img" />` : (it.emoji ? this.renderRichEmoji(it.emoji, 28) : '')}
                   <span class="sp-voter-mc-text">${this.escapeHtml(it.label)}</span>
                 </button>
               `;
@@ -1087,6 +1413,109 @@ window.SlidesPollView = {
     `;
   },
 
+  renderDesignCustomizer(slide) {
+    const st = (slide && slide.style) ? slide.style : {};
+    const bgPreset = st.bgPreset || 'white';
+    const fontFamily = st.fontFamily || 'sans';
+    const textColorVal = (st.textColor && st.textColor !== 'auto') ? st.textColor : (bgPreset === 'dark' || bgPreset === 'gradient' ? '#ffffff' : '#0f172a');
+    const items = Array.isArray(slide && slide.items) ? slide.items : [];
+    const showItemColors = (slide && (slide.type === 'multiple' || slide.type === 'scales' || !slide.type || slide.type === 'ranking')) && items.length > 0;
+
+    return `
+      <div class="sp-design-box">
+        <div class="sp-design-title">🎨 Personalizar Diseño</div>
+
+        <div class="sp-field">
+          <label>Fondo de diapositiva</label>
+          <div class="sp-design-pills">
+            <button type="button" class="sp-design-pill ${bgPreset === 'white' ? 'active' : ''}" onclick="window.SlidesPollView.setSlideBgPreset('white')">⬜ Blanco</button>
+            <button type="button" class="sp-design-pill ${bgPreset === 'dark' ? 'active' : ''}" onclick="window.SlidesPollView.setSlideBgPreset('dark')">⬛ Negro</button>
+            <button type="button" class="sp-design-pill ${bgPreset === 'gradient' ? 'active' : ''}" onclick="window.SlidesPollView.setSlideBgPreset('gradient')">🌈 Color</button>
+            <label class="sp-design-color-chip" title="Color personalizado">
+              <input type="color" value="${this.escapeHtml(st.bgColor || '#1e293b')}" oninput="window.SlidesPollView.setSlideBgCustomColor(this.value)" />
+            </label>
+          </div>
+          <div style="display:flex; gap:0.4rem; margin-top:0.35rem; align-items:center; flex-wrap:wrap;">
+            <label class="sp-design-pill" style="cursor:pointer; margin:0;">
+              ${this.e3d('folder', 14)} Imagen fondo
+              <input type="file" accept="image/*" style="display:none;" onchange="window.SlidesPollView.handleSlideBgUpload(this.files[0])" />
+            </label>
+            ${st.bgImage ? `<button type="button" class="sp-design-pill" onclick="window.SlidesPollView.setSlideStyleProp('bgImage', '')">✕ Quitar fondo</button>` : ''}
+            <label class="sp-design-pill" style="cursor:pointer; margin:0;">
+              🖼️ Imagen pregunta
+              <input type="file" accept="image/*" style="display:none;" onchange="window.SlidesPollView.handleQuestionImageUpload(this.files[0])" />
+            </label>
+            ${slide && slide.questionImage ? `<button type="button" class="sp-design-pill" onclick="window.SlidesPollView.clearQuestionImage()">✕ Quitar img</button>` : ''}
+          </div>
+        </div>
+
+        <div class="sp-design-row-2">
+          <div class="sp-field">
+            <label>Tipografía título</label>
+            <select class="sp-design-select" onchange="window.SlidesPollView.setSlideStyleProp('fontFamily', this.value)">
+              <option value="sans" ${fontFamily === 'sans' ? 'selected' : ''}>Moderna (Sans)</option>
+              <option value="serif" ${fontFamily === 'serif' ? 'selected' : ''}>Elegante (Serif)</option>
+              <option value="rounded" ${fontFamily === 'rounded' ? 'selected' : ''}>Suave (Rounded)</option>
+              <option value="display" ${fontFamily === 'display' ? 'selected' : ''}>Impacto (Display)</option>
+              <option value="mono" ${fontFamily === 'mono' ? 'selected' : ''}>Técnica (Mono)</option>
+            </select>
+          </div>
+          <div class="sp-field">
+            <label>Color texto</label>
+            <div style="display:flex; gap:0.35rem; align-items:center;">
+              <input type="color" class="sp-design-color-input" value="${this.escapeHtml(textColorVal)}" oninput="window.SlidesPollView.setSlideStyleProp('textColor', this.value)" />
+              <button type="button" class="sp-design-pill" onclick="window.SlidesPollView.setSlideStyleProp('textColor', 'auto')">Auto</button>
+            </div>
+          </div>
+        </div>
+
+        ${slide && slide.type === 'guess' ? `
+          <div class="sp-field">
+            <label>Color de la gráfica</label>
+            <input type="color" class="sp-design-color-input" value="${this.escapeHtml(st.chartColor || '#6366f1')}" oninput="window.SlidesPollView.setSlideStyleProp('chartColor', this.value)" />
+          </div>
+        ` : ''}
+
+        ${showItemColors ? `
+          <div class="sp-field">
+            <label>Colores de las gráficas</label>
+            <div id="sp-item-colors-list" class="sp-item-colors-list">
+              ${items.map((it, idx) => `
+                <label class="sp-item-color-chip" title="${this.escapeHtml(it.label)}">
+                  <input type="color" value="${this.escapeHtml(it.color || this.COLORS[idx % this.COLORS.length])}" oninput="window.SlidesPollView.setItemColor(${idx}, this.value)" />
+                  <span>${this.escapeHtml(it.label)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${slide && slide.type === 'multiple' && items.length > 0 ? `
+          <div class="sp-field">
+            <label>Emoji o imagen encima de cada gráfica</label>
+            <div id="sp-mc-media-list" class="sp-mc-media-list">
+              ${this.renderMcMediaRowsHtml(items)}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  },
+
+  renderMcMediaRowsHtml(items) {
+    return (items || []).map((it, idx) => `
+      <div class="sp-mc-media-row">
+        <span class="sp-mc-media-name">${this.escapeHtml(it.label)}</span>
+        <input type="text" class="sp-mc-emoji-inp" placeholder="😀" maxlength="8" value="${this.escapeHtml(it.emoji || '')}" oninput="window.SlidesPollView.setItemEmoji(${idx}, this.value)" title="Escribe un emoji" />
+        <label class="sp-design-pill" style="cursor:pointer; margin:0; padding:0.22rem 0.45rem;" title="Subir imagen">
+          🖼️
+          <input type="file" accept="image/*" style="display:none;" onchange="window.SlidesPollView.handleItemImageUpload(${idx}, this.files[0])" />
+        </label>
+        ${it.image ? `<button type="button" class="sp-design-pill" style="padding:0.22rem 0.4rem;" onclick="window.SlidesPollView.clearItemImage(${idx})" title="Quitar imagen">✕</button>` : ''}
+      </div>
+    `).join('');
+  },
+
   renderEditorPanel(slide) {
     if (slide && slide.type === 'wordcloud') {
       return `
@@ -1101,6 +1530,40 @@ window.SlidesPollView = {
               <input type="number" id="sp-ed-maxwords" placeholder="Ej. 3" value="${slide.maxWords !== '' && slide.maxWords !== undefined ? Number(slide.maxWords) : ''}" min="1" max="5" oninput="window.SlidesPollView.livePreviewEditor()" />
             </div>
           </div>
+          ${this.renderDesignCustomizer(slide)}
+          <div style="display: flex; justify-content: flex-end; margin-top: 0.75rem;">
+            <button type="button" id="sp-save-editor-btn" class="sp-btn sp-btn-primary" style="width:100%;" onclick="window.SlidesPollView.saveEditorChanges()">${this.e3d('save', 17)} Guardar cambios</button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (slide && slide.type === 'guess') {
+      return `
+        <div class="sp-editor-panel">
+          <div class="sp-editor-grid">
+            <div class="sp-field" style="grid-column: 1 / -1;">
+              <label>Pregunta (Adivinar Número)</label>
+              <input type="text" id="sp-ed-question" placeholder="Escribe tu pregunta..." value="${this.escapeHtml(slide.question)}" oninput="window.SlidesPollView.livePreviewEditor()" />
+            </div>
+            <div class="sp-field">
+              <label>Valor mínimo</label>
+              <input type="number" id="sp-ed-min" placeholder="0" min="0" max="99" value="${slide.min !== '' && slide.min !== undefined ? Number(slide.min) : ''}" oninput="window.SlidesPollView.livePreviewEditor()" />
+            </div>
+            <div class="sp-field">
+              <label>Valor máximo (hasta 100)</label>
+              <input type="number" id="sp-ed-max" placeholder="100" min="1" max="100" value="${slide.max !== '' && slide.max !== undefined ? Number(slide.max) : ''}" oninput="window.SlidesPollView.livePreviewEditor()" />
+            </div>
+            <div class="sp-field">
+              <label>Incremento (paso)</label>
+              <input type="number" id="sp-ed-step" placeholder="1" min="0.1" step="any" value="${slide.step !== '' && slide.step !== undefined ? Number(slide.step) : ''}" oninput="window.SlidesPollView.livePreviewEditor()" />
+            </div>
+            <div class="sp-field">
+              <label>Número correcto</label>
+              <input type="number" id="sp-ed-correct" placeholder="Ej. 42" min="0" max="100" step="any" value="${slide.correctAnswer !== '' && slide.correctAnswer !== undefined ? Number(slide.correctAnswer) : ''}" oninput="window.SlidesPollView.livePreviewEditor()" />
+            </div>
+          </div>
+          ${this.renderDesignCustomizer(slide)}
           <div style="display: flex; justify-content: flex-end; margin-top: 0.75rem;">
             <button type="button" id="sp-save-editor-btn" class="sp-btn sp-btn-primary" style="width:100%;" onclick="window.SlidesPollView.saveEditorChanges()">${this.e3d('save', 17)} Guardar cambios</button>
           </div>
@@ -1118,9 +1581,10 @@ window.SlidesPollView = {
             </div>
             <div class="sp-field" style="grid-column: 1 / -1;">
               <label>Opciones (una por línea)</label>
-              <textarea id="sp-ed-items" rows="5" placeholder="Escribe cada opción en una línea..." oninput="window.SlidesPollView.livePreviewEditor()">${(slide.items || []).map(i => this.escapeHtml(i.label)).join('\n')}</textarea>
+              <textarea id="sp-ed-items" rows="4" placeholder="Escribe cada opción en una línea..." oninput="window.SlidesPollView.livePreviewEditor()">${(slide.items || []).map(i => this.escapeHtml(i.label)).join('\n')}</textarea>
             </div>
           </div>
+          ${this.renderDesignCustomizer(slide)}
           <div style="display: flex; justify-content: flex-end; margin-top: 0.75rem;">
             <button type="button" id="sp-save-editor-btn" class="sp-btn sp-btn-primary" style="width:100%;" onclick="window.SlidesPollView.saveEditorChanges()">${this.e3d('save', 17)} Guardar cambios</button>
           </div>
@@ -1131,7 +1595,6 @@ window.SlidesPollView = {
     if (slide && slide.type === 'ranking') {
       const items = slide.items || [];
       const rankPts = Array.isArray(slide.rankPoints) ? slide.rankPoints : [];
-      const n = items.length;
       return `
         <div class="sp-editor-panel">
           <div class="sp-editor-grid">
@@ -1140,13 +1603,15 @@ window.SlidesPollView = {
               <input type="text" id="sp-ed-question" placeholder="Escribe tu pregunta..." value="${this.escapeHtml(slide.question)}" oninput="window.SlidesPollView.livePreviewEditor()" />
             </div>
             <div class="sp-field" style="grid-column: 1 / -1;">
-              <label>Opciones a ordenar (una por línea)</label>
+              <label>Opciones (una por línea)</label>
               <textarea id="sp-ed-items" rows="4" placeholder="Escribe cada opción en una línea..." oninput="window.SlidesPollView.livePreviewEditor()">${items.map(i => this.escapeHtml(i.label)).join('\n')}</textarea>
             </div>
-            <div id="sp-rank-positions-box" class="sp-field" style="grid-column: 1 / -1;">
-              ${this.renderRankPositionsHtml(slide)}
+            <div class="sp-field" style="grid-column: 1 / -1;">
+              <label>Valor de cada puesto (ej. 1:5, 2:4, 3:3)</label>
+              <textarea id="sp-ed-rank-points" rows="3" placeholder="1:5&#10;2:4&#10;3:3" oninput="window.SlidesPollView.livePreviewEditor()">${this.escapeHtml(slide.rankPointsRaw !== undefined ? slide.rankPointsRaw : rankPts.map((v, i) => (v !== undefined && v !== null && v !== '') ? `${i + 1}:${v}` : '').filter(Boolean).join('\n'))}</textarea>
             </div>
           </div>
+          ${this.renderDesignCustomizer(slide)}
           <div style="display: flex; justify-content: flex-end; margin-top: 0.75rem;">
             <button type="button" id="sp-save-editor-btn" class="sp-btn sp-btn-primary" style="width:100%;" onclick="window.SlidesPollView.saveEditorChanges()">${this.e3d('save', 17)} Guardar cambios</button>
           </div>
@@ -1179,9 +1644,10 @@ window.SlidesPollView = {
           </div>
           <div class="sp-field" style="grid-column: 1 / -1;">
             <label>Elementos a valorar (uno por línea)</label>
-            <textarea id="sp-ed-items" rows="4" placeholder="Escribe cada opción en una línea..." oninput="window.SlidesPollView.livePreviewEditor()">${(slide.items || []).map(i => this.escapeHtml(i.label)).join('\n')}</textarea>
+            <textarea id="sp-ed-items" rows="3" placeholder="Escribe cada opción en una línea..." oninput="window.SlidesPollView.livePreviewEditor()">${(slide.items || []).map(i => this.escapeHtml(i.label)).join('\n')}</textarea>
           </div>
         </div>
+        ${this.renderDesignCustomizer(slide)}
         <div style="display: flex; justify-content: flex-end; margin-top: 0.75rem;">
           <button type="button" id="sp-save-editor-btn" class="sp-btn sp-btn-primary" style="width:100%;" onclick="window.SlidesPollView.saveEditorChanges()">${this.e3d('save', 17)} Guardar cambios</button>
         </div>
@@ -1194,6 +1660,23 @@ window.SlidesPollView = {
     this.render();
   },
 
+  toggleFsQr() {
+    this.showFsQr = !this.showFsQr;
+    this.render();
+  },
+
+  openCodeEntryPage() {
+    const origin = window.location.origin;
+    const basePath = window.location.pathname.replace(/\/InnovaLab\/?$/i, '/');
+    const joinUrl = `${origin}${basePath}#slides-poll?join=1`;
+    window.open(joinUrl, '_blank', 'noopener');
+  },
+
+  toggleFsHideResults() {
+    this.hideFsResults = !this.hideFsResults;
+    this.render();
+  },
+
   toggleEditPanel() {
     this.editing = !this.editing;
     this.render();
@@ -1202,13 +1685,17 @@ window.SlidesPollView = {
   changeActiveSlideType(nextType) {
     const slide = this.getActiveSlide();
     if (!slide) return;
-    const allowed = ['scales', 'multiple', 'ranking', 'wordcloud'];
+    const allowed = ['scales', 'multiple', 'ranking', 'guess', 'wordcloud'];
     const targetType = allowed.includes(nextType) ? nextType : 'scales';
     if (slide.type === targetType) return;
 
     slide.type = targetType;
     if (targetType === 'wordcloud') {
       if (slide.maxWords === undefined) slide.maxWords = '';
+    } else if (targetType === 'guess') {
+      if (slide.min === undefined) slide.min = '';
+      if (slide.max === undefined) slide.max = '';
+      if (slide.step === undefined) slide.step = '';
     } else if (targetType === 'ranking' || targetType === 'multiple') {
       if (!Array.isArray(slide.items)) slide.items = [];
     } else {
@@ -1237,15 +1724,45 @@ window.SlidesPollView = {
     if (slide.type === 'wordcloud') {
       const mwRaw = (document.getElementById('sp-ed-maxwords')?.value || '').trim();
       slide.maxWords = mwRaw ? Math.max(1, Math.min(5, Number(mwRaw))) : '';
+    } else if (slide.type === 'guess') {
+      const minRaw = (document.getElementById('sp-ed-min')?.value || '').trim();
+      const maxRaw = (document.getElementById('sp-ed-max')?.value || '').trim();
+      const stepRaw = (document.getElementById('sp-ed-step')?.value || '').trim();
+      const corrRaw = (document.getElementById('sp-ed-correct')?.value || '').trim();
+      slide.min = minRaw !== '' ? Math.max(0, Math.min(99, Number(minRaw))) : '';
+      slide.max = maxRaw !== '' ? Math.max(1, Math.min(100, Number(maxRaw))) : '';
+      slide.step = stepRaw !== '' ? Number(stepRaw) : '';
+      slide.correctAnswer = corrRaw !== '' ? Number(corrRaw) : '';
+      this.voterGuess = null;
     } else if (slide.type === 'ranking') {
       const prevItems = Array.isArray(slide.items) ? slide.items : [];
       const rawItems = (document.getElementById('sp-ed-items')?.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
       slide.items = rawItems.map((label, idx) => ({
         id: (prevItems[idx] && prevItems[idx].id) ? prevItems[idx].id : ('it_' + (idx + 1)),
         label,
-        color: this.COLORS[idx % this.COLORS.length]
+        color: (prevItems[idx] && prevItems[idx].color) ? prevItems[idx].color : this.COLORS[idx % this.COLORS.length]
       }));
-      if (!Array.isArray(slide.rankPoints)) slide.rankPoints = [];
+      const ptsEl = document.getElementById('sp-ed-rank-points');
+      if (ptsEl) {
+        slide.rankPointsRaw = ptsEl.value;
+        const parsedPts = [];
+        ptsEl.value.split(/\r?\n/).forEach((line, lineIdx) => {
+          const clean = line.trim();
+          if (!clean) return;
+          const pairMatch = clean.match(/^(\d+)\s*[°º]?\s*[:=\-]\s*(-?\d+(?:[.,]\d+)?)\s*(?:pts?)?$/i);
+          if (pairMatch) {
+            const pos = Math.max(1, parseInt(pairMatch[1], 10));
+            const val = Number(pairMatch[2].replace(',', '.'));
+            if (!Number.isNaN(val)) parsedPts[pos - 1] = val;
+          } else {
+            const num = Number(clean.replace(',', '.'));
+            if (!Number.isNaN(num)) parsedPts[lineIdx] = num;
+          }
+        });
+        slide.rankPoints = parsedPts;
+      } else if (!Array.isArray(slide.rankPoints)) {
+        slide.rankPoints = [];
+      }
       this.voterRankOrder = slide.items.map(i => i.id);
     } else if (slide.type === 'multiple') {
       const prevItems = Array.isArray(slide.items) ? slide.items : [];
@@ -1253,7 +1770,9 @@ window.SlidesPollView = {
       slide.items = rawItems.map((label, idx) => ({
         id: (prevItems[idx] && prevItems[idx].id) ? prevItems[idx].id : ('it_' + (idx + 1)),
         label,
-        color: this.COLORS[idx % this.COLORS.length]
+        color: (prevItems[idx] && prevItems[idx].color) ? prevItems[idx].color : this.COLORS[idx % this.COLORS.length],
+        emoji: (prevItems[idx] && prevItems[idx].emoji) ? prevItems[idx].emoji : '',
+        image: (prevItems[idx] && prevItems[idx].image) ? prevItems[idx].image : ''
       }));
       this.voterChoice = null;
     } else {
@@ -1272,9 +1791,148 @@ window.SlidesPollView = {
       slide.items = rawItems.map((label, idx) => ({
         id: (prevItems[idx] && prevItems[idx].id) ? prevItems[idx].id : ('it_' + (idx + 1)),
         label,
-        color: this.COLORS[idx % this.COLORS.length]
+        color: (prevItems[idx] && prevItems[idx].color) ? prevItems[idx].color : this.COLORS[idx % this.COLORS.length]
       }));
     }
+  },
+
+  ensureSlideStyle(slide) {
+    if (!slide.style || typeof slide.style !== 'object') {
+      slide.style = { bgPreset: 'white', bgColor: '#ffffff', bgImage: '', textColor: 'auto', fontFamily: 'sans', chartColor: '#6366f1' };
+    }
+    return slide.style;
+  },
+
+  setSlideBgPreset(preset) {
+    const slide = this.getActiveSlide();
+    if (!slide) return;
+    const st = this.ensureSlideStyle(slide);
+    st.bgPreset = preset;
+    this.saveLocalState();
+    this.broadcastSlideState();
+    this.render();
+  },
+
+  setSlideBgCustomColor(hex) {
+    const slide = this.getActiveSlide();
+    if (!slide) return;
+    const st = this.ensureSlideStyle(slide);
+    st.bgPreset = 'custom';
+    st.bgColor = hex;
+    this.saveLocalState();
+    this.broadcastSlideState();
+    const canvasArea = document.querySelector('.sp-studio-canvas-area');
+    if (canvasArea) {
+      canvasArea.innerHTML = this.renderPresenterView(slide, this.computeSlideStats(slide));
+    }
+  },
+
+  setSlideStyleProp(prop, val) {
+    const slide = this.getActiveSlide();
+    if (!slide) return;
+    const st = this.ensureSlideStyle(slide);
+    st[prop] = val;
+    this.saveLocalState();
+    this.broadcastSlideState();
+    if (prop === 'bgImage' || prop === 'textColor' && val === 'auto') {
+      this.render();
+    } else {
+      const canvasArea = document.querySelector('.sp-studio-canvas-area');
+      if (canvasArea) {
+        canvasArea.innerHTML = this.renderPresenterView(slide, this.computeSlideStats(slide));
+      }
+    }
+  },
+
+  handleSlideBgUpload(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const dataUrl = String(e.target?.result || '');
+      if (!dataUrl) return;
+      const slide = this.getActiveSlide();
+      if (!slide) return;
+      const st = this.ensureSlideStyle(slide);
+      st.bgImage = dataUrl;
+      this.saveLocalState();
+      this.broadcastSlideState();
+      this.render();
+    };
+    reader.readAsDataURL(file);
+  },
+
+  setItemColor(idx, hex) {
+    const slide = this.getActiveSlide();
+    if (!slide || !Array.isArray(slide.items) || !slide.items[idx]) return;
+    slide.items[idx].color = hex;
+    this.saveLocalState();
+    this.broadcastSlideState();
+    const canvasArea = document.querySelector('.sp-studio-canvas-area');
+    if (canvasArea) {
+      canvasArea.innerHTML = this.renderPresenterView(slide, this.computeSlideStats(slide));
+    }
+  },
+
+  setItemEmoji(idx, val) {
+    const slide = this.getActiveSlide();
+    if (!slide || !Array.isArray(slide.items) || !slide.items[idx]) return;
+    slide.items[idx].emoji = String(val || '').trim();
+    this.saveLocalState();
+    this.broadcastSlideState();
+    const canvasArea = document.querySelector('.sp-studio-canvas-area');
+    if (canvasArea) {
+      canvasArea.innerHTML = this.renderPresenterView(slide, this.computeSlideStats(slide));
+    }
+  },
+
+  handleItemImageUpload(idx, file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const dataUrl = String(e.target?.result || '');
+      if (!dataUrl) return;
+      const slide = this.getActiveSlide();
+      if (!slide || !Array.isArray(slide.items) || !slide.items[idx]) return;
+      slide.items[idx].image = dataUrl;
+      this.saveLocalState();
+      this.broadcastSlideState();
+      this.render();
+    };
+    reader.readAsDataURL(file);
+  },
+
+  clearItemImage(idx) {
+    const slide = this.getActiveSlide();
+    if (!slide || !Array.isArray(slide.items) || !slide.items[idx]) return;
+    slide.items[idx].image = '';
+    this.saveLocalState();
+    this.broadcastSlideState();
+    this.render();
+  },
+
+  handleQuestionImageUpload(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const dataUrl = String(e.target?.result || '');
+      if (!dataUrl) return;
+      const slide = this.getActiveSlide();
+      if (!slide) return;
+      slide.questionImage = dataUrl;
+      this.saveLocalState();
+      this.broadcastSlideState();
+      this.render();
+    };
+    reader.readAsDataURL(file);
+  },
+
+  clearQuestionImage() {
+    const slide = this.getActiveSlide();
+    if (!slide) return;
+    slide.questionImage = '';
+    this.saveLocalState();
+    this.broadcastSlideState();
+    this.render();
   },
 
   setRankPositionPoints(posIdx, val) {
@@ -1306,6 +1964,19 @@ window.SlidesPollView = {
     const activeThumbTitle = document.querySelector('.sp-thumb-item.active .sp-thumb-title');
     if (activeThumbTitle) {
       activeThumbTitle.textContent = slide.question || '';
+    }
+    const colorsList = document.getElementById('sp-item-colors-list');
+    if (colorsList && Array.isArray(slide.items)) {
+      colorsList.innerHTML = slide.items.map((it, idx) => `
+        <label class="sp-item-color-chip" title="${this.escapeHtml(it.label)}">
+          <input type="color" value="${this.escapeHtml(it.color || this.COLORS[idx % this.COLORS.length])}" oninput="window.SlidesPollView.setItemColor(${idx}, this.value)" />
+          <span>${this.escapeHtml(it.label)}</span>
+        </label>
+      `).join('');
+    }
+    const mediaList = document.getElementById('sp-mc-media-list');
+    if (mediaList && slide.type === 'multiple' && Array.isArray(slide.items)) {
+      mediaList.innerHTML = this.renderMcMediaRowsHtml(slide.items);
     }
     if (slide.type === 'ranking') {
       const posBox = document.getElementById('sp-rank-positions-box');
@@ -1380,6 +2051,25 @@ window.SlidesPollView = {
     copy[idx] = copy[nextIdx];
     copy[nextIdx] = tmp;
     this.voterRankOrder = copy;
+    this.render();
+  },
+
+  setVoterGuess(val) {
+    this.voterGuess = Number(val);
+    const lbl = document.getElementById('sp-voter-guess-num');
+    if (lbl) lbl.textContent = String(val);
+  },
+
+  submitGuessVote() {
+    const slide = this.getActiveSlide();
+    if (!slide) return;
+    const min = (slide.min !== '' && slide.min !== undefined && slide.min !== null) ? Number(slide.min) : 0;
+    const guess = (this.voterGuess !== undefined && this.voterGuess !== null) ? Number(this.voterGuess) : min;
+    if (!this.votesBySlide[slide.id]) this.votesBySlide[slide.id] = {};
+    this.votesBySlide[slide.id][this._voterId] = { guess, ts: Date.now() };
+    this.hasVotedCurrentSlide = true;
+    this.saveLocalState();
+    this.broadcastVote(slide.id, { guess });
     this.render();
   },
 
