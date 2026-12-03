@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796313322377_8pp6",
+    "examId": "reto_1796210328331",
+    "examTitle": "Casos Prácticos de DIAN Funciones",
+    "studentName": "Carlitos",
+    "studentId": "solo_player",
+    "reason": "Salida de pantalla completa durante el examen",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 3,
+    "pin": "SOLO",
+    "timestamp": 1796313322377
+  },
+  {
     "id": "ac_1796313282290_8wl5",
     "examId": "reto_1796158084445",
     "examTitle": "Prueba de Gobierno de datos",
