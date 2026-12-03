@@ -134,8 +134,13 @@ window.HomeView = {
     const container = document.getElementById('view-home');
     if (!container) return;
 
-    // En MENTIX, los Retos son exclusivamente Quizzes con modos de juego
-    let quizChallenges = (window.appState.challenges || []).filter(c => !c.projectType || c.projectType === 'quiz');
+    // En MENTIX, los Retos son exclusivamente Quizzes con modos de juego (nunca Diapositivas slides_poll)
+    let quizChallenges = (window.appState.challenges || []).filter(c => {
+      if (!c) return false;
+      if (c.category === 'slides_poll' || c.projectType === 'slides_poll' || String(c.id || '').startsWith('slides_')) return false;
+      if (Array.isArray(c.questions) && c.questions.some(q => q && q.type === 'slides_poll_deck')) return false;
+      return !c.projectType || c.projectType === 'quiz';
+    });
     const defaultCatIds = new Set((typeof DEFAULT_CATEGORIES !== 'undefined' ? DEFAULT_CATEGORIES : []).map(c => c.id));
     if (Array.isArray(window.appState.categories) && typeof window.sanitizeCategoryRecord === 'function') {
       window.appState.categories = window.appState.categories.map(c => window.sanitizeCategoryRecord(c)).filter(Boolean);
