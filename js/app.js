@@ -136,7 +136,12 @@ class AppRouter {
     } catch (e) {}
 
     // Registro obligatorio antes de mostrar la página
-    if (oauthReturn) {
+    const h = window.location.hash || '';
+    const isAnonSlideJoin = /^#slides-poll\?(.*&)?(join=1|vote=1|pin=)/i.test(h);
+    if (isAnonSlideJoin) {
+      // Participación anónima directa en diapositivas sin pedir cuenta
+      this.closeModal('auth-modal');
+    } else if (oauthReturn) {
       this.checkOAuthSession().then(ok => { if (!ok) this.requireAuth(); });
     } else {
       this.requireAuth();

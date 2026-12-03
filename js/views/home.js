@@ -459,7 +459,9 @@ window.HomeView = {
         `}
 
         <!-- Diapositivas en Vivo guardadas (Público para todos; Privado / Habilitado solo para su creador) -->
-        ${this.renderSavedSlidesSection(currentUser)}
+        <div id="mx2-saved-slides-section">
+          ${this.renderSavedSlidesSection(currentUser)}
+        </div>
 
         <!-- Retos Destacados (Ancho completo, sin Mi Progreso) -->
         ${!this.searchQuery && this.activeCategory === 'all' && popularChallenges.length > 0 ? `
@@ -880,6 +882,13 @@ window.HomeView = {
       const parsed = raw ? JSON.parse(raw) : [];
       if (Array.isArray(parsed)) decks = parsed;
     } catch (e) {}
+    if (window.SlidesPollView && typeof window.SlidesPollView.syncPublicCatalog === 'function') {
+      window.SlidesPollView.syncPublicCatalog(() => {
+        const box = document.getElementById('mx2-saved-slides-section');
+        if (box) box.innerHTML = this.renderSavedSlidesSection(window.appState?.currentUser);
+      });
+    }
+
     if (decks.length === 0) return '';
 
     const myId = (currentUser && (currentUser.id || currentUser.email))

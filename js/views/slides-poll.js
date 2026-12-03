@@ -1729,6 +1729,88 @@ window.SlidesPollView = {
       if (idx >= 0) arr[idx] = entry;
       else arr.unshift(entry);
       localStorage.setItem('mentix_slides_decks_index', JSON.stringify(arr.slice(0, 40)));
+      this.publishPublicCatalogEntry(entry);
+    } catch (e) {}
+  },
+
+  publishPublicCatalogEntry(entry) {
+    if (!entry || !entry.pin || typeof window.mqtt === 'undefined') return;
+    const topic = `mentix/slides_poll/public_catalog/${entry.pin}`;
+    const stateTopic = `mentix/slides_poll/${entry.pin}/state`;
+    const payload = entry.visibility === 'public' ? JSON.stringify(entry) : '';
+    const statePayload = JSON.stringify({
+      type: 'SLIDE_STATE',
+      pin: this.pin,
+      deckMeta: this.deckMeta,
+      slides: this.slides,
+      activeSlideIndex: this.activeSlideIndex,
+      ts: Date.now()
+    });
+    const doPublish = (cli) => {
+      try {
+        cli.publish(topic, payload, { qos: 0, retain: true });
+        cli.publish(stateTopic, statePayload, { qos: 0, retain: true });
+      } catch (e) {}
+    };
+    if (this.mqttClient && this.mqttClient.connected) {
+      doPublish(this.mqttClient);
+      return;
+    }
+    try {
+      const cli = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+        clientId: 'mx_pub_' + Math.random().toString(36).slice(2, 8),
+        clean: true,
+        connectTimeout: 5000
+      });
+      cli.on('connect', () => {
+        doPublish(cli);
+        setTimeout(() => { try { cli.end(true); } catch (e) {} }, 600);
+      });
+    } catch (e) {}
+  },
+
+  syncPublicCatalog(onUpdate) {
+    if (typeof window.mqtt === 'undefined') return;
+    if (this._catalogClient) {
+      this._onCatalogUpdate = onUpdate;
+      return;
+    }
+    this._onCatalogUpdate = onUpdate;
+    try {
+      const cli = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+        clientId: 'mx_cat_' + Math.random().toString(36).slice(2, 8),
+        clean: true,
+        connectTimeout: 5000,
+        reconnectPeriod: 4000
+      });
+      this._catalogClient = cli;
+      cli.on('connect', () => {
+        cli.subscribe('mentix/slides_poll/public_catalog/+', { qos: 0 });
+      });
+      cli.on('message', (topic, buf) => {
+        try {
+          const pin = String(topic || '').split('/').pop();
+          if (!pin) return;
+          const str = buf ? buf.toString() : '';
+          const raw = localStorage.getItem('mentix_slides_decks_index');
+          const list = raw ? JSON.parse(raw) : [];
+          const arr = Array.isArray(list) ? list : [];
+          const idx = arr.findIndex(d => String(d.pin) === String(pin));
+          if (!str) {
+            if (idx >= 0 && arr[idx].visibility === 'public') {
+              arr.splice(idx, 1);
+            }
+          } else {
+            const entry = JSON.parse(str);
+            if (entry && entry.pin && entry.visibility === 'public') {
+              if (idx >= 0) arr[idx] = entry;
+              else arr.unshift(entry);
+            }
+          }
+          localStorage.setItem('mentix_slides_decks_index', JSON.stringify(arr.slice(0, 40)));
+          if (typeof this._onCatalogUpdate === 'function') this._onCatalogUpdate();
+        } catch (e) {}
+      });
     } catch (e) {}
   },
 
