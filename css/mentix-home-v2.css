@@ -3426,23 +3426,43 @@ body.light-theme .sp-fs-slide-body h1.sp-slide-question,
    Evita letra corrida, zoom forzado, desbordes horizontales y desajustes por marca
    ============================================================================ */
 html {
-  font-size: 16px;
   -webkit-text-size-adjust: 100% !important;
   -moz-text-size-adjust: 100% !important;
   text-size-adjust: 100% !important;
   overflow-x: clip;
   max-width: 100%;
+  touch-action: manipulation;
 }
 
 body {
-  font-size: 16px;
   overflow-x: clip;
   max-width: 100%;
+  min-height: 100vh;
+  min-height: var(--app-dvh, 100dvh);
   -webkit-text-size-adjust: 100% !important;
   text-size-adjust: 100% !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  touch-action: manipulation;
+}
+
+/* Escalado uniforme exacto para TODOS los tipos de celulares (Android, Samsung, Xiaomi, Motorola, Huawei, Apple iPhone) */
+@media (max-width: 768px) and (min-width: 415px) {
+  html { font-size: 15.25px !important; }
+}
+@media (max-width: 414px) and (min-width: 361px) {
+  html { font-size: 14.5px !important; }
+}
+@media (max-width: 360px) {
+  html { font-size: 13.5px !important; }
+}
+
+/* Modo horizontal (landscape) en cualquier celular sin recortes ni texto gigante */
+@media (max-height: 500px) and (orientation: landscape) {
+  html { font-size: 13.5px !important; }
+  .sp-topbar, .sp-studio-topbar, .sp-fs-top-strip { padding: 0.35rem 0.75rem !important; }
+  .sp-voter-card, .sp-join-only-card { padding: 0.9rem 1rem !important; }
 }
 
 /* Neutraliza Chrome/Android Font Boosting al apagar y prender la pantalla */

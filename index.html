@@ -73,9 +73,13 @@
           if (h && h > 100) {
             document.documentElement.style.setProperty('--app-dvh', Math.round(h) + 'px');
           }
-          if (document.documentElement) document.documentElement.scrollLeft = 0;
+          if (document.documentElement) {
+            document.documentElement.scrollLeft = 0;
+            document.documentElement.style.zoom = '';
+          }
           if (document.body) {
             document.body.scrollLeft = 0;
+            document.body.style.zoom = '';
             // Forzar repintado limpio de capas GPU tras suspender pantalla
             void document.body.offsetHeight;
           }
@@ -126,7 +130,7 @@
   <link rel="stylesheet" href="css/admin-saas.css?v=20261124_brand_logo_v181" />
   <link rel="stylesheet" href="css/project-hub.css?v=20261122_light_admin_join_roadmap_v145" />
   <link rel="stylesheet" href="css/teacher-3d.css?v=20261129_cheat_table_3d_v218" />
-  <link rel="stylesheet" href="css/mentix-home-v2.css?v=20261203_wake_guard_v289" />
+  <link rel="stylesheet" href="css/mentix-home-v2.css?v=20261203_all_phones_v290" />
 
   <!-- Supabase JS Client v2, PeerJS & MQTT.js para conexión Multidispositivo en Tiempo Real (CDN Ultra Rápido) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
