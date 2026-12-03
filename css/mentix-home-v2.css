@@ -1665,15 +1665,21 @@ h1.sp-slide-question {
 
 /* Asistente Paso 1 & Paso 2 + Portada + Nube de Palabras */
 .sp-wizard-card {
-  max-width: 1020px;
+  max-width: 1360px;
   width: 100%;
-  margin: 0.5rem auto;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  flex: 1;
+  min-height: calc(100vh - 108px);
+  margin: 0 auto;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.75);
   border-radius: 24px;
-  padding: 1.65rem 2rem;
-  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.08);
+  padding: 2rem 2.4rem;
+  box-shadow: 0 22px 54px rgba(15, 23, 42, 0.22);
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
 .sp-wizard-top {
@@ -1712,8 +1718,10 @@ h1.sp-slide-question {
 .sp-type-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
+  gap: 1.5rem;
   margin-bottom: 1.5rem;
+  flex: 1;
+  align-items: stretch;
 }
 
 .sp-type-card {
