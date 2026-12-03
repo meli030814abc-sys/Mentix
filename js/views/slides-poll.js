@@ -1696,8 +1696,36 @@ window.SlidesPollView = {
   savePresentationVisibility() {
     this.showVisibilityModal = false;
     this.saveLocalState();
+    this.saveDeckToHomeIndex();
     this.broadcastSlideState();
     this.render();
+  },
+
+  saveDeckToHomeIndex() {
+    if (!this.pin) return;
+    try {
+      const user = (window.appState && window.appState.currentUser) || null;
+      const ownerId = (user && (user.id || user.email)) ? String(user.id || user.email) : String(this._voterId || 'local_host');
+      const ownerName = (user && (user.name || user.email)) ? String(user.name || user.email) : 'Anfitrión';
+      const raw = localStorage.getItem('mentix_slides_decks_index');
+      const list = raw ? JSON.parse(raw) : [];
+      const arr = Array.isArray(list) ? list : [];
+      const entry = {
+        pin: this.pin,
+        title: this.deckMeta.title || 'Presentación en Vivo',
+        shortDesc: this.deckMeta.shortDesc || 'Encuesta o diapositiva interactiva en tiempo real.',
+        coverUrl: this.deckMeta.coverUrl || 'assets/projects_ui/card_data_gov.png',
+        visibility: this.deckMeta.visibility || 'public',
+        ownerId,
+        ownerName,
+        slideCount: Array.isArray(this.slides) ? this.slides.length : 1,
+        updatedAt: Date.now()
+      };
+      const idx = arr.findIndex(d => String(d.pin) === String(this.pin));
+      if (idx >= 0) arr[idx] = entry;
+      else arr.unshift(entry);
+      localStorage.setItem('mentix_slides_decks_index', JSON.stringify(arr.slice(0, 40)));
+    } catch (e) {}
   },
 
   renderVisibilityModal() {

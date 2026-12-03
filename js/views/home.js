@@ -458,6 +458,9 @@ window.HomeView = {
         </section>
         `}
 
+        <!-- Diapositivas en Vivo guardadas (Público para todos; Privado / Habilitado solo para su creador) -->
+        ${this.renderSavedSlidesSection(currentUser)}
+
         <!-- Retos Destacados (Ancho completo, sin Mi Progreso) -->
         ${!this.searchQuery && this.activeCategory === 'all' && popularChallenges.length > 0 ? `
           <section style="margin-bottom: 2.6rem;">
@@ -867,6 +870,77 @@ window.HomeView = {
           </div>
         </div>
       </div>
+    `;
+  },
+
+  renderSavedSlidesSection(currentUser) {
+    let decks = [];
+    try {
+      const raw = localStorage.getItem('mentix_slides_decks_index');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) decks = parsed;
+    } catch (e) {}
+    if (decks.length === 0) return '';
+
+    const myId = (currentUser && (currentUser.id || currentUser.email))
+      ? String(currentUser.id || currentUser.email)
+      : String(localStorage.getItem('mentix_slides_voter_id') || 'local_host');
+
+    const visible = decks.filter(d => {
+      const vis = d.visibility || 'public';
+      if (vis === 'public') return true;
+      return String(d.ownerId) === myId;
+    });
+
+    if (visible.length === 0) return '';
+
+    const visBadge = (vis) => {
+      if (vis === 'private') return '<span style="background:#0f172a; color:#fff; padding:0.2rem 0.6rem; border-radius:999px; font-size:0.74rem; font-weight:800;">🔒 Privado</span>';
+      if (vis === 'enabled') return '<span style="background:#059669; color:#fff; padding:0.2rem 0.6rem; border-radius:999px; font-size:0.74rem; font-weight:800;">✅ Habilitado</span>';
+      return '<span style="background:#2563eb; color:#fff; padding:0.2rem 0.6rem; border-radius:999px; font-size:0.74rem; font-weight:800;">🌐 Público</span>';
+    };
+
+    return `
+      <section style="margin-bottom: 2.3rem;">
+        <div class="mx2-section-head">
+          <div>
+            <h2 class="mx2-section-title">
+              <span>📊</span>
+              <span>Diapositivas en Vivo</span>
+            </h2>
+            <p class="mx2-section-sub">Presentaciones interactivas listas para participar o presentar</p>
+          </div>
+        </div>
+        <div class="mx2-cards-grid">
+          ${visible.map(d => {
+            const isMine = String(d.ownerId) === myId;
+            return `
+              <div class="mx2-card" style="display:flex; flex-direction:column; overflow:hidden; background:#ffffff; border-radius:20px; border:1px solid #e2e8f0; box-shadow:0 10px 26px rgba(15,23,42,0.06);">
+                <div style="position:relative; height:140px; background:#0f172a; overflow:hidden;">
+                  <img src="${d.coverUrl || 'assets/projects_ui/card_data_gov.png'}" alt="" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='assets/projects_ui/card_data_gov.png';" />
+                  <div style="position:absolute; top:0.65rem; left:0.65rem;">${visBadge(d.visibility)}</div>
+                  <div style="position:absolute; top:0.65rem; right:0.65rem; background:rgba(15,23,42,0.85); color:#fff; padding:0.2rem 0.6rem; border-radius:999px; font-size:0.74rem; font-weight:800;">Código: ${d.pin}</div>
+                </div>
+                <div style="padding:1rem 1.15rem; flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:0.75rem;">
+                  <div>
+                    <div style="font-size:0.78rem; font-weight:800; color:#6366f1; margin-bottom:0.2rem;">Diapositivas · ${d.slideCount || 1} ${d.slideCount === 1 ? 'diapositiva' : 'diapositivas'}</div>
+                    <h3 style="margin:0 0 0.25rem; font-size:1.05rem; font-weight:900; color:#0f172a;">${d.title || 'Presentación en Vivo'}</h3>
+                    <p style="margin:0; font-size:0.82rem; color:#64748b; line-height:1.35;">${d.shortDesc || ''}</p>
+                  </div>
+                  <div style="display:flex; gap:0.5rem;">
+                    ${isMine ? `
+                      <button type="button" class="btn btn-primary" style="flex:1; font-size:0.82rem;" onclick="window.appRouter.navigate('slides-poll', { pin: '${d.pin}', mode: 'fullscreen' })">▶ Presentar</button>
+                      <button type="button" class="btn btn-outline" style="flex:1; font-size:0.82rem;" onclick="window.appRouter.navigate('slides-poll', { pin: '${d.pin}', mode: 'studio' })">✏️ Editar</button>
+                    ` : `
+                      <button type="button" class="btn btn-primary" style="width:100%; font-size:0.84rem;" onclick="window.appRouter.navigate('slides-poll', { pin: '${d.pin}', vote: '1' })">📲 Participar</button>
+                    `}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
     `;
   },
 
