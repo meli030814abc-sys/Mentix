@@ -5,15 +5,16 @@
     "username": "Mentilona",
     "email": "gatitaxd6f79@gmail.com",
     "avatar": "sofia",
-    "role": "admin",
+    "role": "teacher",
     "xp": 9200,
     "level": 5,
     "levelName": "Maestro",
     "institution": "Comunidad MENTIX",
     "isBlocked": false,
-    "lastLoginAt": "2026-12-01T21:57:23.469Z",
+    "lastLoginAt": "2026-12-03T20:50:14.160Z",
     "createdAt": "2026-11-23T16:19:05.106Z",
-    "pwd": "2bfa6394324932f16ee943b72461afd700b900ff5a698f25c9a42d81509e06e4"
+    "pwd": "2bfa6394324932f16ee943b72461afd700b900ff5a698f25c9a42d81509e06e4",
+    "provider": "local"
   },
   {
     "id": "user_1791497276801",
