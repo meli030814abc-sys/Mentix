@@ -2876,6 +2876,78 @@ h1.sp-slide-question {
   box-sizing: border-box;
 }
 
+/* Presentar: pregunta centrada más grande y gráficas más grandes */
+.sp-fs-slide-body .sp-slide-header-row {
+  position: relative;
+  justify-content: center;
+  margin-bottom: 1.35rem;
+}
+
+.sp-fs-slide-body .sp-slide-question {
+  text-align: center;
+  width: 100%;
+  font-size: clamp(2.15rem, 4vw, 3.25rem) !important;
+  line-height: 1.15;
+  padding: 0 4.5rem;
+}
+
+.sp-fs-slide-body .sp-slide-brand-mini {
+  position: absolute;
+  right: 0;
+  top: 0.25rem;
+}
+
+.sp-fs-slide-body .sp-mc-board {
+  min-height: 395px;
+  gap: 2rem;
+}
+
+.sp-fs-slide-body .sp-mc-bar-area {
+  height: 315px;
+}
+
+.sp-fs-slide-body .sp-mc-col {
+  max-width: 195px;
+}
+
+.sp-fs-slide-body .sp-mc-pct {
+  font-size: 1.7rem;
+}
+
+.sp-fs-slide-body .sp-mc-label {
+  font-size: 1.18rem;
+}
+
+.sp-fs-slide-body .sp-mc-votes {
+  font-size: 0.96rem;
+}
+
+.sp-fs-slide-body .sp-mc-noto-emoji {
+  width: 66px !important;
+  height: 66px !important;
+}
+
+.sp-fs-slide-body .sp-ranking-board {
+  gap: 1.4rem;
+}
+
+.sp-fs-slide-body .sp-ranking-track {
+  height: 38px;
+}
+
+.sp-fs-slide-body .sp-ranking-label,
+.sp-fs-slide-body .sp-scale-label {
+  font-size: 1.25rem;
+}
+
+.sp-fs-slide-body .sp-scale-track {
+  height: 22px;
+}
+
+.sp-fs-slide-body .sp-guess-svg {
+  max-height: 390px;
+}
+
 @media (max-width: 1024px) {
   .sp-studio-workspace { grid-template-columns: 1fr; }
 }
