@@ -4,7 +4,7 @@
     "type": "institutional_code",
     "adminGroupId": "adm_grp_1796262794551",
     "name": "Politécnico GranColombiano",
-    "accessCode": "326254",
+    "accessCode": "742353",
     "institutionDomain": "@poligran.edu.co",
     "domain": "@poligran.edu.co",
     "examId": "reto_1796162068851",
@@ -13,7 +13,7 @@
     ],
     "teacherId": "admin_institutional",
     "students": [],
-    "updatedAt": 1796334801696
+    "updatedAt": 1796334804365
   },
   {
     "id": "group_1795806735508",
