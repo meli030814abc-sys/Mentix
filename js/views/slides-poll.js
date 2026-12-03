@@ -1,0 +1,1538 @@
+/**
+ * MENTIX — Asistente de Diapositivas Interactivas en Vivo
+ * Paso 1: Elegir tipo (Encuesta de Escalas o Nube de Palabras)
+ * Paso 2: Título, Descripción Breve y Portada
+ * Paso 3: Crear y Presentar Diapositivas en Vivo (Presentador + Votante + Tiempo Real)
+ */
+window.SlidesPollView = {
+  pin: '',
+  mode: 'wizard', // 'wizard' | 'studio' | 'fullscreen' | 'vote'
+  wizardStep: 1, // 1 | 2
+  selectedType: 'scales', // 'scales' | 'wordcloud'
+  deckMeta: {
+    title: '',
+    shortDesc: '',
+    coverUrl: 'assets/projects_ui/card_data_gov.png'
+  },
+  activeSlideIndex: 0,
+  slides: [],
+  votesBySlide: {}, // { [slideId]: { [voterId]: { values?, words?, ts } } }
+  voterDraft: {},
+  voterSkipped: {},
+  hasVotedCurrentSlide: false,
+  showAddMenu: false,
+  mqttClient: null,
+  bc: null,
+
+  EMOJI_3D: {
+    chart: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Bar%20chart/3D/bar_chart_3d.png', '📊', 'rgba(59,130,246,0.55)'],
+    cloud: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Cloud/3D/cloud_3d.png', '☁️', 'rgba(236,72,153,0.55)'],
+    trophy: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Trophy/3D/trophy_3d.png', '🏆', 'rgba(245,158,11,0.6)'],
+    check: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Check%20mark%20button/3D/check_mark_button_3d.png', '☑️', 'rgba(16,185,129,0.55)'],
+    users: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Busts%20in%20silhouette/3D/busts_in_silhouette_3d.png', '👥', 'rgba(99,102,241,0.5)'],
+    link: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Link/3D/link_3d.png', '🔗', 'rgba(14,165,233,0.55)'],
+    phone: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Mobile%20phone/3D/mobile_phone_3d.png', '📱', 'rgba(139,92,246,0.55)'],
+    play: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Play%20button/3D/play_button_3d.png', '▶', 'rgba(59,130,246,0.55)'],
+    reset: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Counterclockwise%20arrows%20button/3D/counterclockwise_arrows_button_3d.png', '🔄', 'rgba(99,102,241,0.5)'],
+    save: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Floppy%20disk/3D/floppy_disk_3d.png', '💾', 'rgba(59,130,246,0.5)'],
+    folder: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Open%20file%20folder/3D/open_file_folder_3d.png', '📁', 'rgba(245,158,11,0.55)'],
+    pencil: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Pencil/3D/pencil_3d.png', '✏️', 'rgba(249,115,22,0.55)'],
+    tv: ['https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Television/3D/television_3d.png', '📺', 'rgba(59,130,246,0.55)']
+  },
+
+  e3d(key, size = 18) {
+    const entry = this.EMOJI_3D[key];
+    if (!entry) return '';
+    return `<img src="${entry[0]}" alt="${entry[1]}" width="${size}" height="${size}" class="sp-emoji-3d" style="width:${size}px; height:${size}px; filter: drop-shadow(0 2px 6px ${entry[2]});" />`;
+  },
+
+  typeKey(type) {
+    if (type === 'wordcloud') return 'cloud';
+    if (type === 'ranking') return 'trophy';
+    if (type === 'multiple') return 'check';
+    return 'chart';
+  },
+  _voterId: '',
+
+  COLORS: ['#3b82f6', '#ec4899', '#ef4444', '#84cc16', '#a855f7', '#f59e0b', '#06b6d4'],
+  COVER_PRESETS: [
+    'assets/projects_ui/card_data_gov.png',
+    'assets/projects_ui/card_ai_society.png',
+    'assets/projects_ui/card_open_data.png',
+    'assets/student_create_bg.jpg'
+  ],
+
+  initDefaults(customPin = null) {
+    if (!this._voterId) {
+      try {
+        this._voterId = localStorage.getItem('mentix_slides_voter_id') || ('v_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7));
+        localStorage.setItem('mentix_slides_voter_id', this._voterId);
+      } catch (e) {
+        this._voterId = 'v_' + Math.random().toString(36).slice(2, 9);
+      }
+    }
+    if (customPin) {
+      this.pin = String(customPin).replace(/\D/g, '').slice(0, 8);
+    } else if (!this.pin) {
+      this.pin = String(Math.floor(10000000 + Math.random() * 89999999));
+    }
+
+    if (customPin) {
+      try {
+        const raw = localStorage.getItem('mentix_slides_poll_' + this.pin);
+        if (raw) {
+          const loaded = JSON.parse(raw);
+          if (loaded && Array.isArray(loaded.slides) && loaded.slides.length > 0) {
+            this.slides = loaded.slides;
+            this.votesBySlide = loaded.votesBySlide || {};
+            this.deckMeta = loaded.deckMeta || this.deckMeta;
+            this.activeSlideIndex = Math.min(Number(loaded.activeSlideIndex || 0), this.slides.length - 1);
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (!Array.isArray(this.slides) || this.slides.length === 0) {
+      this.slides = [this.createDefaultSlide(this.selectedType, 1)];
+      this.votesBySlide = { [this.slides[0].id]: {} };
+      this.activeSlideIndex = 0;
+    }
+  },
+
+  createDefaultSlide(type = 'scales', num = 1) {
+    const id = 'slide_' + Date.now().toString(36) + '_' + num;
+    if (type === 'wordcloud') {
+      return {
+        id,
+        type: 'wordcloud',
+        question: '',
+        maxWords: '',
+        maxChars: 28
+      };
+    }
+    if (type === 'ranking') {
+      return {
+        id,
+        type: 'ranking',
+        question: '',
+        items: [],
+        rankPoints: []
+      };
+    }
+    if (type === 'multiple') {
+      return {
+        id,
+        type: 'multiple',
+        question: '',
+        items: []
+      };
+    }
+    return {
+      id,
+      type: 'scales',
+      question: '',
+      min: '',
+      max: '',
+      minLabel: '',
+      maxLabel: '',
+      items: []
+    };
+  },
+
+  formatPin(p) {
+    const s = String(p || '').replace(/\D/g, '');
+    if (s.length === 8) return s.slice(0, 4) + ' ' + s.slice(4);
+    if (s.length === 6) return s.slice(0, 3) + ' ' + s.slice(3);
+    return s;
+  },
+
+  getVoteShareUrl() {
+    const origin = window.location.origin;
+    const basePath = window.location.pathname.replace(/\/InnovaLab\/?$/i, '/');
+    return `${origin}${basePath}#slides-poll?pin=${this.pin}&vote=1`;
+  },
+
+  saveLocalState() {
+    if (!this.pin) return;
+    try {
+      localStorage.setItem('mentix_slides_poll_' + this.pin, JSON.stringify({
+        pin: this.pin,
+        deckMeta: this.deckMeta,
+        slides: this.slides,
+        votesBySlide: this.votesBySlide,
+        activeSlideIndex: this.activeSlideIndex,
+        updatedAt: Date.now()
+      }));
+    } catch (e) {}
+  },
+
+  connectRealtime() {
+    if (!this.pin) return;
+    if (typeof BroadcastChannel !== 'undefined' && !this.bc) {
+      try {
+        this.bc = new BroadcastChannel('mentix_slides_poll_channel');
+        this.bc.onmessage = (ev) => {
+          const msg = ev && ev.data;
+          if (!msg || String(msg.pin) !== String(this.pin)) return;
+          this.handleIncomingSync(msg);
+        };
+      } catch (e) {}
+    }
+
+    if (typeof window.mqtt === 'undefined') return;
+    if (this.mqttClient && this._mqttPin === this.pin) return;
+    if (this.mqttClient) {
+      try { this.mqttClient.end(true); } catch (e) {}
+      this.mqttClient = null;
+    }
+
+    this._mqttPin = this.pin;
+    try {
+      const clientId = 'mx_slide_' + this.pin + '_' + Math.random().toString(36).slice(2, 7);
+      const client = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+        clientId,
+        clean: true,
+        connectTimeout: 5000,
+        reconnectPeriod: 2500
+      });
+      this.mqttClient = client;
+
+      client.on('connect', () => {
+        client.subscribe(`mentix/slides_poll/${this.pin}/state`, { qos: 0 });
+        client.subscribe(`mentix/slides_poll/${this.pin}/votes`, { qos: 0 });
+        if (this.mode === 'studio' || this.mode === 'fullscreen') this.broadcastSlideState();
+      });
+
+      client.on('message', (topic, buf) => {
+        try {
+          const str = buf.toString();
+          if (!str) return;
+          const msg = JSON.parse(str);
+          if (msg) this.handleIncomingSync(msg);
+        } catch (e) {}
+      });
+    } catch (e) {}
+  },
+
+  broadcastSlideState() {
+    if (!this.pin) return;
+    const msg = {
+      type: 'SLIDE_STATE',
+      pin: this.pin,
+      deckMeta: this.deckMeta,
+      slides: this.slides,
+      activeSlideIndex: this.activeSlideIndex,
+      ts: Date.now()
+    };
+    if (this.bc) { try { this.bc.postMessage(msg); } catch (e) {} }
+    if (this.mqttClient && this.mqttClient.connected) {
+      try { this.mqttClient.publish(`mentix/slides_poll/${this.pin}/state`, JSON.stringify(msg), { qos: 0, retain: true }); } catch (e) {}
+    }
+  },
+
+  broadcastVote(slideId, payloadObj) {
+    if (!this.pin || !slideId) return;
+    const msg = {
+      type: 'SLIDE_VOTE',
+      pin: this.pin,
+      slideId,
+      voterId: this._voterId,
+      ...payloadObj,
+      ts: Date.now()
+    };
+    if (this.bc) { try { this.bc.postMessage(msg); } catch (e) {} }
+    if (this.mqttClient && this.mqttClient.connected) {
+      try { this.mqttClient.publish(`mentix/slides_poll/${this.pin}/votes`, JSON.stringify(msg), { qos: 0, retain: false }); } catch (e) {}
+    }
+  },
+
+  handleIncomingSync(msg) {
+    if (!msg || String(msg.pin) !== String(this.pin)) return;
+    if (msg.type === 'SLIDE_STATE' && Array.isArray(msg.slides) && msg.slides.length > 0) {
+      if (this.mode === 'vote') {
+        if (msg.deckMeta) this.deckMeta = msg.deckMeta;
+        this.slides = msg.slides;
+        const prevIdx = this.activeSlideIndex;
+        this.activeSlideIndex = Math.min(Number(msg.activeSlideIndex || 0), this.slides.length - 1);
+        if (prevIdx !== this.activeSlideIndex) {
+          this.hasVotedCurrentSlide = false;
+          this.voterDraft = {};
+          this.voterSkipped = {};
+        }
+        this.saveLocalState();
+        this.render();
+      }
+    } else if (msg.type === 'SLIDE_VOTE' && msg.slideId && msg.voterId) {
+      if (!this.votesBySlide[msg.slideId]) this.votesBySlide[msg.slideId] = {};
+      this.votesBySlide[msg.slideId][msg.voterId] = {
+        values: msg.values || undefined,
+        words: msg.words || undefined,
+        ts: msg.ts || Date.now()
+      };
+      this.saveLocalState();
+      if (this.mode === 'studio' || this.mode === 'fullscreen') this.updatePresenterLive();
+    } else if (msg.type === 'SLIDE_RESET_VOTES' && msg.slideId) {
+      this.votesBySlide[msg.slideId] = {};
+      this.saveLocalState();
+      if (this.mode === 'studio' || this.mode === 'fullscreen') this.updatePresenterLive();
+    }
+  },
+
+  getActiveSlide() {
+    return this.slides[this.activeSlideIndex] || this.slides[0];
+  },
+
+  computeSlideStats(slide) {
+    const votesObj = (slide && this.votesBySlide[slide.id]) ? this.votesBySlide[slide.id] : {};
+    const voters = Object.values(votesObj);
+    const totalRespondents = voters.length;
+
+    if (slide && slide.type === 'wordcloud') {
+      const freq = {};
+      const displayMap = {};
+      voters.forEach(v => {
+        (v && Array.isArray(v.words) ? v.words : []).forEach(w => {
+          const clean = String(w || '').trim();
+          if (!clean) return;
+          const key = clean.toLowerCase();
+          freq[key] = (freq[key] || 0) + 1;
+          if (!displayMap[key]) displayMap[key] = clean;
+        });
+      });
+      const words = Object.keys(freq)
+        .map((k, idx) => ({
+          word: displayMap[k],
+          count: freq[k],
+          color: this.COLORS[idx % this.COLORS.length]
+        }))
+        .sort((a, b) => b.count - a.count);
+      const maxCount = words.length > 0 ? words[0].count : 1;
+      return { totalRespondents, words, maxCount };
+    }
+
+    if (slide && slide.type === 'multiple') {
+      const baseItems = slide.items || [];
+      const countMap = {};
+      baseItems.forEach(it => { countMap[it.id] = 0; });
+      voters.forEach(v => {
+        if (v && v.choice && countMap[v.choice] !== undefined) {
+          countMap[v.choice] += 1;
+        }
+      });
+      const maxCount = Math.max(0, ...Object.values(countMap));
+      const items = baseItems.map(it => {
+        const count = countMap[it.id] || 0;
+        const pct = (totalRespondents > 0 && maxCount > 0) ? (count / maxCount) * 100 : 0;
+        return { ...it, count, pct };
+      });
+      return { totalRespondents, items };
+    }
+
+    if (slide && slide.type === 'ranking') {
+      const baseItems = slide.items || [];
+      const n = baseItems.length;
+      const customPts = Array.isArray(slide.rankPoints) ? slide.rankPoints : [];
+      const ptsForPos = (idx) => {
+        const raw = customPts[idx];
+        return (raw !== undefined && raw !== '' && raw !== null && !Number.isNaN(Number(raw)))
+          ? Number(raw)
+          : Math.max(1, n - idx);
+      };
+      const scoreMap = {};
+      const firstPlaceMap = {};
+      baseItems.forEach(it => {
+        scoreMap[it.id] = 0;
+        firstPlaceMap[it.id] = 0;
+      });
+      voters.forEach(v => {
+        const order = v && Array.isArray(v.ranking) ? v.ranking : [];
+        order.forEach((id, idx) => {
+          if (scoreMap[id] !== undefined) {
+            scoreMap[id] += ptsForPos(idx);
+            if (idx === 0) firstPlaceMap[id] += 1;
+          }
+        });
+      });
+      const maxScore = Math.max(0, ...Object.values(scoreMap));
+      const hasAnyScore = totalRespondents > 0 && maxScore > 0;
+      const items = baseItems.map((it, idx) => {
+        const score = scoreMap[it.id] || 0;
+        const pct = (hasAnyScore && score > 0) ? (score / maxScore) * 100 : 0;
+        return {
+          ...it,
+          score,
+          firstCount: firstPlaceMap[it.id] || 0,
+          pct,
+          origIdx: idx
+        };
+      });
+      if (totalRespondents > 0) {
+        items.sort((a, b) => (b.score - a.score) || (a.origIdx - b.origIdx));
+      }
+      return { totalRespondents, items, hasAnyScore };
+    }
+
+    const min = (slide?.min !== '' && slide?.min !== undefined && slide?.min !== null) ? Number(slide.min) : 0;
+    const max = (slide?.max !== '' && slide?.max !== undefined && slide?.max !== null) ? Number(slide.max) : 4;
+    const span = Math.max(1, max - min);
+    const items = (slide?.items || []).map(it => {
+      let sum = 0, count = 0;
+      voters.forEach(v => {
+        const val = v && v.values ? v.values[it.id] : undefined;
+        if (val !== undefined && val !== null && !Number.isNaN(Number(val))) {
+          sum += Number(val);
+          count++;
+        }
+      });
+      const avg = count > 0 ? (sum / count) : null;
+      const pct = avg !== null ? Math.max(0, Math.min(100, ((avg - min) / span) * 100)) : 0;
+      return { ...it, avg, count, pct };
+    });
+    return { totalRespondents, items, min, max };
+  },
+
+  updatePresenterLive() {
+    const slide = this.getActiveSlide();
+    if (!slide) return;
+    const stats = this.computeSlideStats(slide);
+    const countEl = document.getElementById('sp-total-responses-count');
+    if (countEl) countEl.textContent = String(stats.totalRespondents);
+
+    if (slide.type === 'wordcloud') {
+      const box = document.getElementById('sp-wordcloud-canvas');
+      if (box) box.innerHTML = this.renderWordCloudItems(stats);
+      return;
+    }
+
+    if (slide.type === 'ranking') {
+      const box = document.getElementById('sp-ranking-board');
+      if (box) box.innerHTML = this.renderRankingBars(stats);
+      return;
+    }
+
+    if (slide.type === 'multiple') {
+      const box = document.getElementById('sp-mc-board');
+      if (box) box.innerHTML = this.renderMultipleBars(stats);
+      return;
+    }
+
+    stats.items.forEach(it => {
+      const fillEl = document.getElementById(`sp-bar-fill-${it.id}`);
+      const dotEl = document.getElementById(`sp-bar-dot-${it.id}`);
+      const avgEl = document.getElementById(`sp-bar-avg-${it.id}`);
+      if (fillEl) fillEl.style.width = `${it.pct.toFixed(1)}%`;
+      if (dotEl) {
+        dotEl.style.opacity = it.avg !== null ? '1' : '0';
+        dotEl.style.left = `calc(${it.pct.toFixed(1)}% - 10px)`;
+      }
+      if (avgEl) avgEl.textContent = it.avg !== null ? `${it.avg.toFixed(1)}` : '';
+    });
+  },
+
+  render(params = {}) {
+    if (params && params.pin) {
+      this.initDefaults(params.pin);
+    } else if (!this.pin) {
+      this.initDefaults();
+    }
+
+    if (params && (params.vote === true || params.vote === '1' || params.mode === 'vote')) {
+      this.mode = 'vote';
+    } else if (params && params.mode) {
+      this.mode = params.mode;
+    } else if (!params || (!params.pin && this.mode !== 'studio' && this.mode !== 'fullscreen' && this.mode !== 'vote')) {
+      this.mode = 'wizard';
+    }
+
+    const container = document.getElementById('view-slides-poll');
+    if (!container) return;
+
+    if (this.mode === 'wizard') {
+      container.innerHTML = this.renderWizard();
+      return;
+    }
+
+    this.connectRealtime();
+    const slide = this.getActiveSlide();
+    const stats = this.computeSlideStats(slide);
+
+    if (this.mode === 'fullscreen') {
+      container.innerHTML = `
+        <div class="sp-fullscreen-overlay animate-fade-in">
+          <div class="sp-fs-top-strip">
+            <button type="button" class="sp-fs-exit-btn" onclick="window.SlidesPollView.switchMode('studio')">← Volver al Editor</button>
+            <div class="sp-fs-nav">
+              <button type="button" class="sp-fs-exit-btn" ${this.activeSlideIndex <= 0 ? 'disabled' : ''} onclick="window.SlidesPollView.prevSlide()">◀</button>
+              <span>${this.activeSlideIndex + 1} / ${this.slides.length}</span>
+              <button type="button" class="sp-fs-exit-btn" ${this.activeSlideIndex >= this.slides.length - 1 ? 'disabled' : ''} onclick="window.SlidesPollView.nextSlide()">▶</button>
+              <button type="button" class="sp-fs-exit-btn" onclick="window.SlidesPollView.copyShareLink()">${this.e3d('link', 16)} Copiar Link</button>
+            </div>
+          </div>
+          <div class="sp-fs-slide-body">
+            ${this.renderPresenterView(slide, stats)}
+          </div>
+        </div>
+      `;
+      this.saveLocalState();
+      return;
+    }
+
+    if (this.mode === 'vote') {
+      container.innerHTML = `
+        <div class="sp-shell animate-fade-in">
+          <header class="sp-topbar">
+            <div class="sp-topbar-left">
+              <button type="button" class="sp-btn sp-btn-ghost" onclick="window.SlidesPollView.switchMode('studio')">← Volver</button>
+              <div class="sp-pin-badge"><span>Código:</span><strong>${this.formatPin(this.pin)}</strong></div>
+            </div>
+            <div class="sp-mode-tabs">
+              <button type="button" class="sp-tab-btn" onclick="window.SlidesPollView.switchMode('studio')">${this.e3d('pencil', 16)} Estudio</button>
+              <button type="button" class="sp-tab-btn" onclick="window.SlidesPollView.switchMode('fullscreen')">${this.e3d('play', 16)} Presentar (Agrandar)</button>
+            </div>
+          </header>
+          <div class="sp-stage-wrap">
+            ${this.renderVoterView(slide)}
+          </div>
+        </div>
+      `;
+      this.saveLocalState();
+      return;
+    }
+
+    // Modo Estudio (Igual a Mentimeter: barra superior + lista de diapositivas izquierda + lienzo centro + editor derecha)
+    container.innerHTML = `
+      <div class="sp-studio-shell animate-fade-in">
+        <header class="sp-studio-topbar">
+          <div class="sp-studio-brand">
+            <button type="button" class="sp-btn sp-btn-ghost" onclick="window.SlidesPollView.backToWizard()">← Asistente</button>
+            <img src="${this.escapeHtml(this.deckMeta.coverUrl || 'assets/projects_ui/card_data_gov.png')}" alt="" class="sp-deck-thumb" onerror="this.src='assets/projects_ui/card_data_gov.png';" />
+            <span class="sp-studio-crumb">Mis presentaciones / <strong>${this.escapeHtml(this.deckMeta.title || 'Sin título')}</strong></span>
+            <span class="sp-saved-badge">${this.e3d('check', 14)} Guardado</span>
+          </div>
+
+          <div class="sp-studio-actions">
+            <div class="sp-pin-badge" title="Código de sala">
+              <span>Código:</span>
+              <strong>${this.formatPin(this.pin)}</strong>
+            </div>
+            <button type="button" class="sp-btn sp-btn-outline" onclick="window.SlidesPollView.switchMode('vote')">${this.e3d('phone', 17)} Vista Votante</button>
+            <button type="button" class="sp-btn sp-btn-outline" onclick="window.SlidesPollView.copyShareLink()">${this.e3d('link', 17)} Compartir</button>
+            <button type="button" class="sp-btn sp-btn-primary" onclick="window.SlidesPollView.switchMode('fullscreen')">${this.e3d('play', 16)} Presentar (Agrandar)</button>
+          </div>
+        </header>
+
+        <div class="sp-studio-workspace">
+          <!-- Columna izquierda: + Nueva diapositiva y miniaturas -->
+          <aside class="sp-studio-sidebar">
+            <div class="sp-add-slide-wrap">
+              <button type="button" class="sp-add-slide-btn" onclick="window.SlidesPollView.showAddMenu = !window.SlidesPollView.showAddMenu; window.SlidesPollView.render();">
+                + Agregar diapositiva
+              </button>
+              ${this.showAddMenu ? `
+                <div class="sp-add-dropdown">
+                  <button type="button" onclick="window.SlidesPollView.showAddMenu=false; window.SlidesPollView.addNewSlide('scales');">${this.e3d('chart', 18)} Encuesta de Escalas</button>
+                  <button type="button" onclick="window.SlidesPollView.showAddMenu=false; window.SlidesPollView.addNewSlide('multiple');">${this.e3d('check', 18)} Opción Múltiple</button>
+                  <button type="button" onclick="window.SlidesPollView.showAddMenu=false; window.SlidesPollView.addNewSlide('ranking');">${this.e3d('trophy', 18)} Ranking</button>
+                  <button type="button" onclick="window.SlidesPollView.showAddMenu=false; window.SlidesPollView.addNewSlide('wordcloud');">${this.e3d('cloud', 18)} Nube de Palabras</button>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="sp-thumbs-list">
+              ${this.slides.map((s, idx) => `
+                <button type="button" class="sp-thumb-item ${idx === this.activeSlideIndex ? 'active' : ''}" onclick="window.SlidesPollView.selectSlide(${idx})">
+                  <span class="sp-thumb-num">${idx + 1}</span>
+                  <div class="sp-thumb-box">
+                    <span class="sp-thumb-ico">${this.e3d(this.typeKey(s.type), 26)}</span>
+                    <span class="sp-thumb-title">${this.escapeHtml(s.question)}</span>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </aside>
+
+          <!-- Centro: Vista previa en vivo de la diapositiva -->
+          <main class="sp-studio-canvas-area">
+            ${this.renderPresenterView(slide, stats)}
+          </main>
+
+          <!-- Derecha: Panel editor en tiempo real -->
+          <aside class="sp-studio-editor">
+            <div class="sp-studio-editor-head">
+              <div class="sp-type-select-wrap">
+                <span class="sp-type-lead-ico">${this.e3d(this.typeKey(slide.type), 19)}</span>
+                <select id="sp-slide-type-select" class="sp-type-select" style="padding-left: 2.25rem;" aria-label="Tipo de diapositiva" onchange="window.SlidesPollView.changeActiveSlideType(this.value)">
+                  <option value="scales" ${slide.type === 'scales' || !slide.type ? 'selected' : ''}>Escalas</option>
+                  <option value="multiple" ${slide.type === 'multiple' ? 'selected' : ''}>Opción Múltiple</option>
+                  <option value="ranking" ${slide.type === 'ranking' ? 'selected' : ''}>Ranking</option>
+                  <option value="wordcloud" ${slide.type === 'wordcloud' ? 'selected' : ''}>Nube de Palabras</option>
+                </select>
+                <span class="sp-type-arrow" aria-hidden="true">▾</span>
+              </div>
+              <button type="button" class="sp-btn sp-btn-ghost" style="padding:0.28rem 0.6rem; font-size:0.75rem; flex-shrink:0;" onclick="window.SlidesPollView.resetVotes()">${this.e3d('reset', 15)} Reiniciar</button>
+            </div>
+            ${this.renderEditorPanel(slide)}
+          </aside>
+        </div>
+      </div>
+    `;
+    this.saveLocalState();
+  },
+
+  renderWizard() {
+    if (this.wizardStep === 1) {
+      return `
+        <div class="sp-shell animate-fade-in">
+          <div class="sp-wizard-card">
+            <div class="sp-wizard-top">
+              <button type="button" class="sp-btn sp-btn-ghost" onclick="window.appRouter.navigate('home')">← Volver al Inicio</button>
+              <div class="sp-wizard-steps">
+                <span class="sp-step-pill active">1. Tipo de Diapositiva</span>
+                <span class="sp-step-sep">→</span>
+                <span class="sp-step-pill">2. Título y Portada</span>
+                <span class="sp-step-sep">→</span>
+                <span class="sp-step-pill">3. Crear Diapositivas</span>
+              </div>
+            </div>
+
+            <div class="sp-wizard-head">
+              <h1>¿Qué tipo de diapositiva quieres crear?</h1>
+              <p>Elige el formato interactivo para que tus participantes respondan en vivo desde su celular o PC.</p>
+            </div>
+
+            <div class="sp-type-grid">
+              <button type="button" class="sp-type-card ${this.selectedType === 'scales' ? 'selected' : ''}" onclick="window.SlidesPollView.chooseWizardType('scales')">
+                <div class="sp-type-icon" style="background: linear-gradient(135deg, #2563eb, #06b6d4);">${this.e3d('chart', 36)}</div>
+                <h3>Diapositiva de Encuestas</h3>
+                <p>Preguntas con escalas, opción múltiple o ranking cuyas gráficas se actualizan en tiempo real con cada respuesta.</p>
+                <span class="sp-type-cta">Elegir Encuestas →</span>
+              </button>
+
+              <button type="button" class="sp-type-card ${this.selectedType === 'wordcloud' ? 'selected' : ''}" onclick="window.SlidesPollView.chooseWizardType('wordcloud')">
+                <div class="sp-type-icon" style="background: linear-gradient(135deg, #ec4899, #8b5cf6);">${this.e3d('cloud', 36)}</div>
+                <h3>Diapositiva Nube de Palabras</h3>
+                <p>Lluvia de ideas en vivo: cada participante envía palabras clave y las más repetidas crecen en tamaño y color en la diapositiva.</p>
+                <span class="sp-type-cta">Elegir Nube de Palabras →</span>
+              </button>
+            </div>
+
+            <div class="sp-wizard-join-bar">
+              <span>${this.e3d('phone', 20)} ¿Eres participante y tienes un código para votar?</span>
+              <div style="display:flex; gap:0.5rem; align-items:center;">
+                <input type="text" id="sp-join-pin-input" placeholder="Ingresa el código (8 dígitos)" maxlength="10" />
+                <button type="button" class="sp-btn sp-btn-primary" onclick="window.SlidesPollView.joinByPinInput()">Entrar a votar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Paso 2: Título, Descripción Breve y Portada
+    const typeLabel = this.selectedType === 'wordcloud'
+      ? `${this.e3d('cloud', 16)} Nube de Palabras`
+      : `${this.e3d('chart', 16)} Encuesta en Diapositivas`;
+    return `
+      <div class="sp-shell animate-fade-in">
+        <div class="sp-wizard-card">
+          <div class="sp-wizard-top">
+            <button type="button" class="sp-btn sp-btn-ghost" onclick="window.SlidesPollView.wizardStep = 1; window.SlidesPollView.render();">← Cambiar tipo</button>
+            <div class="sp-wizard-steps">
+              <span class="sp-step-pill done">1. ${typeLabel}</span>
+              <span class="sp-step-sep">→</span>
+              <span class="sp-step-pill active">2. Título y Portada</span>
+              <span class="sp-step-sep">→</span>
+              <span class="sp-step-pill">3. Crear Diapositivas</span>
+            </div>
+          </div>
+
+          <div class="sp-wizard-head">
+            <h1>Configura tu portada</h1>
+            <p>Escribe un título claro, una descripción breve y elige la portada antes de crear tus diapositivas.</p>
+          </div>
+
+          <div class="sp-step2-grid">
+            <div class="sp-step2-form">
+              <div class="sp-field">
+                <label>Título de la presentación *</label>
+                <input type="text" id="sp-wiz-title" maxlength="80" placeholder="Ej. Diagnóstico de Herramientas Digitales" value="${this.escapeHtml(this.deckMeta.title)}" />
+              </div>
+
+              <div class="sp-field">
+                <label>Descripción breve (máx. 140 caracteres)</label>
+                <textarea id="sp-wiz-desc" rows="2" maxlength="140" placeholder="Ej. Encuesta rápida en vivo para conocer el nivel del grupo.">${this.escapeHtml(this.deckMeta.shortDesc)}</textarea>
+              </div>
+
+              <div class="sp-field">
+                <label>Portada (elige una, pega un link o sube una imagen)</label>
+                <div class="sp-cover-presets">
+                  ${this.COVER_PRESETS.map(u => `
+                    <button type="button" class="sp-preset-thumb ${this.deckMeta.coverUrl === u ? 'active' : ''}" onclick="window.SlidesPollView.selectWizardCover('${u}')">
+                      <img src="${u}" alt="Portada" />
+                    </button>
+                  `).join('')}
+                </div>
+                <div style="display:flex; gap:0.5rem; margin-top:0.5rem; flex-wrap:wrap;">
+                  <input type="text" id="sp-wiz-cover-url" style="flex:1; min-width:180px;" placeholder="https://... (opcional)" value="${this.escapeHtml(this.deckMeta.coverUrl)}" oninput="window.SlidesPollView.previewWizardCover(this.value)" />
+                  <label class="sp-btn sp-btn-outline" style="display:inline-flex; align-items:center; gap:0.35rem; margin:0;">
+                    <span>${this.e3d('folder', 16)} Subir portada</span>
+                    <input type="file" accept="image/*" style="display:none;" onchange="window.SlidesPollView.handleWizardCoverUpload(this.files[0])" />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="sp-step2-preview">
+              <div class="sp-cover-preview-card">
+                <img id="sp-wiz-cover-preview" src="${this.escapeHtml(this.deckMeta.coverUrl || 'assets/projects_ui/card_data_gov.png')}" alt="Vista previa de portada" onerror="this.src='assets/projects_ui/card_data_gov.png';" />
+                <div class="sp-cover-preview-overlay">
+                  <span class="sp-cover-badge">${typeLabel}</span>
+                  <h3 id="sp-wiz-preview-title">${this.escapeHtml(this.deckMeta.title || 'Título de tu presentación')}</h3>
+                  <p id="sp-wiz-preview-desc">${this.escapeHtml(this.deckMeta.shortDesc || 'Tu descripción breve aparecerá aquí.')}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sp-wizard-footer">
+            <button type="button" class="sp-btn sp-btn-ghost" onclick="window.SlidesPollView.wizardStep = 1; window.SlidesPollView.render();">← Atrás</button>
+            <button type="button" class="sp-btn sp-btn-primary" style="padding: 0.72rem 1.5rem; font-size: 0.95rem;" onclick="window.SlidesPollView.finishWizardToSlides()">
+              Siguiente: Crear Diapositivas →
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  chooseWizardType(type) {
+    this.selectedType = type === 'wordcloud' ? 'wordcloud' : 'scales';
+    this.wizardStep = 2;
+    this.render();
+  },
+
+  selectWizardCover(url) {
+    this.deckMeta.coverUrl = url;
+    const inp = document.getElementById('sp-wiz-cover-url');
+    if (inp) inp.value = url;
+    const img = document.getElementById('sp-wiz-cover-preview');
+    if (img) img.src = url;
+    document.querySelectorAll('.sp-preset-thumb').forEach(b => b.classList.remove('active'));
+  },
+
+  previewWizardCover(url) {
+    const clean = String(url || '').trim();
+    if (!clean) return;
+    this.deckMeta.coverUrl = clean;
+    const img = document.getElementById('sp-wiz-cover-preview');
+    if (img) img.src = clean;
+  },
+
+  handleWizardCoverUpload(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const dataUrl = String(e.target?.result || '');
+      if (!dataUrl) return;
+      this.deckMeta.coverUrl = dataUrl;
+      const img = document.getElementById('sp-wiz-cover-preview');
+      if (img) img.src = dataUrl;
+      const inp = document.getElementById('sp-wiz-cover-url');
+      if (inp) inp.value = '(Imagen cargada desde tu equipo)';
+    };
+    reader.readAsDataURL(file);
+  },
+
+  finishWizardToSlides() {
+    const title = (document.getElementById('sp-wiz-title')?.value || '').trim();
+    const shortDesc = (document.getElementById('sp-wiz-desc')?.value || '').trim().slice(0, 140);
+    const urlInp = (document.getElementById('sp-wiz-cover-url')?.value || '').trim();
+    if (!title) {
+      alert('Por favor escribe un título para tu presentación.');
+      return;
+    }
+    this.deckMeta.title = title;
+    this.deckMeta.shortDesc = shortDesc;
+    if (urlInp && !urlInp.startsWith('(')) this.deckMeta.coverUrl = urlInp;
+
+    this.pin = String(Math.floor(10000000 + Math.random() * 89999999));
+    const firstSlide = this.createDefaultSlide(this.selectedType, 1);
+    this.slides = [firstSlide];
+    this.votesBySlide = { [firstSlide.id]: {} };
+    this.activeSlideIndex = 0;
+    this.hasVotedCurrentSlide = false;
+    this.mode = 'studio';
+    this.saveLocalState();
+    this.render();
+  },
+
+  selectSlide(idx) {
+    if (idx >= 0 && idx < this.slides.length) {
+      this.activeSlideIndex = idx;
+      this.hasVotedCurrentSlide = false;
+      this.saveLocalState();
+      this.broadcastSlideState();
+      this.render();
+    }
+  },
+
+  backToWizard() {
+    this.mode = 'wizard';
+    this.wizardStep = 1;
+    this.render();
+  },
+
+  renderPresenterView(slide, stats) {
+    const isWC = slide && slide.type === 'wordcloud';
+    const isRanking = slide && slide.type === 'ranking';
+    const isMultiple = slide && slide.type === 'multiple';
+    return `
+      <div class="sp-slide-canvas">
+        <div class="sp-slide-top-code">
+          Entra a <strong>MENTIX</strong> y usa el código
+          <span class="sp-code-highlight">${this.formatPin(this.pin)}</span>
+        </div>
+
+        <div class="sp-slide-header-row">
+          <h1 class="sp-slide-question" style="${!slide.question ? 'color:#94a3b8 !important; font-weight:700 !important;' : ''}">${this.escapeHtml(slide.question || 'Tu pregunta aparecerá aquí')}</h1>
+          <div class="sp-slide-brand-mini">MENTIX</div>
+        </div>
+
+        ${isWC ? `
+          <div id="sp-wordcloud-canvas" class="sp-wordcloud-canvas">
+            ${this.renderWordCloudItems(stats)}
+          </div>
+        ` : (isRanking ? `
+          <div id="sp-ranking-board" class="sp-ranking-board">
+            ${this.renderRankingBars(stats)}
+          </div>
+        ` : (isMultiple ? `
+          <div id="sp-mc-board" class="sp-mc-board">
+            ${this.renderMultipleBars(stats)}
+          </div>
+        ` : (stats.items.length === 0 ? `
+          <div class="sp-wc-empty" style="padding: 2.5rem 1rem;">
+            <p>Agrega tus elementos a la derecha y pulsa <strong>Guardar cambios</strong> para ver las barras aquí.</p>
+          </div>
+        ` : `
+          <div class="sp-scales-board">
+            <div class="sp-axis-vert sp-axis-left">
+              <span>${this.escapeHtml(slide.minLabel || '')}</span>
+            </div>
+            <div class="sp-scales-rows">
+              ${stats.items.map(it => `
+                <div class="sp-scale-row">
+                  <div class="sp-scale-row-top">
+                    <span class="sp-scale-label">${this.escapeHtml(it.label)}</span>
+                    <span class="sp-scale-avg" id="sp-bar-avg-${it.id}">${it.avg !== null ? it.avg.toFixed(1) : ''}</span>
+                  </div>
+                  <div class="sp-scale-track">
+                    <div id="sp-bar-fill-${it.id}" class="sp-scale-fill" style="width: ${it.pct.toFixed(1)}%; background: ${it.color};"></div>
+                    <div id="sp-bar-dot-${it.id}" class="sp-scale-dot" style="left: calc(${it.pct.toFixed(1)}% - 10px); background: ${it.color}; opacity: ${it.avg !== null ? '1' : '0'};"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="sp-axis-vert sp-axis-right">
+              <span>${this.escapeHtml(slide.maxLabel || '')}</span>
+            </div>
+          </div>
+        `)))}
+
+        <div class="sp-slide-footer" style="justify-content: flex-end;">
+          <div class="sp-resp-counter">
+            <span>${this.e3d('users', 18)}</span>
+            <strong id="sp-total-responses-count">${stats.totalRespondents}</strong>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  renderMultipleBars(stats) {
+    if (!stats.items || stats.items.length === 0) {
+      return `
+        <div class="sp-wc-empty" style="padding: 2.5rem 1rem; width: 100%;">
+          <p>Agrega tus opciones a la derecha y pulsa <strong>Guardar cambios</strong> para ver las columnas aquí.</p>
+        </div>
+      `;
+    }
+    return stats.items.map(it => `
+      <div class="sp-mc-col">
+        <div class="sp-mc-bar-area">
+          <span class="sp-mc-count">${it.count}</span>
+          <div class="sp-mc-bar" style="height: ${it.count > 0 ? Math.max(6, it.pct) : 0}%; background: ${it.color};"></div>
+        </div>
+        <div class="sp-mc-baseline" style="background: ${it.color};"></div>
+        <div class="sp-mc-label">${this.escapeHtml(it.label)}</div>
+      </div>
+    `).join('');
+  },
+
+  renderRankingBars(stats) {
+    if (!stats.items || stats.items.length === 0) {
+      return `
+        <div class="sp-wc-empty" style="padding: 2.5rem 1rem;">
+          <p>Agrega tus elementos a la derecha y pulsa <strong>Guardar cambios</strong> para ver el ranking aquí.</p>
+        </div>
+      `;
+    }
+    const hasScores = !!stats.hasAnyScore || stats.totalRespondents > 0;
+    return stats.items.map((it, idx) => `
+      <div class="sp-ranking-row">
+        <div class="sp-ranking-row-head">
+          <span class="sp-ranking-label">
+            ${hasScores ? `<span class="sp-ranking-pos">${idx + 1}º</span>` : ''}
+            ${this.escapeHtml(it.label)}
+          </span>
+          ${hasScores ? `<span class="sp-ranking-score">${Number.isInteger(it.score) ? it.score : it.score.toFixed(1)} pts</span>` : ''}
+        </div>
+        <div class="sp-ranking-track" style="--rank-color: ${it.color};">
+          <div class="sp-ranking-accent" style="background: ${it.color};"></div>
+          <div class="sp-ranking-fill" style="width: ${it.pct.toFixed(1)}%; background: ${it.color};"></div>
+        </div>
+      </div>
+    `).join('');
+  },
+
+  renderWordCloudItems(stats) {
+    if (!stats.words || stats.words.length === 0) {
+      return `
+        <div class="sp-wc-empty">
+          <div style="margin-bottom:0.4rem;">${this.e3d('cloud', 46)}</div>
+          <p>Esperando palabras del público... Cambia a <strong>Vista Votante</strong> o comparte el link.</p>
+        </div>
+      `;
+    }
+    const maxC = Math.max(1, stats.maxCount || 1);
+    return stats.words.map((w, i) => {
+      const ratio = w.count / maxC;
+      const sizeRem = (1.15 + ratio * 2.35).toFixed(2);
+      const rot = (i % 5 === 1) ? '-4deg' : ((i % 5 === 3) ? '4deg' : '0deg');
+      return `
+        <span class="sp-wc-word" style="font-size:${sizeRem}rem; color:${w.color}; transform: rotate(${rot});" title="${w.count} vez/veces">
+          ${this.escapeHtml(w.word)}
+          ${w.count > 1 ? `<sup>${w.count}</sup>` : ''}
+        </span>
+      `;
+    }).join('');
+  },
+
+  renderVoterView(slide) {
+    if (this.hasVotedCurrentSlide) {
+      return `
+        <div class="sp-voter-card sp-voter-done">
+          <div class="sp-voter-brand">${this.e3d('chart', 18)} <strong>MENTIX</strong> · Votación en Vivo</div>
+          <div style="margin: 1rem 0 0.5rem;">${this.e3d('check', 52)}</div>
+          <h2 style="margin: 0 0 0.5rem; color: #0f172a; font-size: 1.5rem; font-weight: 900;">¡Tu respuesta se envió a la diapositiva!</h2>
+          <p style="color: #64748b; margin: 0 0 1.5rem;">La diapositiva en pantalla ya se actualizó en tiempo real.</p>
+          <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
+            <button type="button" class="sp-btn sp-btn-primary" onclick="window.SlidesPollView.switchMode('fullscreen')">
+              ${this.e3d('tv', 17)} Ver Diapositiva en Grande
+            </button>
+            <button type="button" class="sp-btn sp-btn-outline" onclick="window.SlidesPollView.hasVotedCurrentSlide = false; window.SlidesPollView.render();">
+              ${this.e3d('pencil', 16)} Enviar otra respuesta
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (slide && slide.type === 'wordcloud') {
+      const maxW = Math.max(1, Math.min(5, Number(slide.maxWords || 3)));
+      return `
+        <div class="sp-voter-card">
+          <div class="sp-voter-brand">${this.e3d('cloud', 18)} <strong>MENTIX</strong> · Código ${this.formatPin(this.pin)}</div>
+          <h2 class="sp-voter-question">${this.escapeHtml(slide.question)}</h2>
+          <div class="sp-voter-items">
+            ${Array.from({ length: maxW }).map((_, idx) => `
+              <div class="sp-field">
+                <label>Palabra ${idx + 1}${idx === 0 ? ' *' : ' (opcional)'}</label>
+                <input type="text" id="sp-wc-input-${idx}" maxlength="${Number(slide.maxChars || 28)}" placeholder="Escribe una palabra corta..." />
+              </div>
+            `).join('')}
+          </div>
+          <button type="button" class="sp-submit-btn" onclick="window.SlidesPollView.submitWordCloudVote()">
+            Enviar Palabras
+          </button>
+        </div>
+      `;
+    }
+
+    if (slide && slide.type === 'multiple') {
+      const baseItems = slide.items || [];
+      const countMap = {};
+      baseItems.forEach(it => { countMap[it.id] = 0; });
+      voters.forEach(v => {
+        if (v && v.choice && countMap[v.choice] !== undefined) {
+          countMap[v.choice] += 1;
+        }
+      });
+      const maxCount = Math.max(0, ...Object.values(countMap));
+      const items = baseItems.map(it => {
+        const count = countMap[it.id] || 0;
+        const pct = (totalRespondents > 0 && maxCount > 0) ? (count / maxCount) * 100 : 0;
+        return { ...it, count, pct };
+      });
+      return { totalRespondents, items };
+    }
+
+    if (slide && slide.type === 'multiple') {
+      const items = slide.items || [];
+      return `
+        <div class="sp-voter-card">
+          <div class="sp-voter-brand">${this.e3d('check', 18)} <strong>MENTIX</strong> · Código ${this.formatPin(this.pin)}</div>
+          <h2 class="sp-voter-question">${this.escapeHtml(slide.question || 'Elige una opción')}</h2>
+          <div class="sp-voter-items">
+            ${items.length === 0 ? `
+              <div class="sp-wc-empty" style="padding: 1.5rem 1rem;"><p>Aún no hay opciones disponibles.</p></div>
+            ` : items.map(it => {
+              const selected = this.voterChoice === it.id;
+              return `
+                <button type="button" class="sp-voter-mc-opt ${selected ? 'selected' : ''}" style="--mc-color:${it.color};" onclick="window.SlidesPollView.selectMultipleChoice('${it.id}')">
+                  <span class="sp-voter-mc-radio"></span>
+                  <span class="sp-voter-mc-text">${this.escapeHtml(it.label)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          ${items.length > 0 ? `
+            <button type="button" class="sp-submit-btn" onclick="window.SlidesPollView.submitMultipleVote()">
+              Enviar Respuesta
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    if (slide && slide.type === 'ranking') {
+      const items = slide.items || [];
+      if (!Array.isArray(this.voterRankOrder) || this.voterRankOrder.length !== items.length) {
+        this.voterRankOrder = items.map(it => it.id);
+      }
+      const itemById = {};
+      items.forEach(it => { itemById[it.id] = it; });
+      const ordered = this.voterRankOrder.map(id => itemById[id]).filter(Boolean);
+
+      return `
+        <div class="sp-voter-card">
+          <div class="sp-voter-brand">${this.e3d('trophy', 18)} <strong>MENTIX</strong> · Código ${this.formatPin(this.pin)}</div>
+          <h2 class="sp-voter-question">${this.escapeHtml(slide.question || 'Ordena las opciones de mayor a menor preferencia')}</h2>
+          <p style="margin:0 0 1rem; font-size:0.85rem; color:#64748b;">Usa las flechas ↑ ↓ para ordenar del <strong>1º</strong> al <strong>${ordered.length}º</strong> lugar.</p>
+          <div class="sp-voter-items">
+            ${ordered.length === 0 ? `
+              <div class="sp-wc-empty" style="padding: 1.5rem 1rem;"><p>Aún no hay elementos para ordenar.</p></div>
+            ` : ordered.map((it, idx) => `
+              <div class="sp-voter-rank-item">
+                <span class="sp-voter-rank-badge" style="background:${it.color};">${idx + 1}º</span>
+                <span class="sp-voter-rank-label">${this.escapeHtml(it.label)}</span>
+                <div class="sp-voter-rank-arrows">
+                  <button type="button" class="sp-rank-move-btn" ${idx === 0 ? 'disabled' : ''} onclick="window.SlidesPollView.moveRankItem(${idx}, -1)" title="Subir">↑</button>
+                  <button type="button" class="sp-rank-move-btn" ${idx === ordered.length - 1 ? 'disabled' : ''} onclick="window.SlidesPollView.moveRankItem(${idx}, 1)" title="Bajar">↓</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          ${ordered.length > 0 ? `
+            <button type="button" class="sp-submit-btn" onclick="window.SlidesPollView.submitRankingVote()">
+              Enviar Ranking
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    const min = Number(slide.min ?? 0);
+    const max = Number(slide.max ?? 4);
+    const mid = Math.round((min + max) / 2);
+
+    return `
+      <div class="sp-voter-card">
+        <div class="sp-voter-brand">${this.e3d('chart', 18)} <strong>MENTIX</strong> · Código ${this.formatPin(this.pin)}</div>
+        <h2 class="sp-voter-question">${this.escapeHtml(slide.question)}</h2>
+
+        <div class="sp-voter-items">
+          ${slide.items.map(it => {
+            const isSkipped = !!this.voterSkipped[it.id];
+            const val = this.voterDraft[it.id] !== undefined ? Number(this.voterDraft[it.id]) : mid;
+            return `
+              <div class="sp-voter-item ${isSkipped ? 'is-skipped' : ''}">
+                <div class="sp-voter-item-head">
+                  <span class="sp-voter-item-title">${this.escapeHtml(it.label)}</span>
+                  <button type="button" class="sp-skip-btn ${isSkipped ? 'active' : ''}" onclick="window.SlidesPollView.toggleSkip('${it.id}')">
+                    ${isSkipped ? 'Omitido' : 'Omitir'}
+                  </button>
+                </div>
+                <div class="sp-voter-val-label" id="sp-voter-val-${it.id}" style="color: ${it.color};">
+                  ${isSkipped ? 'Omitido' : val}
+                </div>
+                <div class="sp-voter-slider-row">
+                  <span class="sp-bound-num">${min}</span>
+                  <input type="range" min="${min}" max="${max}" step="1" value="${val}" ${isSkipped ? 'disabled' : ''} style="accent-color: ${it.color};" oninput="window.SlidesPollView.setDraftValue('${it.id}', this.value)" />
+                  <span class="sp-bound-num">${max}</span>
+                </div>
+                <div class="sp-voter-bounds-text">
+                  <span>${this.escapeHtml(slide.minLabel || '')}</span>
+                  <span>${this.escapeHtml(slide.maxLabel || '')}</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <button type="button" class="sp-submit-btn" onclick="window.SlidesPollView.submitVote()">
+          Enviar Respuesta
+        </button>
+      </div>
+    `;
+  },
+
+  renderEditorPanel(slide) {
+    if (slide && slide.type === 'wordcloud') {
+      return `
+        <div class="sp-editor-panel">
+          <div class="sp-editor-grid">
+            <div class="sp-field" style="grid-column: 1 / -1;">
+              <label>Pregunta para la Nube de Palabras</label>
+              <input type="text" id="sp-ed-question" placeholder="Escribe tu pregunta..." value="${this.escapeHtml(slide.question)}" oninput="window.SlidesPollView.livePreviewEditor()" />
+            </div>
+            <div class="sp-field" style="grid-column: 1 / -1;">
+              <label>Palabras por persona</label>
+              <input type="number" id="sp-ed-maxwords" placeholder="Ej. 3" value="${slide.maxWords !== '' && slide.maxWords !== undefined ? Number(slide.maxWords) : ''}" min="1" max="5" oninput="window.SlidesPollView.livePreviewEditor()" />
+            </div>
+          </div>
+          <div style="display: flex; justify-content: flex-end; margin-top: 0.75rem;">
+            <button type="button" id="sp-save-editor-btn" class="sp-btn sp-btn-primary" style="width:100%;" onclick="window.SlidesPollView.saveEditorChanges()">${this.e3d('save', 17)} Guardar cambios</button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (slide && slide.type === 'multiple') {
+      return `
+        <div class="sp-editor-panel">
+          <div class="sp-editor-grid">
+            <div class="sp-field" style="grid-column: 1 / -1;">
+              <label>Pregunta de Opción Múltiple</label>
+              <input type="text" id="sp-ed-question" placeholder="Escribe tu pregunta..." value="${this.escapeHtml(slide.question)}" oninput="window.SlidesPollView.livePreviewEditor()" />
+            </div>
+            <div class="sp-field" style="grid-column: 1 / -1;">
+              <label>Opciones (una por línea)</label>
+              <textarea id="sp-ed-items" rows="5" placeholder="Escribe cada opción en una línea..." oninput="window.SlidesPollView.livePreviewEditor()">${(slide.items || []).map(i => this.escapeHtml(i.label)).join('\n')}</textarea>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: flex-end; margin-top: 0.75rem;">
+            <button type="button" id="sp-save-editor-btn" class="sp-btn sp-btn-primary" style="width:100%;" onclick="window.SlidesPollView.saveEditorChanges()">${this.e3d('save', 17)} Guardar cambios</button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (slide && slide.type === 'ranking') {
+      const items = slide.items || [];
+      const rankPts = Array.isArray(slide.rankPoints) ? slide.rankPoints : [];
+      const n = items.length;
+      return `
+        <div class="sp-editor-panel">
+          <div class="sp-editor-grid">
+            <div class="sp-field" style="grid-column: 1 / -1;">
+              <label>Título / Pregunta del Ranking</label>
+              <input type="text" id="sp-ed-question" placeholder="Escribe tu pregunta..." value="${this.escapeHtml(slide.question)}" oninput="window.SlidesPollView.livePreviewEditor()" />
+            </div>
+            <div class="sp-field" style="grid-column: 1 / -1;">
+              <label>Opciones a ordenar (una por línea)</label>
+              <textarea id="sp-ed-items" rows="4" placeholder="Escribe cada opción en una línea..." oninput="window.SlidesPollView.livePreviewEditor()">${items.map(i => this.escapeHtml(i.label)).join('\n')}</textarea>
+            </div>
+            <div id="sp-rank-positions-box" class="sp-field" style="grid-column: 1 / -1;">
+              ${this.renderRankPositionsHtml(slide)}
+            </div>
+          </div>
+          <div style="display: flex; justify-content: flex-end; margin-top: 0.75rem;">
+            <button type="button" id="sp-save-editor-btn" class="sp-btn sp-btn-primary" style="width:100%;" onclick="window.SlidesPollView.saveEditorChanges()">${this.e3d('save', 17)} Guardar cambios</button>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="sp-editor-panel">
+        <div class="sp-editor-grid">
+          <div class="sp-field" style="grid-column: 1 / -1;">
+            <label>Título / Pregunta de la Diapositiva</label>
+            <input type="text" id="sp-ed-question" placeholder="Escribe tu pregunta..." value="${this.escapeHtml(slide.question)}" oninput="window.SlidesPollView.livePreviewEditor()" />
+          </div>
+          <div class="sp-field">
+            <label>Valor mínimo</label>
+            <input type="number" id="sp-ed-min" placeholder="0" value="${slide.min !== '' && slide.min !== undefined ? Number(slide.min) : ''}" min="0" max="1" oninput="window.SlidesPollView.livePreviewEditor()" />
+          </div>
+          <div class="sp-field">
+            <label>Valor máximo</label>
+            <input type="number" id="sp-ed-max" placeholder="4" value="${slide.max !== '' && slide.max !== undefined ? Number(slide.max) : ''}" min="3" max="10" oninput="window.SlidesPollView.livePreviewEditor()" />
+          </div>
+          <div class="sp-field">
+            <label>Etiqueta izquierda</label>
+            <input type="text" id="sp-ed-min-label" placeholder="Ej. En desacuerdo" value="${this.escapeHtml(slide.minLabel || '')}" oninput="window.SlidesPollView.livePreviewEditor()" />
+          </div>
+          <div class="sp-field">
+            <label>Etiqueta derecha</label>
+            <input type="text" id="sp-ed-max-label" placeholder="Ej. De acuerdo" value="${this.escapeHtml(slide.maxLabel || '')}" oninput="window.SlidesPollView.livePreviewEditor()" />
+          </div>
+          <div class="sp-field" style="grid-column: 1 / -1;">
+            <label>Elementos a valorar (uno por línea)</label>
+            <textarea id="sp-ed-items" rows="4" placeholder="Escribe cada opción en una línea..." oninput="window.SlidesPollView.livePreviewEditor()">${(slide.items || []).map(i => this.escapeHtml(i.label)).join('\n')}</textarea>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: flex-end; margin-top: 0.75rem;">
+          <button type="button" id="sp-save-editor-btn" class="sp-btn sp-btn-primary" style="width:100%;" onclick="window.SlidesPollView.saveEditorChanges()">${this.e3d('save', 17)} Guardar cambios</button>
+        </div>
+      </div>
+    `;
+  },
+
+  switchMode(nextMode) {
+    this.mode = nextMode;
+    this.render();
+  },
+
+  toggleEditPanel() {
+    this.editing = !this.editing;
+    this.render();
+  },
+
+  changeActiveSlideType(nextType) {
+    const slide = this.getActiveSlide();
+    if (!slide) return;
+    const allowed = ['scales', 'multiple', 'ranking', 'wordcloud'];
+    const targetType = allowed.includes(nextType) ? nextType : 'scales';
+    if (slide.type === targetType) return;
+
+    slide.type = targetType;
+    if (targetType === 'wordcloud') {
+      if (slide.maxWords === undefined) slide.maxWords = '';
+    } else if (targetType === 'ranking' || targetType === 'multiple') {
+      if (!Array.isArray(slide.items)) slide.items = [];
+    } else {
+      if (slide.min === undefined) slide.min = '';
+      if (slide.max === undefined) slide.max = '';
+      if (slide.minLabel === undefined) slide.minLabel = '';
+      if (slide.maxLabel === undefined) slide.maxLabel = '';
+      if (!Array.isArray(slide.items)) slide.items = [];
+    }
+
+    this.voterDraft = {};
+    this.voterSkipped = {};
+    this.voterRankOrder = null;
+    this.voterChoice = null;
+    this.hasVotedCurrentSlide = false;
+    this.saveLocalState();
+    this.broadcastSlideState();
+    this.render();
+  },
+
+  applyEditorInputsToSlide(slide) {
+    if (!slide) return;
+    const q = (document.getElementById('sp-ed-question')?.value || '').trim();
+    slide.question = q;
+
+    if (slide.type === 'wordcloud') {
+      const mwRaw = (document.getElementById('sp-ed-maxwords')?.value || '').trim();
+      slide.maxWords = mwRaw ? Math.max(1, Math.min(5, Number(mwRaw))) : '';
+    } else if (slide.type === 'ranking') {
+      const prevItems = Array.isArray(slide.items) ? slide.items : [];
+      const rawItems = (document.getElementById('sp-ed-items')?.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      slide.items = rawItems.map((label, idx) => ({
+        id: (prevItems[idx] && prevItems[idx].id) ? prevItems[idx].id : ('it_' + (idx + 1)),
+        label,
+        color: this.COLORS[idx % this.COLORS.length]
+      }));
+      if (!Array.isArray(slide.rankPoints)) slide.rankPoints = [];
+      this.voterRankOrder = slide.items.map(i => i.id);
+    } else if (slide.type === 'multiple') {
+      const prevItems = Array.isArray(slide.items) ? slide.items : [];
+      const rawItems = (document.getElementById('sp-ed-items')?.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      slide.items = rawItems.map((label, idx) => ({
+        id: (prevItems[idx] && prevItems[idx].id) ? prevItems[idx].id : ('it_' + (idx + 1)),
+        label,
+        color: this.COLORS[idx % this.COLORS.length]
+      }));
+      this.voterChoice = null;
+    } else {
+      const prevItems = Array.isArray(slide.items) ? slide.items : [];
+      const minRaw = (document.getElementById('sp-ed-min')?.value || '').trim();
+      const maxRaw = (document.getElementById('sp-ed-max')?.value || '').trim();
+      const min = minRaw !== '' ? Number(minRaw) : 0;
+      const max = maxRaw !== '' ? Math.max(min + 2, Number(maxRaw)) : 4;
+      const minL = (document.getElementById('sp-ed-min-label')?.value || '').trim();
+      const maxL = (document.getElementById('sp-ed-max-label')?.value || '').trim();
+      const rawItems = (document.getElementById('sp-ed-items')?.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      slide.min = minRaw !== '' ? min : '';
+      slide.max = maxRaw !== '' ? max : '';
+      slide.minLabel = minL;
+      slide.maxLabel = maxL;
+      slide.items = rawItems.map((label, idx) => ({
+        id: (prevItems[idx] && prevItems[idx].id) ? prevItems[idx].id : ('it_' + (idx + 1)),
+        label,
+        color: this.COLORS[idx % this.COLORS.length]
+      }));
+    }
+  },
+
+  setRankPositionPoints(posIdx, val) {
+    const slide = this.getActiveSlide();
+    if (!slide) return;
+    if (!Array.isArray(slide.rankPoints)) slide.rankPoints = [];
+    const clean = String(val ?? '').trim();
+    slide.rankPoints[posIdx] = clean === '' ? '' : Number(clean);
+    this.saveLocalState();
+    this.broadcastSlideState();
+    const canvasArea = document.querySelector('.sp-studio-canvas-area');
+    if (canvasArea) {
+      canvasArea.innerHTML = this.renderPresenterView(slide, this.computeSlideStats(slide));
+    }
+  },
+
+  livePreviewEditor() {
+    const slide = this.getActiveSlide();
+    if (!slide) return;
+    this.applyEditorInputsToSlide(slide);
+    this.saveLocalState();
+    this.broadcastSlideState();
+
+    const canvasArea = document.querySelector('.sp-studio-canvas-area');
+    if (canvasArea) {
+      const stats = this.computeSlideStats(slide);
+      canvasArea.innerHTML = this.renderPresenterView(slide, stats);
+    }
+    const activeThumbTitle = document.querySelector('.sp-thumb-item.active .sp-thumb-title');
+    if (activeThumbTitle) {
+      activeThumbTitle.textContent = slide.question || '';
+    }
+    if (slide.type === 'ranking') {
+      const posBox = document.getElementById('sp-rank-positions-box');
+      if (posBox) posBox.innerHTML = this.renderRankPositionsHtml(slide);
+    }
+  },
+
+  renderRankPositionsHtml(slide) {
+    const items = (slide && Array.isArray(slide.items)) ? slide.items : [];
+    const n = items.length;
+    if (n === 0) return '';
+    const rankPts = Array.isArray(slide.rankPoints) ? slide.rankPoints : [];
+    return `
+      <label>Puntos por puesto (según posición que elija el votante)</label>
+      <div class="sp-scale-ed-list">
+        ${items.map((_, idx) => {
+          const val = (rankPts[idx] !== undefined && rankPts[idx] !== null) ? rankPts[idx] : '';
+          return `
+            <div class="sp-scale-ed-row">
+              <span class="sp-scale-ed-name">${idx + 1}º puesto</span>
+              <input type="number" class="sp-scale-ed-pts" placeholder="${Math.max(1, n - idx)}" min="0" step="any" value="${val}" oninput="window.SlidesPollView.setRankPositionPoints(${idx}, this.value)" />
+              <span style="font-size:0.76rem; color:#64748b; font-weight:700;">pts</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  },
+
+  saveEditorChanges() {
+    const slide = this.getActiveSlide();
+    if (!slide) return;
+    this.applyEditorInputsToSlide(slide);
+    if (slide.type === 'wordcloud' && !slide.maxWords) slide.maxWords = 3;
+    if ((slide.type === 'scales' || !slide.type)) {
+      if (slide.min === '') slide.min = 0;
+      if (slide.max === '') slide.max = 4;
+    }
+
+    this.editing = false;
+    this.saveLocalState();
+    this.broadcastSlideState();
+    this.render();
+
+    const btn = document.getElementById('sp-save-editor-btn');
+    if (btn) {
+      btn.innerHTML = `${this.e3d('check', 16)} ¡Cambios guardados!`;
+      setTimeout(() => {
+        const b = document.getElementById('sp-save-editor-btn');
+        if (b) b.innerHTML = `${this.e3d('save', 17)} Guardar cambios`;
+      }, 1400);
+    }
+  },
+
+  setDraftValue(itemId, val) {
+    this.voterDraft[itemId] = Number(val);
+    const lbl = document.getElementById(`sp-voter-val-${itemId}`);
+    if (lbl) lbl.textContent = String(val);
+  },
+
+  toggleSkip(itemId) {
+    this.voterSkipped[itemId] = !this.voterSkipped[itemId];
+    this.render();
+  },
+
+  moveRankItem(idx, dir) {
+    if (!Array.isArray(this.voterRankOrder)) return;
+    const nextIdx = idx + dir;
+    if (nextIdx < 0 || nextIdx >= this.voterRankOrder.length) return;
+    const copy = this.voterRankOrder.slice();
+    const tmp = copy[idx];
+    copy[idx] = copy[nextIdx];
+    copy[nextIdx] = tmp;
+    this.voterRankOrder = copy;
+    this.render();
+  },
+
+  selectMultipleChoice(itemId) {
+    this.voterChoice = itemId;
+    this.render();
+  },
+
+  submitMultipleVote() {
+    const slide = this.getActiveSlide();
+    if (!slide || !this.voterChoice) {
+      alert('Por favor selecciona una opción.');
+      return;
+    }
+    const choice = this.voterChoice;
+    if (!this.votesBySlide[slide.id]) this.votesBySlide[slide.id] = {};
+    this.votesBySlide[slide.id][this._voterId] = { choice, ts: Date.now() };
+    this.hasVotedCurrentSlide = true;
+    this.saveLocalState();
+    this.broadcastVote(slide.id, { choice });
+    this.render();
+  },
+
+  submitRankingVote() {
+    const slide = this.getActiveSlide();
+    if (!slide || !Array.isArray(this.voterRankOrder) || this.voterRankOrder.length === 0) return;
+    const ranking = this.voterRankOrder.slice();
+    if (!this.votesBySlide[slide.id]) this.votesBySlide[slide.id] = {};
+    this.votesBySlide[slide.id][this._voterId] = { ranking, ts: Date.now() };
+    this.hasVotedCurrentSlide = true;
+    this.saveLocalState();
+    this.broadcastVote(slide.id, { ranking });
+    this.render();
+  },
+
+  submitVote() {
+    const slide = this.getActiveSlide();
+    if (!slide) return;
+    const min = Number(slide.min ?? 0);
+    const max = Number(slide.max ?? 4);
+    const mid = Math.round((min + max) / 2);
+
+    const values = {};
+    slide.items.forEach(it => {
+      values[it.id] = this.voterSkipped[it.id] ? null : (this.voterDraft[it.id] !== undefined ? Number(this.voterDraft[it.id]) : mid);
+    });
+
+    if (!this.votesBySlide[slide.id]) this.votesBySlide[slide.id] = {};
+    this.votesBySlide[slide.id][this._voterId] = { values, ts: Date.now() };
+    this.hasVotedCurrentSlide = true;
+    this.saveLocalState();
+    this.broadcastVote(slide.id, { values });
+    this.render();
+  },
+
+  submitWordCloudVote() {
+    const slide = this.getActiveSlide();
+    if (!slide) return;
+    const maxW = Math.max(1, Math.min(5, Number(slide.maxWords || 3)));
+    const words = [];
+    for (let i = 0; i < maxW; i++) {
+      const val = (document.getElementById(`sp-wc-input-${i}`)?.value || '').trim();
+      if (val) words.push(val);
+    }
+    if (words.length === 0) {
+      alert('Escribe al menos una palabra antes de enviar.');
+      return;
+    }
+    if (!this.votesBySlide[slide.id]) this.votesBySlide[slide.id] = {};
+    this.votesBySlide[slide.id][this._voterId] = { words, ts: Date.now() };
+    this.hasVotedCurrentSlide = true;
+    this.saveLocalState();
+    this.broadcastVote(slide.id, { words });
+    this.render();
+  },
+
+  resetVotes() {
+    const slide = this.getActiveSlide();
+    if (!slide) return;
+    this.votesBySlide[slide.id] = {};
+    this.hasVotedCurrentSlide = false;
+    this.saveLocalState();
+    if (this.bc) { try { this.bc.postMessage({ type: 'SLIDE_RESET_VOTES', pin: this.pin, slideId: slide.id }); } catch (e) {} }
+    if (this.mqttClient && this.mqttClient.connected) {
+      try { this.mqttClient.publish(`mentix/slides_poll/${this.pin}/votes`, JSON.stringify({ type: 'SLIDE_RESET_VOTES', pin: this.pin, slideId: slide.id }), { qos: 0 }); } catch (e) {}
+    }
+    this.render();
+  },
+
+  addNewSlide(type = 'scales') {
+    const s = this.createDefaultSlide(type, this.slides.length + 1);
+    this.slides.push(s);
+    this.votesBySlide[s.id] = {};
+    this.activeSlideIndex = this.slides.length - 1;
+    this.editing = true;
+    this.saveLocalState();
+    this.broadcastSlideState();
+    this.render();
+  },
+
+  prevSlide() {
+    if (this.activeSlideIndex > 0) {
+      this.activeSlideIndex--;
+      this.hasVotedCurrentSlide = false;
+      this.saveLocalState();
+      this.broadcastSlideState();
+      this.render();
+    }
+  },
+
+  nextSlide() {
+    if (this.activeSlideIndex < this.slides.length - 1) {
+      this.activeSlideIndex++;
+      this.hasVotedCurrentSlide = false;
+      this.saveLocalState();
+      this.broadcastSlideState();
+      this.render();
+    }
+  },
+
+  joinByPinInput() {
+    const inp = document.getElementById('sp-join-pin-input');
+    const clean = (inp ? inp.value : '').replace(/\D/g, '').trim();
+    if (!clean || clean.length < 4) {
+      alert('Ingresa el código de la diapositiva (ej. 96412472).');
+      return;
+    }
+    this.slides = [];
+    this.votesBySlide = {};
+    this.hasVotedCurrentSlide = false;
+    this.mode = 'vote';
+    this.initDefaults(clean);
+    this.connectRealtime();
+    this.render();
+  },
+
+  copyShareLink() {
+    const url = this.getVoteShareUrl();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        alert(`✅ Enlace copiado:\n${url}\n\nCompártelo para que voten y la diapositiva se actualice en vivo.`);
+      }).catch(() => prompt('Copia este enlace para votar:', url));
+    } else {
+      prompt('Copia este enlace para votar:', url);
+    }
+  },
+
+  escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+};

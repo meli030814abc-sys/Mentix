@@ -4163,55 +4163,6 @@ window.ProjectsView = {
                       oninput="window.ProjectsView.handleSearch(this.value)"
                     />
                   </div>
-
-                  <!-- Botones de acción principales de Proyectos -->
-                  <div class="mentix-banner-action-row saas-hero-actions-bar">
-                    <button 
-                      type="button" 
-                      onclick="window.ProjectsView.openJoinProjectModal()" 
-                      title="Unirse a un código"
-                      class="mentix-hero-action-btn"
-                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #f72585 0%, #b5179e 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.5rem 1.15rem; font-size: 0.86rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(247, 37, 133, 0.45); transition: all 0.2s ease; white-space: nowrap;"
-                    >
-                      <span>🎮</span>
-                      <span>Unirse a un código</span>
-                    </button>
-
-                    <button 
-                      type="button" 
-                      onclick="window.ProjectsView.openCreateProjectModal()" 
-                      title="Crear Proyecto (Disponible para todos los estudiantes y docentes)"
-                      class="mentix-hero-action-btn"
-                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #00d2ff 0%, #0077ff 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.5rem 1.15rem; font-size: 0.86rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(0, 180, 255, 0.48); transition: all 0.2s ease; white-space: nowrap;"
-                    >
-                      <span>➕</span>
-                      <span>Crear Proyecto</span>
-                    </button>
-
-                    ${isTeacherOrAdmin ? `
-                    <button 
-                      type="button" 
-                      onclick="window.ProjectsView.openCreateCodeModal()" 
-                      title="Crear Código de Proyecto (Exclusivo Profesores y Administradores)"
-                      class="mentix-hero-action-btn"
-                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.5rem 1.15rem; font-size: 0.86rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.45); transition: all 0.2s ease; white-space: nowrap;"
-                    >
-                      <span>🔑</span>
-                      <span>Crear Código</span>
-                    </button>
-                    ` : ''}
-
-                    <button 
-                      type="button" 
-                      onclick="window.appRouter.openCategoryModal ? window.appRouter.openCategoryModal() : null" 
-                      title="Categorías"
-                      class="mentix-hero-action-btn"
-                      style="display: inline-flex; align-items: center; gap: 0.45rem; background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); color: #ffffff; border: none; border-radius: 9999px; padding: 0.5rem 1.15rem; font-size: 0.86rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(79, 70, 229, 0.45); transition: all 0.2s ease; white-space: nowrap;"
-                    >
-                      <span>🏷️</span>
-                      <span>Categorías</span>
-                    </button>
-                  </div>
                 </div>
 
                 <!-- Espacio derecho abierto para lucir la escena 3D integrada en el fondo galaxia -->
@@ -4219,6 +4170,55 @@ window.ProjectsView = {
               </div>
             </div>
           </section>
+
+          <!-- TARJETAS NEÓN DE ACCIÓN (ESTILO INICIO MENTIX, ARRIBA DE LAS CATEGORÍAS Y FUERA DEL BANNER) -->
+          <div class="saas-neon-actions-grid">
+            <button type="button" class="saas-neon-action-card neon-pink" onclick="window.ProjectsView.openJoinProjectModal()">
+              <div class="saas-neon-card-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13" r="1"/></svg>
+              </div>
+              <div class="saas-neon-card-text">
+                <strong>Unirse a un código</strong>
+                <span>Ingresa con tu PIN de proyecto</span>
+              </div>
+              <div class="saas-neon-card-arrow" aria-hidden="true">→</div>
+            </button>
+
+            <button type="button" class="saas-neon-action-card neon-cyan" onclick="window.ProjectsView.openCreateProjectModal()">
+              <div class="saas-neon-card-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+              </div>
+              <div class="saas-neon-card-text">
+                <strong>Crear Proyecto</strong>
+                <span>Diseña y publica tu proyecto</span>
+              </div>
+              <div class="saas-neon-card-arrow" aria-hidden="true">→</div>
+            </button>
+
+            ${isTeacherOrAdmin ? `
+            <button type="button" class="saas-neon-action-card neon-green" onclick="window.ProjectsView.openCreateCodeModal()">
+              <div class="saas-neon-card-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l8-8"/><path d="M16 7l3 3"/><path d="M19 4l2 2"/></svg>
+              </div>
+              <div class="saas-neon-card-text">
+                <strong>Crear Código</strong>
+                <span>Genera accesos para tu grupo</span>
+              </div>
+              <div class="saas-neon-card-arrow" aria-hidden="true">→</div>
+            </button>
+            ` : ''}
+
+            <button type="button" class="saas-neon-action-card neon-purple" onclick="window.appRouter.openCategoryModal ? window.appRouter.openCategoryModal() : null">
+              <div class="saas-neon-card-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>
+              </div>
+              <div class="saas-neon-card-text">
+                <strong>Categorías</strong>
+                <span>Explora temas y áreas</span>
+              </div>
+              <div class="saas-neon-card-arrow" aria-hidden="true">→</div>
+            </button>
+          </div>
 
 
           <!-- CONTROLS & FILTER TABS -->
@@ -4433,31 +4433,31 @@ window.ProjectsView = {
                 })()}
               </div>
 
-              <!-- Widget 2: Accesos Rápidos -->
+              <!-- Widget 2: Accesos Rápidos (Emojis 3D con resplandor neón) -->
               <div class="saas-widget-card">
                 <div class="saas-widget-header">
-                  <span class="widget-head-icon">⚡</span>
+                  <span class="widget-head-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/High%20voltage/3D/high_voltage_3d.png" alt="⚡" width="22" height="22" style="display:block; filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.85));" /></span>
                   <span class="widget-head-title">Accesos Rápidos</span>
                 </div>
 
                 <div class="saas-quick-grid">
                   <button class="quick-mini-card mini-purple" onclick="window.appRouter.navigate('home')">
-                    <span class="quick-mini-icon">📅</span>
+                    <span class="quick-mini-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Calendar/3D/calendar_3d.png" alt="📅" class="quick-3d-emoji" /></span>
                     <span class="quick-mini-label">Mis Evaluaciones</span>
                   </button>
 
                   <button class="quick-mini-card mini-green" onclick="window.ProjectsView.filterCategory('all')">
-                    <span class="quick-mini-icon">📖</span>
+                    <span class="quick-mini-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Open%20book/3D/open_book_3d.png" alt="📖" class="quick-3d-emoji" /></span>
                     <span class="quick-mini-label">Recursos Didácticos</span>
                   </button>
 
                   <button class="quick-mini-card mini-peach" onclick="window.ProjectsView.openCommunity()">
-                    <span class="quick-mini-icon">👥</span>
+                    <span class="quick-mini-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Busts%20in%20silhouette/3D/busts_in_silhouette_3d.png" alt="👥" class="quick-3d-emoji" /></span>
                     <span class="quick-mini-label">Comunidad MENTIX</span>
                   </button>
 
                   <button class="quick-mini-card mini-blue" onclick="window.appRouter.navigate('home')">
-                    <span class="quick-mini-icon">📊</span>
+                    <span class="quick-mini-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Bar%20chart/3D/bar_chart_3d.png" alt="📊" class="quick-3d-emoji" /></span>
                     <span class="quick-mini-label">Reportes</span>
                   </button>
                 </div>

@@ -355,6 +355,21 @@ window.HomeView = {
               <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </span>
           </button>
+
+          <button type="button" class="mx2-action-card mx2-action-emerald" onclick="window.appRouter.navigate('slides-poll')">
+            <div class="mx2-action-left">
+              <div class="mx2-action-icon">
+                <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="13" y2="12"/></svg>
+              </div>
+              <div>
+                <div class="mx2-action-title">Diapositivas</div>
+                <div class="mx2-action-sub">Encuestas en vivo<br/>en tiempo real</div>
+              </div>
+            </div>
+            <span class="mx2-action-arrow">
+              <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+          </button>
         </div>
 
 

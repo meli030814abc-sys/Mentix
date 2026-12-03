@@ -707,6 +707,11 @@ class AppRouter {
         if (window.PresentationView) window.PresentationView.render(params);
         break;
 
+      case 'slides-poll':
+        document.getElementById('view-slides-poll')?.classList.add('active');
+        if (window.SlidesPollView) window.SlidesPollView.render(params);
+        break;
+
       case 'video':
         document.getElementById('view-video')?.classList.add('active');
         if (window.VideoProjectView) window.VideoProjectView.render(params);

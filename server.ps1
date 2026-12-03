@@ -14,6 +14,11 @@ $mimeTypes = @{
     ".gif"  = "image/gif"
     ".svg"  = "image/svg+xml"
     ".ico"  = "image/x-icon"
+    ".webp" = "image/webp"
+    ".woff" = "font/woff"
+    ".woff2"= "font/woff2"
+    ".pdf"  = "application/pdf"
+    ".zip"  = "application/zip"
     ".mp3"  = "audio/mpeg"
     ".wav"  = "audio/wav"
     ".mp4"  = "video/mp4"
@@ -34,7 +39,9 @@ try {
 }
 
 Write-Host "MENTIX Local Server started at $prefix" -ForegroundColor Green
-Start-Process $prefix
+if (-not $env:MENTIX_NO_BROWSER) {
+    try { Start-Process $prefix } catch {}
+}
 
 while ($listener.IsListening) {
     try {
@@ -43,7 +50,7 @@ while ($listener.IsListening) {
         $response = $context.Response
 
         $urlPath = $request.Url.LocalPath.TrimStart('/')
-        if ([string]::IsNullOrWhiteSpace($urlPath)) {
+        if ([string]::IsNullOrWhiteSpace($urlPath) -or $urlPath -match '^InnovaLab/?$') {
             $urlPath = "index.html"
         }
 
@@ -55,6 +62,7 @@ while ($listener.IsListening) {
             $mime = if ($mimeTypes.ContainsKey($ext)) { $mimeTypes[$ext] } else { "application/octet-stream" }
             $response.ContentType = $mime
             $response.AddHeader("Access-Control-Allow-Origin", "*")
+            $response.AddHeader("Cache-Control", "no-store, no-cache, must-revalidate")
             $response.AddHeader("Referrer-Policy", "strict-origin-when-cross-origin")
 
             $bytes = [System.IO.File]::ReadAllBytes($filePath)
