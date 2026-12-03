@@ -23,6 +23,7 @@ window.SlidesPollView = {
   showAddMenu: false,
   showFsQr: false,
   hideFsResults: false,
+  showVisibilityModal: false,
   mqttClient: null,
   bc: null,
 
@@ -715,6 +716,17 @@ window.SlidesPollView = {
             ${this.renderEditorPanel(slide)}
           </aside>
         </div>
+
+        <div class="sp-studio-footer-bar">
+          <div class="sp-studio-vis-status">
+            Visibilidad actual: <strong>${this.getVisibilityLabel(this.deckMeta.visibility)}</strong>
+          </div>
+          <button type="button" class="sp-btn sp-btn-primary sp-continue-btn" onclick="window.SlidesPollView.openVisibilityStep()">
+            Continuar →
+          </button>
+        </div>
+
+        ${this.showVisibilityModal ? this.renderVisibilityModal() : ''}
       </div>
     `;
     this.saveLocalState();
@@ -774,14 +786,6 @@ window.SlidesPollView = {
                 <p>Lluvia de ideas en vivo: cada participante envía palabras clave y las más repetidas crecen en tamaño y color en la diapositiva.</p>
                 <span class="sp-type-cta">Elegir Nube de Palabras →</span>
               </button>
-            </div>
-
-            <div class="sp-wizard-join-bar">
-              <span>${this.e3d('phone', 20)} ¿Eres participante y tienes un código para votar?</span>
-              <div style="display:flex; gap:0.5rem; align-items:center;">
-                <input type="text" id="sp-join-pin-input" placeholder="Ingresa el código (8 dígitos)" maxlength="10" />
-                <button type="button" class="sp-btn sp-btn-primary" onclick="window.SlidesPollView.joinByPinInput()">Entrar a votar</button>
-              </div>
             </div>
           </div>
         </div>
@@ -1670,6 +1674,65 @@ window.SlidesPollView = {
     const basePath = window.location.pathname.replace(/\/InnovaLab\/?$/i, '/');
     const joinUrl = `${origin}${basePath}#slides-poll?join=1`;
     window.open(joinUrl, '_blank', 'noopener');
+  },
+
+  getVisibilityLabel(vis) {
+    if (vis === 'private') return '🔒 Privado';
+    if (vis === 'enabled') return '✅ Habilitado';
+    return '🌐 Público';
+  },
+
+  openVisibilityStep() {
+    if (!this.deckMeta.visibility) this.deckMeta.visibility = 'public';
+    this.showVisibilityModal = true;
+    this.render();
+  },
+
+  setDeckVisibility(vis) {
+    this.deckMeta.visibility = vis;
+    this.render();
+  },
+
+  savePresentationVisibility() {
+    this.showVisibilityModal = false;
+    this.saveLocalState();
+    this.broadcastSlideState();
+    this.render();
+  },
+
+  renderVisibilityModal() {
+    const vis = this.deckMeta.visibility || 'public';
+    const opts = [
+      { id: 'public', ico: '🌐', title: 'Público', desc: 'Visible y abierto para que cualquiera participe.' },
+      { id: 'private', ico: '🔒', title: 'Privado', desc: 'Solo pueden entrar quienes tengan el código o enlace.' },
+      { id: 'enabled', ico: '✅', title: 'Habilitado', desc: 'Listo y activo para recibir respuestas en vivo.' }
+    ];
+    return `
+      <div class="sp-vis-backdrop" onclick="if(event.target===this){ window.SlidesPollView.showVisibilityModal=false; window.SlidesPollView.render(); }">
+        <div class="sp-vis-modal">
+          <div class="sp-vis-head">
+            <h3>Configurar visibilidad de la diapositiva</h3>
+            <button type="button" class="sp-vis-close" onclick="window.SlidesPollView.showVisibilityModal=false; window.SlidesPollView.render();">✕</button>
+          </div>
+          <p class="sp-vis-sub">Elige cómo quieres publicar o compartir tu presentación antes de guardar:</p>
+          <div class="sp-vis-options">
+            ${opts.map(o => `
+              <button type="button" class="sp-vis-opt ${vis === o.id ? 'selected' : ''}" onclick="window.SlidesPollView.setDeckVisibility('${o.id}')">
+                <span class="sp-vis-ico">${o.ico}</span>
+                <div class="sp-vis-info">
+                  <strong>${o.title}</strong>
+                  <span>${o.desc}</span>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+          <div class="sp-vis-actions">
+            <button type="button" class="sp-btn sp-btn-ghost" onclick="window.SlidesPollView.showVisibilityModal=false; window.SlidesPollView.render();">Cancelar</button>
+            <button type="button" class="sp-btn sp-btn-primary" style="padding: 0.7rem 1.5rem;" onclick="window.SlidesPollView.savePresentationVisibility()">${this.e3d('save', 17)} Guardar</button>
+          </div>
+        </div>
+      </div>
+    `;
   },
 
   toggleFsHideResults() {
