@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796313282290_8wl5",
+    "examId": "reto_1796158084445",
+    "examTitle": "Prueba de Gobierno de datos",
+    "studentName": "Carlitos",
+    "studentId": "solo_player",
+    "reason": "Clic derecho (intento de copiar pregunta)",
+    "action": "ANNULLED",
+    "violationsCount": 2,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796313282290
+  },
+  {
     "id": "ac_1796313269004_nb2b",
     "examId": "reto_1796158084445",
     "examTitle": "Prueba de Gobierno de datos",
