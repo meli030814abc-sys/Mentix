@@ -1008,9 +1008,14 @@ window.HomeView = {
             return `
               <div class="mx2-card" style="display:flex; flex-direction:column; overflow:hidden; background:#ffffff; border-radius:20px; border:1px solid #e2e8f0; box-shadow:0 10px 26px rgba(15,23,42,0.06);">
                 <div style="position:relative; height:140px; background:#0f172a; overflow:hidden;">
-                  <img src="${d.coverUrl || 'assets/projects_ui/card_data_gov.png'}" alt="" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='assets/projects_ui/card_data_gov.png';" />
+                  <img referrerpolicy="no-referrer" src="${(window.SlidesPollView && typeof window.SlidesPollView.normalizeBannerUrl === 'function' ? window.SlidesPollView.normalizeBannerUrl(d.coverUrl) : d.coverUrl) || 'assets/projects_ui/card_data_gov.png'}" alt="" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='assets/projects_ui/card_data_gov.png';" />
                   <div style="position:absolute; top:0.65rem; left:0.65rem;">${visBadge(d.visibility)}</div>
                   <div style="position:absolute; top:0.65rem; right:0.65rem; background:rgba(15,23,42,0.85); color:#fff; padding:0.2rem 0.6rem; border-radius:999px; font-size:0.74rem; font-weight:800;">Código: ${d.pin}</div>
+                  ${canManage ? `
+                    <button type="button" onclick="event.stopPropagation(); window.HomeView.openSlideBannerModal('${d.pin}', '${String(d.coverUrl || '').replace(/'/g, "\\'")}')" title="Cambiar banner o portada" style="position:absolute; bottom:0.55rem; right:0.55rem; background:rgba(15,23,42,0.86); color:#fff; border:1px solid rgba(255,255,255,0.28); border-radius:999px; padding:0.25rem 0.68rem; font-size:0.74rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:0.32rem; backdrop-filter:blur(6px);">
+                      🖼️ Cambiar banner
+                    </button>
+                  ` : ''}
                 </div>
                 <div style="padding:1rem 1.15rem; flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:0.75rem;">
                   <div>
@@ -1106,6 +1111,111 @@ window.HomeView = {
       box.innerHTML = this.renderSavedSlidesSection(window.appState?.currentUser);
     } else if (window.appRouter && typeof window.appRouter.navigate === 'function') {
       window.appRouter.navigate('home');
+    }
+  },
+
+  openSlideBannerModal(pin, currentUrl = '') {
+    const cleanPin = String(pin || '').trim();
+    if (!cleanPin) return;
+    const norm = (u) => (window.SlidesPollView && typeof window.SlidesPollView.normalizeBannerUrl === 'function')
+      ? window.SlidesPollView.normalizeBannerUrl(u)
+      : String(u || '').trim();
+    const initial = norm(currentUrl) || 'assets/projects_ui/card_data_gov.png';
+
+    document.getElementById('mx2-slide-banner-modal')?.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'mx2-slide-banner-modal';
+    wrap.style.cssText = 'position:fixed; inset:0; z-index:100020; background:rgba(15,23,42,0.62); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:1rem;';
+    wrap.innerHTML = `
+      <div style="width:100%; max-width:480px; background:#ffffff; border-radius:22px; padding:1.4rem; box-shadow:0 24px 60px rgba(15,23,42,0.35); color:#0f172a;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.85rem;">
+          <h3 style="margin:0; font-size:1.15rem; font-weight:900;">🖼️ Cambiar Banner de Diapositiva</h3>
+          <button type="button" onclick="document.getElementById('mx2-slide-banner-modal')?.remove()" style="border:none; background:#f1f5f9; width:30px; height:30px; border-radius:50%; cursor:pointer; font-weight:800;">✕</button>
+        </div>
+        <div style="height:155px; border-radius:14px; overflow:hidden; background:#0f172a; margin-bottom:0.9rem; border:1px solid #e2e8f0;">
+          <img id="mx2-sb-preview" referrerpolicy="no-referrer" src="${initial}" alt="Vista previa" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='assets/projects_ui/card_data_gov.png';" />
+        </div>
+        <label style="display:block; font-size:0.82rem; font-weight:800; color:#334155; margin-bottom:0.35rem;">Pega cualquier link de imagen (Google, Drive, Dropbox, URL directa)</label>
+        <input type="text" id="mx2-sb-url" value="${initial.startsWith('data:image/') ? '' : initial}" placeholder="https://..." style="width:100%; padding:0.65rem 0.85rem; border:1.5px solid #cbd5e1; border-radius:12px; font-size:0.92rem; margin-bottom:0.75rem; box-sizing:border-box;" oninput="const fn=window.SlidesPollView&&window.SlidesPollView.normalizeBannerUrl; const c=fn?fn.call(window.SlidesPollView,this.value):this.value.trim(); const img=document.getElementById('mx2-sb-preview'); if(img&&c){img.referrerPolicy='no-referrer'; img.src=c;}" />
+        <label style="display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.62rem; border-radius:12px; border:1.5px dashed #94a3b8; background:#f8fafc; font-size:0.86rem; font-weight:800; color:#334155; cursor:pointer; margin-bottom:1.1rem;">
+          <span>📁 Subir imagen desde tu equipo</span>
+          <input type="file" accept="image/*" style="display:none;" onchange="const f=this.files&&this.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ const d=String(e.target?.result||''); const img=document.getElementById('mx2-sb-preview'); if(img)img.src=d; const u=document.getElementById('mx2-sb-url'); if(u)u.dataset.uploaded=d; }; r.readAsDataURL(f);" />
+        </label>
+        <div style="display:flex; justify-content:flex-end; gap:0.6rem;">
+          <button type="button" class="btn btn-outline" onclick="document.getElementById('mx2-slide-banner-modal')?.remove()">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="window.HomeView.saveSlideBannerChange('${cleanPin}')">💾 Guardar banner</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(wrap);
+  },
+
+  async saveSlideBannerChange(pin) {
+    const cleanPin = String(pin || '').trim();
+    const inp = document.getElementById('mx2-sb-url');
+    const rawVal = (inp && inp.dataset && inp.dataset.uploaded) ? inp.dataset.uploaded : (inp ? inp.value : '');
+    const cleanUrl = (window.SlidesPollView && typeof window.SlidesPollView.normalizeBannerUrl === 'function')
+      ? window.SlidesPollView.normalizeBannerUrl(rawVal)
+      : String(rawVal || '').trim();
+
+    if (!cleanUrl) {
+      alert('Pega un enlace de imagen válido o sube una imagen desde tu equipo.');
+      return;
+    }
+
+    // 1. Actualizar índice local y deck local
+    try {
+      const rawIdx = localStorage.getItem('mentix_slides_decks_index');
+      const arr = rawIdx ? JSON.parse(rawIdx) : [];
+      if (Array.isArray(arr)) {
+        const hit = arr.find(d => String(d.pin) === cleanPin);
+        if (hit) hit.coverUrl = cleanUrl;
+        localStorage.setItem('mentix_slides_decks_index', JSON.stringify(arr));
+      }
+      const fullKey = 'mentix_slides_poll_' + cleanPin;
+      const fullRaw = localStorage.getItem(fullKey);
+      if (fullRaw) {
+        const full = JSON.parse(fullRaw);
+        if (full) {
+          full.deckMeta = full.deckMeta || {};
+          full.deckMeta.coverUrl = cleanUrl;
+          localStorage.setItem(fullKey, JSON.stringify(full));
+        }
+      }
+    } catch (e) {}
+
+    // 2. Actualizar en memoria (appState.challenges) y nube (/api/challenges + Supabase)
+    const deckId = 'slides_' + cleanPin;
+    try {
+      let targetChallenge = null;
+      if (window.appState && Array.isArray(window.appState.challenges)) {
+        targetChallenge = window.appState.challenges.find(c => c && c.id === deckId);
+        if (targetChallenge) {
+          targetChallenge.banner = cleanUrl;
+          if (Array.isArray(targetChallenge.questions)) {
+            const metaQ = targetChallenge.questions.find(q => q && q.type === 'slides_poll_deck');
+            if (metaQ) {
+              metaQ.deckMeta = metaQ.deckMeta || {};
+              metaQ.deckMeta.coverUrl = cleanUrl;
+            }
+          }
+          if (window.appRouter && typeof window.appRouter.pushChallengeToCloud === 'function') {
+            window.appRouter.pushChallengeToCloud(targetChallenge).catch(() => {});
+          }
+        }
+      }
+      if (window.supabaseService && window.supabaseService.isConnected && window.supabaseService.client) {
+        window.supabaseService.client.from('challenges').update({ banner: cleanUrl }).eq('id', deckId).catch(() => {});
+      }
+    } catch (e) {}
+
+    document.getElementById('mx2-slide-banner-modal')?.remove();
+
+    // 3. Refrescar Inicio y Panel Admin
+    const box = document.getElementById('mx2-saved-slides-section');
+    if (box) box.innerHTML = this.renderSavedSlidesSection(window.appState?.currentUser);
+    if (window.AdminView && window.AdminView.activeTab === 'slides') {
+      window.AdminView.renderActiveTab();
     }
   },
 

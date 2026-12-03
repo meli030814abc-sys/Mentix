@@ -976,7 +976,7 @@ window.SlidesPollView = {
             <div class="sp-step2-preview">
               <div class="sp-preview-bar">👁️ Vista previa de la portada</div>
               <div class="sp-cover-preview-card">
-                <img id="sp-wiz-cover-preview" src="${this.escapeHtml(this.deckMeta.coverUrl || 'assets/projects_ui/card_data_gov.png')}" alt="Vista previa de portada" onerror="this.src='assets/projects_ui/card_data_gov.png';" />
+                <img id="sp-wiz-cover-preview" referrerpolicy="no-referrer" src="${this.escapeHtml(this.normalizeBannerUrl(this.deckMeta.coverUrl) || 'assets/projects_ui/card_data_gov.png')}" alt="Vista previa de portada" onerror="this.src='assets/projects_ui/card_data_gov.png';" />
                 <div class="sp-cover-preview-overlay">
                   <span class="sp-cover-badge">${this.e3d('chart', 16)} Diapositivas en Vivo</span>
                   <h3 id="sp-wiz-preview-title" style="color:#ffffff !important;">${this.escapeHtml(this.deckMeta.title || 'Título de tu presentación')}</h3>
@@ -1012,12 +1012,46 @@ window.SlidesPollView = {
     document.querySelectorAll('.sp-preset-thumb').forEach(b => b.classList.remove('active'));
   },
 
+  normalizeBannerUrl(rawUrl) {
+    let url = String(rawUrl || '').trim();
+    if (!url || url.startsWith('(')) return '';
+    if (url.startsWith('data:image/') || url.startsWith('assets/') || url.startsWith('./') || url.startsWith('/')) return url;
+    if (!/^https?:\/\//i.test(url) && /^[a-z0-9.-]+\.[a-z]{2,}/i.test(url)) {
+      url = 'https://' + url;
+    }
+    if (window.CreatorView && typeof window.CreatorView.normalizeImageUrl === 'function') {
+      url = window.CreatorView.normalizeImageUrl(url);
+    }
+    try {
+      const u = new URL(url);
+      const host = u.hostname.toLowerCase();
+      if (host.includes('google.') && u.searchParams.get('imgurl')) {
+        url = u.searchParams.get('imgurl').trim();
+      } else if (host.includes('bing.') && u.searchParams.get('mediaurl')) {
+        url = u.searchParams.get('mediaurl').trim();
+      } else if (host.includes('drive.google.com')) {
+        const m = u.pathname.match(/\/file\/d\/([^/]+)/) || [null, u.searchParams.get('id')];
+        if (m && m[1]) url = `https://lh3.googleusercontent.com/d/${m[1]}`;
+      } else if (host.includes('dropbox.com')) {
+        u.searchParams.delete('dl');
+        u.searchParams.set('raw', '1');
+        url = u.toString();
+      } else if ((host === 'imgur.com' || host === 'www.imgur.com') && /^\/[a-zA-Z0-9]+$/.test(u.pathname)) {
+        url = `https://i.imgur.com${u.pathname}.jpg`;
+      }
+    } catch (e) {}
+    return url;
+  },
+
   previewWizardCover(url) {
-    const clean = String(url || '').trim();
+    const clean = this.normalizeBannerUrl(url);
     if (!clean) return;
     this.deckMeta.coverUrl = clean;
     const img = document.getElementById('sp-wiz-cover-preview');
-    if (img) img.src = clean;
+    if (img) {
+      img.referrerPolicy = 'no-referrer';
+      img.src = clean;
+    }
   },
 
   handleWizardCoverUpload(file) {
@@ -1045,7 +1079,10 @@ window.SlidesPollView = {
     }
     this.deckMeta.title = title;
     this.deckMeta.shortDesc = shortDesc;
-    if (urlInp && !urlInp.startsWith('(')) this.deckMeta.coverUrl = urlInp;
+    if (urlInp && !urlInp.startsWith('(')) {
+      const normalized = this.normalizeBannerUrl(urlInp);
+      if (normalized) this.deckMeta.coverUrl = normalized;
+    }
 
     this.pin = String(Math.floor(10000000 + Math.random() * 89999999));
     const firstSlide = this.createDefaultSlide(this.selectedType, 1);

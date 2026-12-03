@@ -786,9 +786,12 @@ window.AdminView = {
             ${decks.map(d => `
               <div style="background:#fff; border:1px solid #e2e8f0; border-radius:18px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 8px 22px rgba(15,23,42,0.05);">
                 <div style="position:relative; height:120px; background:#0f172a;">
-                  <img src="${d.coverUrl}" alt="" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='assets/projects_ui/card_data_gov.png';" />
+                  <img referrerpolicy="no-referrer" src="${(window.SlidesPollView && typeof window.SlidesPollView.normalizeBannerUrl === 'function' ? window.SlidesPollView.normalizeBannerUrl(d.coverUrl) : d.coverUrl) || 'assets/projects_ui/card_data_gov.png'}" alt="" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='assets/projects_ui/card_data_gov.png';" />
                   <div style="position:absolute; top:0.6rem; left:0.6rem;">${statusBadge(d.visibility)}</div>
                   <div style="position:absolute; top:0.6rem; right:0.6rem; background:rgba(15,23,42,0.85); color:#fff; padding:0.18rem 0.55rem; border-radius:999px; font-size:0.72rem; font-weight:800;">Código: ${d.pin}</div>
+                  <button type="button" onclick="event.stopPropagation(); window.HomeView.openSlideBannerModal('${d.pin}', '${String(d.coverUrl || '').replace(/'/g, "\\'")}')" title="Cambiar banner o portada" style="position:absolute; bottom:0.5rem; right:0.5rem; background:rgba(15,23,42,0.86); color:#fff; border:1px solid rgba(255,255,255,0.28); border-radius:999px; padding:0.22rem 0.62rem; font-size:0.72rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:0.28rem;">
+                    🖼️ Cambiar banner
+                  </button>
                 </div>
                 <div style="padding:1rem; flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:0.75rem;">
                   <div>
