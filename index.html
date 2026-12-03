@@ -430,15 +430,18 @@
         <button id="auth-close-btn" class="btn btn-outline btn-icon" onclick="window.appRouter.closeModal('auth-modal')">✕</button>
       </div>
 
-      <!-- Selector de pestaña Login / Registro -->
-      <div style="display: flex; gap: 0.5rem; margin-bottom: 1.75rem;">
-        <button id="tab-btn-login" class="btn btn-cyan" style="flex: 1;" onclick="window.appRouter.switchAuthTab('login')">
+      <!-- Selector de pestaña Login / Registro / Grupo / Invitado -->
+      <div style="display: flex; gap: 0.45rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+        <button id="tab-btn-login" class="btn btn-cyan" style="flex: 1; min-width: 110px; padding: 0.65rem 0.6rem; font-size: 0.88rem;" onclick="window.appRouter.switchAuthTab('login')">
           Iniciar Sesión
         </button>
-        <button id="tab-btn-reg" class="btn btn-outline" style="flex: 1;" onclick="window.appRouter.switchAuthTab('register')">
+        <button id="tab-btn-reg" class="btn btn-outline" style="flex: 1; min-width: 110px; padding: 0.65rem 0.6rem; font-size: 0.88rem;" onclick="window.appRouter.switchAuthTab('register')">
           Crear Cuenta
         </button>
-        <button type="button" id="tab-btn-guest" class="btn btn-outline" style="flex: 1;" onclick="window.appRouter.guestLogin()">
+        <button type="button" id="tab-btn-group" class="btn btn-outline" style="flex: 1; min-width: 96px; padding: 0.65rem 0.6rem; font-size: 0.88rem;" onclick="window.appRouter.switchAuthTab('group')">
+          👥 Grupo
+        </button>
+        <button type="button" id="tab-btn-guest" class="btn btn-outline" style="flex: 1; min-width: 96px; padding: 0.65rem 0.6rem; font-size: 0.88rem;" onclick="window.appRouter.guestLogin()">
           👤 Invitado
         </button>
       </div>
@@ -480,10 +483,6 @@
           <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Confirmar Contraseña</label>
           <input type="password" id="reg-password2" placeholder="Repite tu contraseña" minlength="6" required autocomplete="new-password" style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
         </div>
-        <div style="margin-bottom: 0.85rem;">
-          <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Código de Grupo o Examen <span style="font-weight: 400; opacity: 0.75; font-size: 0.8rem;">(Opcional)</span></label>
-          <input type="text" id="reg-group-code" placeholder="Ej: 123456 (Si tu profesor te dio un código)" maxlength="12" style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white; letter-spacing: 1px;" />
-        </div>
         <div style="margin-bottom: 1.25rem;">
           <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">¿Cuál es tu Rol Principal?</label>
           <select id="reg-role" style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: #131b2e; border: 1px solid var(--border-color); color: white; font-weight: 700;">
@@ -496,6 +495,66 @@
           Completar Registro ✨
         </button>
       </form>
+
+      <!-- Categoría independiente: Grupo (Iniciar Sesión o Registrarme con Código de Grupo) -->
+      <div id="auth-group-panel" style="display: none;">
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.15rem; background: rgba(99,102,241,0.08); padding: 0.35rem; border-radius: 14px; border: 1px solid rgba(99,102,241,0.2);">
+          <button type="button" id="group-subtab-login" class="btn btn-cyan" style="flex: 1; padding: 0.5rem 0.75rem; font-size: 0.86rem;" onclick="window.appRouter.switchGroupSubTab('login')">
+            🔑 Iniciar Sesión
+          </button>
+          <button type="button" id="group-subtab-reg" class="btn btn-outline" style="flex: 1; padding: 0.5rem 0.75rem; font-size: 0.86rem;" onclick="window.appRouter.switchGroupSubTab('register')">
+            ✨ Registrarme
+          </button>
+        </div>
+
+        <form id="auth-group-login-form" onsubmit="window.appRouter.handleGroupLogin(event)">
+          <div style="margin-bottom: 0.85rem;">
+            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Código de Grupo</label>
+            <input type="text" id="grp-login-code" placeholder="Ej: 123456 (Código que te dio tu profesor)" maxlength="12" required style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white; letter-spacing: 1px;" />
+          </div>
+          <div style="margin-bottom: 0.85rem;">
+            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Correo o Usuario</label>
+            <input type="text" id="grp-login-email" placeholder="correo@gmail.com o tu usuario" required autocomplete="username" style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
+          </div>
+          <div style="margin-bottom: 1.25rem;">
+            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Contraseña</label>
+            <input type="password" id="grp-login-password" placeholder="Tu contraseña" required autocomplete="current-password" style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-bottom: 0.75rem;">
+            Entrar al Grupo 🚀
+          </button>
+        </form>
+
+        <form id="auth-group-register-form" style="display: none;" onsubmit="window.appRouter.handleGroupRegister(event)">
+          <div style="margin-bottom: 0.8rem;">
+            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Código de Grupo</label>
+            <input type="text" id="grp-reg-code" placeholder="Ej: 123456 (Código que te dio tu profesor)" maxlength="12" required style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white; letter-spacing: 1px;" />
+          </div>
+          <div style="margin-bottom: 0.8rem;">
+            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Nombre Completo</label>
+            <input type="text" id="grp-reg-name" placeholder="Ej: Camilo Torres" required style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
+          </div>
+          <div style="margin-bottom: 0.8rem;">
+            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Usuario / Nickname</label>
+            <input type="text" id="grp-reg-username" placeholder="camilo_gamer" required style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
+          </div>
+          <div style="margin-bottom: 0.8rem;">
+            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Correo Electrónico</label>
+            <input type="email" id="grp-reg-email" placeholder="camilo@correo.com" required style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
+          </div>
+          <div style="margin-bottom: 0.8rem;">
+            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Contraseña</label>
+            <input type="password" id="grp-reg-password" placeholder="Mínimo 6 caracteres" minlength="6" required autocomplete="new-password" style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
+          </div>
+          <div style="margin-bottom: 1.15rem;">
+            <label style="display: block; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">Confirmar Contraseña</label>
+            <input type="password" id="grp-reg-password2" placeholder="Repite tu contraseña" minlength="6" required autocomplete="new-password" style="width: 100%; padding: 0.75rem; border-radius: var(--border-radius-md); background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: white;" />
+          </div>
+          <button type="submit" class="btn btn-cyan btn-lg" style="width: 100%; margin-bottom: 0.75rem;">
+            Registrarme en el Grupo ✨
+          </button>
+        </form>
+      </div>
 
     </div>
   </div>

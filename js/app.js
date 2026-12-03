@@ -1689,24 +1689,105 @@ class AppRouter {
   switchAuthTab(tab) {
     const loginForm = document.getElementById('auth-login-form');
     const registerForm = document.getElementById('auth-register-form');
+    const groupPanel = document.getElementById('auth-group-panel');
     const tabLogin = document.getElementById('tab-btn-login');
     const tabReg = document.getElementById('tab-btn-reg');
+    const tabGroup = document.getElementById('tab-btn-group');
 
-    if (tab === 'login') {
-      loginForm.style.display = 'block';
-      registerForm.style.display = 'none';
-      tabLogin.classList.add('btn-cyan');
-      tabLogin.classList.remove('btn-outline');
-      tabReg.classList.add('btn-outline');
-      tabReg.classList.remove('btn-cyan');
-    } else {
-      loginForm.style.display = 'none';
-      registerForm.style.display = 'block';
-      tabReg.classList.add('btn-cyan');
-      tabReg.classList.remove('btn-outline');
-      tabLogin.classList.add('btn-outline');
-      tabLogin.classList.remove('btn-cyan');
+    const setActiveBtn = (btn, active) => {
+      if (!btn) return;
+      btn.classList.toggle('btn-cyan', active);
+      btn.classList.toggle('btn-outline', !active);
+    };
+
+    if (loginForm) loginForm.style.display = tab === 'login' ? 'block' : 'none';
+    if (registerForm) registerForm.style.display = tab === 'register' ? 'block' : 'none';
+    if (groupPanel) groupPanel.style.display = tab === 'group' ? 'block' : 'none';
+
+    setActiveBtn(tabLogin, tab === 'login');
+    setActiveBtn(tabReg, tab === 'register');
+    setActiveBtn(tabGroup, tab === 'group');
+  }
+
+  switchGroupSubTab(subTab = 'login') {
+    const fLogin = document.getElementById('auth-group-login-form');
+    const fReg = document.getElementById('auth-group-register-form');
+    const bLogin = document.getElementById('group-subtab-login');
+    const bReg = document.getElementById('group-subtab-reg');
+    const isLogin = subTab !== 'register';
+    if (fLogin) fLogin.style.display = isLogin ? 'block' : 'none';
+    if (fReg) fReg.style.display = isLogin ? 'none' : 'block';
+    if (bLogin) {
+      bLogin.classList.toggle('btn-cyan', isLogin);
+      bLogin.classList.toggle('btn-outline', !isLogin);
     }
+    if (bReg) {
+      bReg.classList.toggle('btn-cyan', !isLogin);
+      bReg.classList.toggle('btn-outline', isLogin);
+    }
+  }
+
+  async handleGroupLogin(e) {
+    e.preventDefault();
+    const code = (document.getElementById('grp-login-code')?.value || '').replace(/\D/g, '').trim();
+    const email = (document.getElementById('grp-login-email')?.value || '').trim();
+    const pass = document.getElementById('grp-login-password')?.value || '';
+    if (!code) {
+      alert('⚠️ Ingresa el código de tu grupo.');
+      return;
+    }
+    const le = document.getElementById('login-email');
+    const lp = document.getElementById('login-password');
+    if (le) le.value = email;
+    if (lp) lp.value = pass;
+    await this.handleLogin(e);
+
+    // Vincular usuario al grupo con el código ingresado si ya inició sesión
+    const u = window.appState && window.appState.currentUser;
+    if (u && !u.isGuest) {
+      let grp = (window.appState?.groups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === code);
+      if (!grp) {
+        try {
+          const res = await fetch(`${this.getApiBase()}/api/challenges?groupCode=${encodeURIComponent(code)}&t=${Date.now()}`);
+          if (res.ok) {
+            const j = await res.json();
+            if (j && j.group) {
+              grp = j.group;
+              if (!Array.isArray(window.appState.groups)) window.appState.groups = [];
+              window.appState.groups.unshift(grp);
+            }
+          }
+        } catch (err) {}
+      }
+      if (grp) {
+        if (!Array.isArray(grp.students)) grp.students = [];
+        const existsInGrp = grp.students.some(s => s && ((s.email && u.email && s.email.toLowerCase() === u.email.toLowerCase()) || s.userId === u.id));
+        if (!existsInGrp) {
+          grp.students.push({ id: 'stu_' + Date.now(), userId: u.id, name: u.name, email: u.email, joinedAt: new Date().toISOString() });
+        }
+        u.groupId = grp.id;
+        u.groupCode = code;
+        if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+      }
+    }
+  }
+
+  async handleGroupRegister(e) {
+    e.preventDefault();
+    const code = (document.getElementById('grp-reg-code')?.value || '').replace(/\D/g, '').trim();
+    if (!code) {
+      alert('⚠️ Ingresa el código de tu grupo.');
+      return;
+    }
+    this._pendingGroupCode = code;
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+    setVal('reg-name', document.getElementById('grp-reg-name')?.value || '');
+    setVal('reg-username', document.getElementById('grp-reg-username')?.value || '');
+    setVal('reg-email', document.getElementById('grp-reg-email')?.value || '');
+    setVal('reg-password', document.getElementById('grp-reg-password')?.value || '');
+    setVal('reg-password2', document.getElementById('grp-reg-password2')?.value || '');
+    setVal('reg-role', 'student');
+    await this.handleRegister(e);
   }
 
   // Registro global de cuentas: cada persona que crea cuenta / inicia sesión queda visible para el Admin con su animal
@@ -2560,7 +2641,8 @@ class AppRouter {
     const password = document.getElementById('reg-password').value;
     const password2 = document.getElementById('reg-password2').value;
     const role = document.getElementById('reg-role').value;
-    const groupCode = (document.getElementById('reg-group-code')?.value || '').replace(/\D/g, '').trim();
+    const groupCode = (this._pendingGroupCode || document.getElementById('reg-group-code')?.value || '').replace(/\D/g, '').trim();
+    this._pendingGroupCode = '';
 
     if (password.length < 6) {
       alert('⚠️ La contraseña debe tener al menos 6 caracteres.');
