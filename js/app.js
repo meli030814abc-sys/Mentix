@@ -552,7 +552,7 @@ class AppRouter {
     const navEl = document.getElementById('main-navbar');
     if (navEl) {
       const isProjectsView = (viewName === 'projects');
-      if (viewName === 'lobby-join' || viewName === 'game' || viewName === 'leaderboard' || viewName === 'podium' || viewName === 'slides-poll' || isProjectsView) {
+      if (viewName === 'lobby-join' || viewName === 'group-register' || viewName === 'game' || viewName === 'leaderboard' || viewName === 'podium' || viewName === 'slides-poll' || isProjectsView) {
         navEl.style.display = 'none';
       } else {
         navEl.style.display = '';
@@ -650,6 +650,16 @@ class AppRouter {
       case 'lobby-join':
         document.getElementById('view-lobby')?.classList.add('active');
         window.LobbyView.initJoin(params.pin || '');
+        break;
+
+      case 'group-register':
+        document.getElementById('view-group-register')?.classList.add('active');
+        if (params && params.reset !== false && !this.groupWiz) this.resetGroupWizard();
+        else if (params && params.code) {
+          this.resetGroupWizard();
+          this.groupWiz.code = String(params.code);
+        }
+        this.renderGroupWizard();
         break;
 
       case 'game':
@@ -1715,19 +1725,31 @@ class AppRouter {
     const bLogin = document.getElementById('group-subtab-login');
     const bReg = document.getElementById('group-subtab-reg');
     const isLogin = subTab !== 'register';
-    if (fLogin) fLogin.style.display = isLogin ? 'block' : 'none';
-    if (fReg) fReg.style.display = isLogin ? 'none' : 'block';
+    if (!isLogin) {
+      this.resetGroupWizard();
+      const modal = document.getElementById('auth-modal');
+      if (modal) modal.classList.remove('active');
+      this.navigate('group-register', { reset: false });
+      return;
+    }
+    if (fLogin) fLogin.style.display = 'block';
+    if (fReg) fReg.style.display = 'none';
     if (bLogin) {
-      bLogin.classList.toggle('btn-cyan', isLogin);
-      bLogin.classList.toggle('btn-outline', !isLogin);
+      bLogin.classList.add('btn-cyan');
+      bLogin.classList.remove('btn-outline');
     }
     if (bReg) {
-      bReg.classList.toggle('btn-cyan', !isLogin);
-      bReg.classList.toggle('btn-outline', isLogin);
+      bReg.classList.remove('btn-cyan');
+      bReg.classList.add('btn-outline');
     }
-    if (!isLogin) {
-      if (!this.groupWiz) this.resetGroupWizard();
-      else this.renderGroupWizard();
+  }
+
+  exitGroupRegisterView() {
+    if (localStorage.getItem('te_reto_session')) {
+      this.navigate('home');
+    } else {
+      this.navigate('home', {}, false);
+      this.openAuthModal('group');
     }
   }
 
@@ -1922,32 +1944,45 @@ class AppRouter {
   }
 
   renderGroupWizard() {
-    const host = document.getElementById('grp-wiz-body');
+    const host = document.getElementById('view-group-register') || document.getElementById('grp-wiz-body');
     if (!host) return;
+    const isFullScreen = host.id === 'view-group-register';
     if (!this.groupWiz) { this.resetGroupWizard(); return; }
     const w = this.groupWiz;
     const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     const total = 6;
-    const titles = ['Código de Grupo', 'Correo del Grupo', 'Nombre y Usuario', 'Identificación', 'Contraseña', 'Elige tu Avatar'];
-    const inputStyle = 'width:100%; padding:0.75rem; border-radius:var(--border-radius-md); background:rgba(0,0,0,0.4); border:1px solid var(--border-color); color:white; box-sizing:border-box;';
-    const labelStyle = 'display:block; font-weight:700; margin-bottom:0.35rem; font-size:0.9rem;';
+    const titles = ['Código de Grupo', 'Correo del Grupo', 'Nombre y Usuario', 'Identificación', 'Contraseña y Celular', 'Elige tu Avatar'];
+    const inputStyle = 'width:100%; padding:0.9rem 1.05rem; border-radius:14px; background:rgba(10, 20, 45, 0.92); border:1.5px solid rgba(56, 189, 248, 0.45); color:#ffffff; font-size:1.02rem; box-sizing:border-box; outline:none;';
+    const labelStyle = 'display:block; font-weight:800; margin-bottom:0.42rem; font-size:0.95rem; color:#e2e8f0; text-align:left;';
     const grpDom = String(w.group?.institutionDomain || w.group?.domain || '').trim();
 
     let body = '';
     if (w.step === 1) {
       body = `
-        <label style="${labelStyle}">Código de Grupo</label>
-        <input type="text" id="gw-code" value="${esc(w.code)}" placeholder="Ej: 123456 (Código que te dio tu profesor)" maxlength="12" inputmode="numeric" style="${inputStyle} letter-spacing:1px;" onkeydown="if(event.key==='Enter'){event.preventDefault();window.appRouter.groupWizNext();}" />
+        <div style="margin-bottom: 1.5rem; width: 100%;">
+          <input
+            type="text"
+            id="gw-code"
+            value="${esc(w.code)}"
+            placeholder="123456"
+            maxlength="12"
+            inputmode="numeric"
+            autocomplete="off"
+            style="width:100%; box-sizing:border-box; text-align:center; font-size:clamp(1.85rem, 4.5vw, 2.5rem); font-weight:900; padding:1.15rem 1.5rem; border-radius:18px; background:rgba(10, 20, 45, 0.92) !important; border:2.5px solid #00f5d4 !important; color:#ffffff !important; outline:none; box-shadow:0 12px 35px rgba(0,0,0,0.55), 0 0 25px rgba(0, 245, 212, 0.35) !important; letter-spacing:4px; text-shadow:0 0 14px rgba(0, 245, 212, 0.65), 0 2px 8px rgba(0,0,0,0.9);"
+            oninput="this.value=this.value.replace(/\\D/g,'')"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();window.appRouter.groupWizNext();}"
+          />
+        </div>
       `;
     } else if (w.step === 2) {
       body = `
         <label style="${labelStyle}">Correo Electrónico</label>
         <input type="email" id="gw-email" value="${esc(w.email)}" placeholder="${grpDom ? 'tunombre' + (grpDom.startsWith('@') ? grpDom : '@' + grpDom) : 'camilo@correo.com'}" style="${inputStyle}" onkeydown="if(event.key==='Enter'){event.preventDefault();window.appRouter.groupWizNext();}" />
-        ${grpDom ? `<div style="margin-top:0.55rem; font-size:0.82rem; padding:0.55rem 0.75rem; border-radius:12px; background:rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.3);">🔒 Este grupo solo acepta correos del dominio <strong>${esc(grpDom.startsWith('@') ? grpDom : '@' + grpDom)}</strong></div>` : ''}
+        ${grpDom ? `<div style="margin-top:0.65rem; font-size:0.86rem; padding:0.65rem 0.85rem; border-radius:12px; background:rgba(99,102,241,0.18); border:1px solid rgba(129,140,248,0.4); color:#e0e7ff; text-align:left;">🔒 Este grupo solo acepta correos del dominio <strong>${esc(grpDom.startsWith('@') ? grpDom : '@' + grpDom)}</strong></div>` : ''}
       `;
     } else if (w.step === 3) {
       body = `
-        <div style="margin-bottom:0.85rem;">
+        <div style="margin-bottom:0.95rem;">
           <label style="${labelStyle}">Nombre Completo</label>
           <input type="text" id="gw-name" value="${esc(w.name)}" placeholder="Ej: Camilo Torres" style="${inputStyle}" />
         </div>
@@ -1965,28 +2000,28 @@ class AppRouter {
       const sel = types.find(t => t.id === w.idType);
       body = `
         <label style="${labelStyle}">Tipo de Identificación</label>
-        <div style="display:flex; flex-direction:column; gap:0.5rem; margin-bottom:1rem;">
+        <div style="display:flex; flex-direction:column; gap:0.55rem; margin-bottom:1.05rem;">
           ${types.map(t => `
-            <button type="button" class="btn ${w.idType === t.id ? 'btn-cyan' : 'btn-outline'}" style="display:flex; align-items:center; gap:0.6rem; justify-content:flex-start; padding:0.7rem 0.9rem; text-align:left;" onclick="window.appRouter.groupWizSelectIdType('${t.id}')">
-              <span style="font-size:1.25rem;">${t.ico}</span>
+            <button type="button" class="btn ${w.idType === t.id ? 'btn-cyan' : 'btn-outline'}" style="display:flex; align-items:center; gap:0.65rem; justify-content:flex-start; padding:0.85rem 1rem; text-align:left; font-size:0.98rem;" onclick="window.appRouter.groupWizSelectIdType('${t.id}')">
+              <span style="font-size:1.3rem;">${t.ico}</span>
               <span><strong>${t.id}</strong> · ${t.label}</span>
             </button>
           `).join('')}
         </div>
         ${sel ? `
           <label style="${labelStyle}">Número de ${esc(sel.label)} (${sel.id})</label>
-          <input type="text" id="gw-idnumber" value="${esc(w.idNumber)}" inputmode="numeric" maxlength="15" placeholder="Escribe tu número de ${sel.id}" style="${inputStyle} letter-spacing:1px;" oninput="this.value=this.value.replace(/\\D/g,'')" onkeydown="if(event.key==='Enter'){event.preventDefault();window.appRouter.groupWizNext();}" />
+          <input type="text" id="gw-idnumber" value="${esc(w.idNumber)}" inputmode="numeric" maxlength="15" placeholder="Escribe tu número de ${sel.id}" style="${inputStyle} letter-spacing:1.5px;" oninput="this.value=this.value.replace(/\\D/g,'')" onkeydown="if(event.key==='Enter'){event.preventDefault();window.appRouter.groupWizNext();}" />
         ` : ''}
       `;
     } else if (w.step === 5) {
       body = `
-        <div style="margin-bottom:0.85rem;">
+        <div style="margin-bottom:0.95rem;">
           <label style="${labelStyle}">Contraseña</label>
           <input type="password" id="gw-pass" value="${esc(w.password)}" placeholder="Mínimo 6 caracteres" autocomplete="new-password" style="${inputStyle}" />
         </div>
-        <div style="margin-bottom:0.85rem;">
+        <div style="margin-bottom:0.95rem;">
           <label style="${labelStyle}">Número de Celular</label>
-          <input type="tel" id="gw-phone" value="${esc(w.phone)}" inputmode="numeric" maxlength="15" placeholder="Ej: 3001234567" style="${inputStyle} letter-spacing:1px;" oninput="this.value=this.value.replace(/\\D/g,'')" />
+          <input type="tel" id="gw-phone" value="${esc(w.phone)}" inputmode="numeric" maxlength="15" placeholder="Ej: 3001234567" style="${inputStyle} letter-spacing:1.5px;" oninput="this.value=this.value.replace(/\\D/g,'')" />
         </div>
         <div>
           <label style="${labelStyle}">Confirmar Contraseña</label>
@@ -1996,9 +2031,9 @@ class AppRouter {
     } else {
       body = `
         <label style="${labelStyle}">Elige tu avatar</label>
-        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.5rem; max-height:300px; overflow-y:auto; padding:0.25rem;">
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.65rem; max-height:360px; overflow-y:auto; padding:0.25rem;">
           ${this.GROUP_WIZ_AVATARS.map(k => `
-            <button type="button" onclick="window.appRouter.groupWizPickAvatar('${k}')" style="padding:0; border:3px solid ${w.avatar === k ? '#22d3ee' : 'transparent'}; border-radius:16px; background:transparent; cursor:pointer; overflow:hidden; aspect-ratio:1/1; box-shadow:${w.avatar === k ? '0 0 0 3px rgba(34,211,238,0.35)' : 'none'}; transition:transform .12s ease;">
+            <button type="button" onclick="window.appRouter.groupWizPickAvatar('${k}')" style="padding:0; border:3px solid ${w.avatar === k ? '#00f5d4' : 'rgba(255,255,255,0.18)'}; border-radius:16px; background:transparent; cursor:pointer; overflow:hidden; aspect-ratio:1/1; box-shadow:${w.avatar === k ? '0 0 0 3px rgba(0,245,212,0.38)' : 'none'}; transition:transform .12s ease;">
               <img src="assets/avatars/${k}.png" alt="Avatar" style="width:100%; height:100%; object-fit:cover; display:block;" />
             </button>
           `).join('')}
@@ -2006,22 +2041,59 @@ class AppRouter {
       `;
     }
 
-    host.innerHTML = `
-      <div style="display:flex; align-items:center; gap:0.35rem; margin-bottom:0.65rem;">
-        ${Array.from({ length: total }, (_, i) => `<div style="flex:1; height:6px; border-radius:999px; background:${i < w.step ? 'linear-gradient(90deg,#22d3ee,#6366f1)' : 'rgba(148,163,184,0.3)'};"></div>`).join('')}
-      </div>
-      <div style="font-size:0.78rem; font-weight:800; opacity:0.8; margin-bottom:0.2rem;">PASO ${w.step} DE ${total}</div>
-      <h3 style="margin:0 0 0.9rem; font-size:1.15rem; font-weight:900;">${titles[w.step - 1]}</h3>
-      ${w.group && w.step > 1 ? `<div style="margin-bottom:0.85rem; font-size:0.82rem; padding:0.4rem 0.7rem; border-radius:999px; display:inline-block; background:rgba(34,211,238,0.12); border:1px solid rgba(34,211,238,0.35);">👥 ${esc(w.group.name || 'Grupo')} · Código ${esc(w.code)}</div>` : ''}
-      <div>${body}</div>
-      <div id="gw-error" style="display:${w.error ? 'block' : 'none'}; margin-top:0.8rem; padding:0.6rem 0.8rem; border-radius:12px; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.45); color:#fecaca; font-size:0.84rem; font-weight:700;">${esc(w.error)}</div>
-      <div style="display:flex; gap:0.6rem; margin-top:1.15rem;">
-        ${w.step > 1 ? `<button type="button" class="btn btn-outline" style="flex:0 0 auto; padding:0.75rem 1.1rem;" onclick="window.appRouter.groupWizBack()">← Atrás</button>` : ''}
-        <button type="button" id="gw-next-btn" class="btn btn-cyan btn-lg" style="flex:1;" onclick="window.appRouter.groupWizNext()">${w.step === total ? 'Finalizar ✨' : 'Siguiente →'}</button>
+    const stepCardHtml = w.step === 1 && isFullScreen ? `
+      <h1 style="font-size:clamp(1.6rem, 5.5vw, 2.7rem); line-height:1.15; font-weight:900; margin:0 0 0.65rem; color:#ffffff !important; letter-spacing:-0.02em; text-shadow:0 4px 24px rgba(0,0,0,0.95), 0 0 30px rgba(0,245,212,0.45);">
+        Ingresa el código de grupo para registrarte
+      </h1>
+      <p style="color:#e2e8f0 !important; font-size:clamp(1rem, 2.4vw, 1.22rem); font-weight:700; margin:0 0 2.1rem; text-shadow:0 2px 12px rgba(0,0,0,0.95);">
+        Escribe el código que te dio tu profesor o institución
+      </p>
+      ${body}
+      <div id="gw-error" style="display:${w.error ? 'block' : 'none'}; margin:-0.4rem 0 1.15rem; padding:0.7rem 1rem; border-radius:14px; background:rgba(127,29,29,0.85); border:1.5px solid #f87171; color:#fecaca; font-size:0.95rem; font-weight:800;">${esc(w.error)}</div>
+      <button type="button" id="gw-next-btn" onclick="window.appRouter.groupWizNext()" style="padding:0.95rem 3.5rem; font-size:1.25rem; font-weight:900; border-radius:9999px; background:#00f5d4; color:#050510 !important; border:2px solid #00f5d4; cursor:pointer; box-shadow:0 8px 30px rgba(0,245,212,0.55), 0 0 20px rgba(0,245,212,0.4); min-width:240px; letter-spacing:0.4px;">
+        Continuar →
+      </button>
+    ` : `
+      <div style="background:rgba(10, 20, 45, 0.9); backdrop-filter:blur(18px); border:2px solid rgba(0, 245, 212, 0.45); border-radius:26px; padding:2rem 1.85rem; box-shadow:0 22px 55px rgba(0,0,0,0.68); color:#ffffff; text-align:left;">
+        <div style="display:flex; align-items:center; gap:0.4rem; margin-bottom:0.8rem;">
+          ${Array.from({ length: total }, (_, i) => `<div style="flex:1; height:7px; border-radius:999px; background:${i < w.step ? 'linear-gradient(90deg,#00f5d4,#6366f1)' : 'rgba(148,163,184,0.28)'};"></div>`).join('')}
+        </div>
+        <div style="font-size:0.82rem; font-weight:800; color:#94a3b8; margin-bottom:0.2rem;">PASO ${w.step} DE ${total} · REGISTRO DE GRUPO</div>
+        <h3 style="margin:0 0 0.85rem; font-size:1.45rem; font-weight:900; color:#ffffff;">${titles[w.step - 1]}</h3>
+        ${w.group && w.step > 1 ? `<div style="margin-bottom:1rem; font-size:0.86rem; font-weight:800; padding:0.42rem 0.85rem; border-radius:999px; display:inline-block; background:rgba(0,245,212,0.14); border:1.5px solid rgba(0,245,212,0.42); color:#67e8f9;">🎓 ${esc(w.group.name || 'Grupo')} · Código ${esc(w.code)}</div>` : ''}
+        <div>${body}</div>
+        <div id="gw-error" style="display:${w.error ? 'block' : 'none'}; margin-top:0.9rem; padding:0.7rem 0.95rem; border-radius:12px; background:rgba(127,29,29,0.75); border:1.5px solid #f87171; color:#fecaca; font-size:0.9rem; font-weight:750;">${esc(w.error)}</div>
+        <div style="display:flex; gap:0.7rem; margin-top:1.35rem;">
+          ${w.step > 1 ? `<button type="button" class="btn btn-outline" style="flex:0 0 auto; padding:0.85rem 1.25rem; font-size:1rem; color:#ffffff; border-color:rgba(255,255,255,0.3);" onclick="window.appRouter.groupWizBack()">← Atrás</button>` : ''}
+          <button type="button" id="gw-next-btn" onclick="window.appRouter.groupWizNext()" style="flex:1; padding:0.9rem 1.5rem; font-size:1.08rem; font-weight:900; border-radius:9999px; background:#00f5d4; color:#050510 !important; border:2px solid #00f5d4; cursor:pointer; box-shadow:0 6px 24px rgba(0,245,212,0.45);">${w.step === total ? 'Finalizar Registro ✨' : 'Siguiente →'}</button>
+        </div>
       </div>
     `;
+
+    host.innerHTML = isFullScreen ? `
+      <div style="min-height:100vh; min-height:100dvh; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2rem 1.25rem; box-sizing:border-box; background:#0b1224 url('assets/group_register_bg.jpg') center center / cover no-repeat; position:relative; overflow-x:hidden;">
+        <div style="position:fixed; inset:0; background:radial-gradient(circle at center, rgba(10, 20, 52, 0.42) 0%, rgba(4, 10, 30, 0.78) 100%); pointer-events:none; z-index:0;"></div>
+        <div style="position:relative; z-index:2; width:100%; max-width:${w.step === 1 ? '680px' : '580px'}; text-align:center; margin:0 auto;">
+          <a href="javascript:void(0)" onclick="window.appRouter.exitGroupRegisterView()" style="text-decoration:none; display:inline-flex; justify-content:center; align-items:center; gap:0.65rem; margin-bottom:1.35rem; cursor:pointer;">
+            <span style="font-size:clamp(2rem, 8vw, 2.7rem); filter:drop-shadow(0 0 16px rgba(0,245,212,0.85));">🎓</span>
+            <span style="font-size:clamp(1.9rem, 8vw, 2.55rem); font-weight:900; letter-spacing:-0.02em; color:#ffffff !important; text-shadow:0 4px 20px rgba(0,0,0,0.95);">
+              MEN<span style="color:#00f5d4 !important; text-shadow:0 0 25px rgba(0,245,212,0.95), 0 2px 10px rgba(0,0,0,0.9);">TIX</span>
+            </span>
+          </a>
+          ${stepCardHtml}
+          <div style="margin-top:2rem;">
+            <a href="javascript:void(0)" onclick="window.appRouter.exitGroupRegisterView()" style="font-size:1rem; font-weight:750; color:#ffffff !important; text-decoration:none; text-shadow:0 2px 10px rgba(0,0,0,0.95);">
+              ← Volver al inicio
+            </a>
+          </div>
+        </div>
+      </div>
+    ` : stepCardHtml;
+
     const firstInput = host.querySelector('input');
-    if (firstInput && w.step !== 6) setTimeout(() => { try { firstInput.focus(); } catch (e) {} }, 40);
+    if (firstInput && w.step !== 6 && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) {
+      setTimeout(() => { try { firstInput.focus({ preventScroll: true }); } catch (e) {} }, 40);
+    }
   }
 
   // Registro global de cuentas: cada persona que crea cuenta / inicia sesión queda visible para el Admin con su animal
@@ -4316,18 +4388,18 @@ class AppRouter {
   }
 
   closeModal(modalId) {
-    // El acceso es obligatorio: no se puede cerrar sin registrarse o iniciar sesión
-    if (modalId === 'auth-modal' && !localStorage.getItem('te_reto_session')) return;
+    // El acceso es obligatorio: no se puede cerrar sin registrarse o iniciar sesión (salvo si va a la pantalla de registro de grupo)
+    if (modalId === 'auth-modal' && !localStorage.getItem('te_reto_session') && this.currentView !== 'group-register') return;
     const modal = document.getElementById(modalId);
     if (modal) modal.classList.remove('active');
   }
 
   // Muestra el registro obligatorio antes de ver la página principal
-  // Si entra directamente por enlace a #lobby-join o #join, NO lo pide al inicio
+  // Si entra directamente por enlace a #lobby-join, #join o #group-register, NO lo pide al inicio
   requireAuth() {
     if (localStorage.getItem('te_reto_session')) return;
     const hash = (window.location.hash || '').toLowerCase();
-    if (hash.includes('lobby-join') || hash.includes('join') || this.currentView === 'lobby-join') {
+    if (hash.includes('lobby-join') || hash.includes('join') || hash.includes('group-register') || this.currentView === 'lobby-join' || this.currentView === 'group-register') {
       return; // Permitir entrar directo a la sala sin pedir registro
     }
     this.openAuthModal('register');
