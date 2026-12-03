@@ -249,7 +249,7 @@
     "globalTimeMinutes": 20,
     "pointsStandard": 1000,
     "isPublic": true,
-    "accessMode": "public",
+    "accessMode": "institutional_exclusive",
     "accessCode": "",
     "examStartDate": "2026-12-01T16:56",
     "expiresAt": null,
@@ -943,7 +943,11 @@
     "heroBanner": "",
     "mainImage": "",
     "thumbnailImage": "",
-    "image": ""
+    "image": "",
+    "isInstitutionalExclusive": true,
+    "institutionalDomain": "@poligran.edu.co",
+    "institutionalGroupName": "Politécnico GranColombiano",
+    "institutionalActive": true
   },
   {
     "id": "reto_1796161839114",
