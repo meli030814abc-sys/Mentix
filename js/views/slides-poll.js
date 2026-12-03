@@ -1698,7 +1698,11 @@ window.SlidesPollView = {
     this.saveLocalState();
     this.saveDeckToHomeIndex();
     this.broadcastSlideState();
-    this.render();
+    if (window.appRouter && typeof window.appRouter.navigate === 'function') {
+      window.appRouter.navigate('home');
+    } else {
+      this.render();
+    }
   },
 
   saveDeckToHomeIndex() {
