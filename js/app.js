@@ -1781,7 +1781,7 @@ class AppRouter {
   GROUP_WIZ_AVATARS = ['uni_01','uni_02','uni_03','uni_04','uni_05','uni_06','uni_07','uni_08','uni_09','uni_10','uni_11','uni_12','uni_13','uni_14','uni_15','uni_16'];
 
   resetGroupWizard() {
-    this.groupWiz = { step: 1, group: null, code: '', name: '', username: '', email: '', idType: '', idNumber: '', password: '', password2: '', avatar: '', error: '' };
+    this.groupWiz = { step: 1, group: null, code: '', name: '', username: '', email: '', idType: '', idNumber: '', phone: '', password: '', password2: '', avatar: '', error: '' };
     this.renderGroupWizard();
   }
 
@@ -1819,6 +1819,7 @@ class AppRouter {
     if (w.step === 4 && val('gw-idnumber') !== null) w.idNumber = val('gw-idnumber').trim();
     if (w.step === 5) {
       if (val('gw-pass') !== null) w.password = val('gw-pass');
+      if (val('gw-phone') !== null) w.phone = val('gw-phone').trim();
       if (val('gw-pass2') !== null) w.password2 = val('gw-pass2');
     }
   }
@@ -1886,6 +1887,9 @@ class AppRouter {
       w.idNumber = digits;
     } else if (w.step === 5) {
       if (w.password.length < 6) return this.groupWizSetError('⚠️ La contraseña debe tener al menos 6 caracteres.');
+      const phoneDigits = String(w.phone || '').replace(/\D/g, '');
+      if (phoneDigits.length < 7) return this.groupWizSetError('⚠️ Escribe tu número de celular (mínimo 7 dígitos).');
+      w.phone = phoneDigits;
       if (w.password !== w.password2) return this.groupWizSetError('⚠️ Las contraseñas no coinciden.');
     } else if (w.step === 6) {
       if (!w.avatar) return this.groupWizSetError('⚠️ Elige tu avatar para finalizar.');
@@ -1907,7 +1911,7 @@ class AppRouter {
     setVal('reg-password2', w.password2);
     setVal('reg-role', 'student');
     this._pendingGroupCode = w.code;
-    this._pendingRegExtras = { avatar: w.avatar, idType: w.idType, idNumber: w.idNumber };
+    this._pendingRegExtras = { avatar: w.avatar, idType: w.idType, idNumber: w.idNumber, phone: w.phone };
     const btn = document.getElementById('gw-next-btn');
     if (btn) { btn.disabled = true; btn.textContent = 'Creando cuenta...'; }
     try {
@@ -1979,6 +1983,10 @@ class AppRouter {
         <div style="margin-bottom:0.85rem;">
           <label style="${labelStyle}">Contraseña</label>
           <input type="password" id="gw-pass" value="${esc(w.password)}" placeholder="Mínimo 6 caracteres" autocomplete="new-password" style="${inputStyle}" />
+        </div>
+        <div style="margin-bottom:0.85rem;">
+          <label style="${labelStyle}">Número de Celular</label>
+          <input type="tel" id="gw-phone" value="${esc(w.phone)}" inputmode="numeric" maxlength="15" placeholder="Ej: 3001234567" style="${inputStyle} letter-spacing:1px;" oninput="this.value=this.value.replace(/\\D/g,'')" />
         </div>
         <div>
           <label style="${labelStyle}">Confirmar Contraseña</label>
@@ -2925,6 +2933,7 @@ class AppRouter {
     this._pendingRegExtras = null;
     if (regExtras) {
       if (regExtras.avatar) newUser.avatar = regExtras.avatar;
+      if (regExtras.phone) newUser.phone = regExtras.phone;
       if (regExtras.idType) {
         newUser.idType = regExtras.idType;
         newUser.idNumber = regExtras.idNumber || '';
