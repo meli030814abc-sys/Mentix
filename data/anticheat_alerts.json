@@ -1,16 +1,16 @@
 [
   {
-    "id": "ac_1796313329169_xczr",
+    "id": "ac_1796313329968_y0fw",
     "examId": "reto_1796210328331",
     "examTitle": "Casos Prácticos de DIAN Funciones",
     "studentName": "Carlitos",
     "studentId": "solo_player",
-    "reason": "Salida de pantalla completa durante el examen",
-    "action": "WARNING",
-    "violationsCount": 2,
+    "reason": "Intento de salir de pantalla completa (tecla ESC)",
+    "action": "ANNULLED",
+    "violationsCount": 3,
     "maxViolations": 3,
     "pin": "SOLO",
-    "timestamp": 1796313329169
+    "timestamp": 1796313329968
   },
   {
     "id": "ac_1796313322377_8pp6",
