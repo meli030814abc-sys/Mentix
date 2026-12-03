@@ -1749,7 +1749,8 @@ class AppRouter {
     // Vincular usuario al grupo con el código ingresado si ya inició sesión
     const u = window.appState && window.appState.currentUser;
     if (u && !u.isGuest) {
-      let grp = (window.appState?.groups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === code);
+      let grp = (window.appState?.groups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === code)
+        || (window.appState?.adminGroups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === code);
       if (!grp) {
         try {
           const res = await fetch(`${this.getApiBase()}/api/challenges?groupCode=${encodeURIComponent(code)}&t=${Date.now()}`);
@@ -2934,6 +2935,8 @@ class AppRouter {
     let matchedGroup = null;
     if (groupCode) {
       matchedGroup = (window.appState?.groups || []).find(g =>
+        g && String(g.accessCode || '').replace(/\D/g, '').trim() === groupCode
+      ) || (window.appState?.adminGroups || []).find(g =>
         g && String(g.accessCode || '').replace(/\D/g, '').trim() === groupCode
       );
       if (!matchedGroup) {

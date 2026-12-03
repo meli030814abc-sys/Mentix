@@ -1495,7 +1495,7 @@ window.AdminView = {
     document.getElementById('admin-group-modal-overlay')?.remove();
     const ok = await this.pushAdminGroupToCloud(groupObj);
     // Publicar el código de registro para que los estudiantes puedan unirse desde cualquier dispositivo
-    this.mirrorAdminGroupCodeToCloud(groupObj);
+    await this.mirrorAdminGroupCodeToCloud(groupObj);
     if (ok && typeof this.showToast === 'function') {
       this.showToast(`✅ Acceso institucional "${name}" (${domain}) guardado`, 'success');
     }
@@ -1597,6 +1597,13 @@ window.AdminView = {
     this.syncLocalChallengeExclusivity(window.appState.adminGroups);
     if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
     await this.deleteAdminGroupFromCloud(groupId);
+    try {
+      await fetch(this.getAdminGroupsApiUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'DELETE_TEACHER_GROUP', groupId: 'instcode_' + groupId })
+      });
+    } catch (e) {}
     if (typeof this.showToast === 'function') {
       this.showToast(`🗑️ Configuración institucional "${group.name}" eliminada`, 'info');
     }

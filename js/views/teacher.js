@@ -118,7 +118,7 @@ window.TeacherView = {
   // Devuelve los grupos creados por el docente actual
   getTeacherGroups() {
     const groups = window.appState?.groups || [];
-    return groups.filter(g => g && this.isOwnedByCurrentTeacher(g));
+    return groups.filter(g => g && g.type !== 'institutional_code' && this.isOwnedByCurrentTeacher(g));
   },
 
   // Genera un código numérico de 6 dígitos único para el grupo
