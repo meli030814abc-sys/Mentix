@@ -26,8 +26,19 @@ window.SlidesPollView = {
   showVisibilityModal: false,
   showPublishSuccess: false,
   designExpanded: true,
+  openEmojiPickerIdx: null,
+  emojiPickerCat: 'faces',
   voterOnly: false,
   mqttClient: null,
+
+  EMOJI_PICKER_CATS: [
+    { id: 'faces', icon: '😀', label: 'Caras', list: ['😀','😂','😍','😎','🤩','🥳','🤔','😮','😢','😡','👍','👎','👏','🙌','🔥','⭐','💯','❤️','💡','🎉','✨','🙏','💪','👌'] },
+    { id: 'transport', icon: '🚗', label: 'Transporte', list: ['🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🚚','🚛','🚜','🚲','🛴','🛵','🏍️','🚂','🚆','✈️','🚀','⛵','🚢','🚁'] },
+    { id: 'food', icon: '🍎', label: 'Comida', list: ['🍎','🍌','🍓','🍉','🥑','🍕','🍔','🍟','🌭','🌮','🍣','🍿','🍩','🍪','🎂','🍦','🍫','🧁','☕','🥤','🧃','🥗','🍗','🥐'] },
+    { id: 'sports', icon: '⚽', label: 'Deportes', list: ['⚽','🏀','🏈','⚾','🎾','🏐','🏓','🥊','🏊','🚴','🎮','🎯','🎲','🎸','🎵','🎨','🎬','📚','💻','📱','🏆','🥇','🥈','🥉'] },
+    { id: 'nature', icon: '🐶', label: 'Naturaleza', list: ['🐶','🐱','🦁','🐼','🦊','🐸','🐵','🦋','🐬','🦖','🦄','🐝','🌳','🌸','🌻','🌵','🌈','☀️','🌙','⚡','❄️','🌊','🌍','🔥'] },
+    { id: 'work', icon: '💼', label: 'Estudio', list: ['📊','📈','📉','🧠','📝','📌','📎','🔑','🔒','⏰','📅','🎓','🏫','🏢','🏥','💰','💳','✅','❌','⚠️','❓','💬','📢','🧭'] }
+  ],
   bc: null,
 
   EMOJI_3D: {
@@ -1662,17 +1673,74 @@ window.SlidesPollView = {
   },
 
   renderMcMediaRowsHtml(items) {
-    return (items || []).map((it, idx) => `
-      <div class="sp-mc-media-row">
-        <span class="sp-mc-media-name">${this.escapeHtml(it.label)}</span>
-        <input type="text" class="sp-mc-emoji-inp" placeholder="😀" maxlength="8" value="${this.escapeHtml(it.emoji || '')}" oninput="window.SlidesPollView.setItemEmoji(${idx}, this.value)" title="Escribe un emoji" />
-        <label class="sp-design-pill" style="cursor:pointer; margin:0; padding:0.22rem 0.45rem;" title="Subir imagen">
-          ${this.e3d('picture', 16)}
-          <input type="file" accept="image/*" style="display:none;" onchange="window.SlidesPollView.handleItemImageUpload(${idx}, this.files[0])" />
-        </label>
-        ${it.image ? `<button type="button" class="sp-design-pill" style="padding:0.22rem 0.4rem;" onclick="window.SlidesPollView.clearItemImage(${idx})" title="Quitar imagen">✕</button>` : ''}
-      </div>
-    `).join('');
+    const cats = this.EMOJI_PICKER_CATS || [];
+    const activeCat = cats.find(c => c.id === this.emojiPickerCat) || cats[0];
+    return (items || []).map((it, idx) => {
+      const isOpen = this.openEmojiPickerIdx === idx;
+      return `
+        <div class="sp-mc-media-item-wrap">
+          <div class="sp-mc-media-row">
+            <span class="sp-mc-media-name">${this.escapeHtml(it.label)}</span>
+            <div class="sp-mc-emoji-combo">
+              <input type="text" class="sp-mc-emoji-inp" placeholder="😀" maxlength="8" value="${this.escapeHtml(it.emoji || '')}" oninput="window.SlidesPollView.setItemEmoji(${idx}, this.value)" title="Escribe un emoji" />
+              <button type="button" class="sp-mc-emoji-arrow ${isOpen ? 'open' : ''}" onclick="window.SlidesPollView.toggleEmojiPicker(${idx})" title="Elegir emoji del teclado" aria-label="Elegir emoji del teclado">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+            </div>
+            <label class="sp-design-pill" style="cursor:pointer; margin:0; padding:0.22rem 0.45rem;" title="Subir imagen">
+              ${this.e3d('picture', 16)}
+              <input type="file" accept="image/*" style="display:none;" onchange="window.SlidesPollView.handleItemImageUpload(${idx}, this.files[0])" />
+            </label>
+            ${it.image ? `<button type="button" class="sp-design-pill" style="padding:0.22rem 0.4rem;" onclick="window.SlidesPollView.clearItemImage(${idx})" title="Quitar imagen">✕</button>` : ''}
+          </div>
+          ${isOpen && activeCat ? `
+            <div class="sp-emoji-keyboard">
+              <div class="sp-emoji-kb-tabs">
+                ${cats.map(c => `
+                  <button type="button" class="sp-emoji-kb-tab ${c.id === activeCat.id ? 'active' : ''}" onclick="window.SlidesPollView.setEmojiPickerCat('${c.id}')" title="${c.label}">${c.icon}</button>
+                `).join('')}
+                <button type="button" class="sp-emoji-kb-clear" onclick="window.SlidesPollView.pickItemEmoji(${idx}, '')" title="Quitar emoji">✕</button>
+              </div>
+              <div class="sp-emoji-kb-grid">
+                ${activeCat.list.map(em => `
+                  <button type="button" class="sp-emoji-kb-btn ${it.emoji === em ? 'selected' : ''}" onclick="window.SlidesPollView.pickItemEmoji(${idx}, '${em}')">${em}</button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  },
+
+  toggleEmojiPicker(idx) {
+    this.openEmojiPickerIdx = (this.openEmojiPickerIdx === idx) ? null : idx;
+    const slide = this.getActiveSlide();
+    const listBox = document.getElementById('sp-mc-media-list');
+    if (listBox && slide && Array.isArray(slide.items)) {
+      listBox.innerHTML = this.renderMcMediaRowsHtml(slide.items);
+    } else {
+      this.render();
+    }
+  },
+
+  setEmojiPickerCat(catId) {
+    this.emojiPickerCat = catId;
+    const slide = this.getActiveSlide();
+    const listBox = document.getElementById('sp-mc-media-list');
+    if (listBox && slide && Array.isArray(slide.items)) {
+      listBox.innerHTML = this.renderMcMediaRowsHtml(slide.items);
+    }
+  },
+
+  pickItemEmoji(idx, emoji) {
+    this.setItemEmoji(idx, emoji);
+    this.openEmojiPickerIdx = null;
+    const slide = this.getActiveSlide();
+    const listBox = document.getElementById('sp-mc-media-list');
+    if (listBox && slide && Array.isArray(slide.items)) {
+      listBox.innerHTML = this.renderMcMediaRowsHtml(slide.items);
+    }
   },
 
   renderEditorPanel(slide) {
