@@ -1,5 +1,58 @@
 [
   {
+    "id": "slides_22285167",
+    "title": "v",
+    "description": "Diapositiva interactiva en tiempo real.",
+    "category": "slides_poll",
+    "categoryName": "Diapositivas",
+    "author": "Carlitos",
+    "authorEmail": "carloscanon@gmail.com",
+    "authorAvatar": "daniel",
+    "plays": 0,
+    "difficulty": "En Vivo",
+    "banner": "assets/projects_ui/card_data_gov.png",
+    "timePerQuestion": 0,
+    "pointsStandard": 0,
+    "isPublic": false,
+    "approvalStatus": "private",
+    "publicationStatus": "draft",
+    "visibility": "draft",
+    "accessMode": "private",
+    "projectType": "slides_poll",
+    "updatedAt": "2026-12-03T20:56:55.555Z",
+    "questions": [
+      {
+        "type": "slides_poll_deck",
+        "pin": "22285167",
+        "visibility": "draft",
+        "ownerId": "user_1796241740859",
+        "authorName": "Carlitos",
+        "authorEmail": "carloscanon@gmail.com",
+        "filledSlides": 0,
+        "progressPct": 0,
+        "deckMeta": {
+          "title": "v",
+          "shortDesc": "",
+          "coverUrl": "assets/projects_ui/card_data_gov.png",
+          "visibility": "draft"
+        },
+        "slides": [
+          {
+            "id": "slide_mx81cg67_1",
+            "type": "scales",
+            "question": "",
+            "min": "",
+            "max": "",
+            "minLabel": "",
+            "maxLabel": "",
+            "items": []
+          }
+        ]
+      }
+    ],
+    "createdAt": "2026-12-03T20:56:55.555Z"
+  },
+  {
     "id": "slides_61459620",
     "title": "v",
     "description": "Diapositiva interactiva en tiempo real.",
