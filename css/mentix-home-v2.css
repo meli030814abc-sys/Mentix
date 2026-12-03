@@ -3980,3 +3980,79 @@ h1, h2, h3, h4, p,
   background: #dbeafe;
   box-shadow: inset 0 0 0 2px #3b82f6;
 }
+
+/* ============ Modal de Acceso más grande (Iniciar Sesión / Crear Cuenta / Grupo) ============ */
+#auth-modal .modal-content {
+  max-width: 760px;
+  width: min(760px, 94vw);
+  padding: 3rem 3rem 2.5rem !important;
+  max-height: 94vh;
+}
+
+#auth-modal .modal-content h2 {
+  font-size: 2rem !important;
+}
+
+#auth-modal .modal-content label {
+  font-size: 1.05rem !important;
+}
+
+#auth-modal .modal-content input,
+#auth-modal .modal-content select {
+  padding: 1rem 1.15rem !important;
+  font-size: 1.1rem !important;
+  min-height: 56px;
+}
+
+#auth-modal .modal-content .btn {
+  font-size: 1.05rem;
+}
+
+#auth-modal .modal-content .btn-lg {
+  padding: 1.05rem 1.5rem !important;
+  font-size: 1.15rem !important;
+  min-height: 58px;
+}
+
+#auth-modal #tab-btn-login,
+#auth-modal #tab-btn-reg,
+#auth-modal #tab-btn-group,
+#auth-modal #tab-btn-guest {
+  padding: 0.85rem 0.7rem !important;
+  font-size: 1rem !important;
+}
+
+#auth-modal #group-subtab-login,
+#auth-modal #group-subtab-reg {
+  padding: 0.75rem 0.9rem !important;
+  font-size: 1rem !important;
+}
+
+#auth-modal #grp-wiz-body h3 {
+  font-size: 1.55rem !important;
+}
+
+#auth-modal #grp-wiz-body > div:nth-child(2) {
+  font-size: 0.9rem !important;
+}
+
+#auth-modal #grp-wiz-body #gw-error {
+  font-size: 0.98rem !important;
+}
+
+#auth-modal #grp-wiz-body [style*="grid-template-columns:repeat(4"] {
+  max-height: 440px !important;
+  gap: 0.75rem !important;
+}
+
+@media (max-width: 640px) {
+  #auth-modal .modal-content {
+    padding: 1.6rem 1.15rem 1.5rem !important;
+    width: 96vw;
+  }
+  #auth-modal .modal-content h2 { font-size: 1.5rem !important; }
+  #auth-modal #tab-btn-login,
+  #auth-modal #tab-btn-reg,
+  #auth-modal #tab-btn-group,
+  #auth-modal #tab-btn-guest { font-size: 0.88rem !important; }
+}
