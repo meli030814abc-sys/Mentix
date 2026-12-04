@@ -261,5 +261,22 @@
     "isBlocked": false,
     "lastLoginAt": "2026-12-04T15:06:26.688Z",
     "createdAt": "2026-12-04T15:06:26.688Z"
+  },
+  {
+    "id": "user_1796428520980",
+    "name": "Annie Gabriela Cañón Castañeda",
+    "username": "Annie_040516",
+    "email": "annie@poli",
+    "avatar": "uni_03",
+    "role": "student",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "provider": "local",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-04T23:55:21.106Z",
+    "pwd": "942a92be44bd83e3a5428f14e0e5ca69578724da7a02c56c6aed49bc38528bd1",
+    "createdAt": "2026-12-04T23:55:21.106Z"
   }
 ]
