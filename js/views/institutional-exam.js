@@ -305,57 +305,66 @@ window.InstitutionalExamView = {
         font-family: 'Outfit', 'Inter', system-ui, sans-serif;
       }
       .ieval-sidebar {
-        width: 230px;
+        width: 232px;
         flex-shrink: 0;
-        background: linear-gradient(180deg, #121740 0%, #1b2259 65%, #161d4a 100%);
+        background: linear-gradient(180deg, #0f1440 0%, #181e57 55%, #121842 100%);
         color: #ffffff;
-        padding: 1.5rem 1rem;
+        padding: 1.6rem 1.05rem 0;
         display: flex;
         flex-direction: column;
-        gap: 0.4rem;
+        gap: 0.42rem;
         position: relative;
         overflow: hidden;
       }
-      .ieval-sidebar::after {
-        content: '';
+      .ieval-sidebar::after { display: none; }
+      .ieval-wave {
         position: absolute;
-        left: -40px;
-        bottom: -60px;
-        width: 260px;
-        height: 220px;
-        background: radial-gradient(circle, rgba(99,102,241,0.45) 0%, rgba(14,165,233,0.18) 45%, transparent 72%);
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 150px;
         pointer-events: none;
+        z-index: 1;
       }
       .ieval-brand {
         display: flex;
         align-items: center;
-        gap: 0.65rem;
-        padding: 0.25rem 0.5rem 1.4rem;
+        gap: 0.7rem;
+        padding: 0.1rem 0.25rem 1.6rem;
+        position: relative;
+        z-index: 2;
       }
-      .ieval-brand-badge {
-        width: 38px;
-        height: 38px;
-        border-radius: 12px;
-        background: linear-gradient(135deg, #6366f1, #8b5cf6);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.15rem;
+      .ieval-brand-logo { flex-shrink: 0; filter: drop-shadow(0 6px 14px rgba(99,102,241,0.5)); }
+      .ieval-brand-title {
+        font-size: 1.62rem;
         font-weight: 900;
-        box-shadow: 0 6px 16px rgba(99,102,241,0.45);
+        line-height: 1.05;
+        letter-spacing: -0.01em;
+        color: #ffffff;
+      }
+      .ieval-brand-sub {
+        font-size: 0.76rem;
+        color: rgba(255,255,255,0.74);
+        font-weight: 600;
+        margin-top: 0.1rem;
+      }
+      .ieval-nav-ico { flex-shrink: 0; opacity: 0.95; }
+      .ieval-logout-btn {
+        background: rgba(255,255,255,0.08) !important;
+        margin-bottom: 1.1rem;
       }
       .ieval-nav-btn {
         width: 100%;
         display: flex;
         align-items: center;
-        gap: 0.7rem;
-        padding: 0.78rem 1rem;
+        gap: 0.75rem;
+        padding: 0.82rem 1rem;
         border-radius: 14px;
         border: none;
         background: transparent;
-        color: rgba(255,255,255,0.82);
+        color: rgba(255,255,255,0.9);
         font-weight: 700;
-        font-size: 0.92rem;
+        font-size: 0.95rem;
         cursor: pointer;
         text-align: left;
         transition: all 0.16s ease;
@@ -537,6 +546,9 @@ window.InstitutionalExamView = {
           padding: 0.85rem 1rem;
         }
         .ieval-brand { padding: 0 0.75rem 0 0; }
+        .ieval-wave { display: none; }
+        .ieval-brand-title { font-size: 1.25rem; }
+        .ieval-brand-logo { width: 38px; height: 38px; }
         .ieval-nav-btn { width: auto; padding: 0.55rem 0.85rem; font-size: 0.84rem; }
         .ieval-grid { grid-template-columns: 1fr; }
         .ieval-main { padding: 1rem 1rem 2.5rem; }
@@ -567,29 +579,59 @@ window.InstitutionalExamView = {
         <!-- Barra Lateral Izquierda (Estilo EvalPro) -->
         <aside class="ieval-sidebar">
           <div class="ieval-brand">
-            <div class="ieval-brand-badge">✓</div>
+            <svg class="ieval-brand-logo" width="52" height="52" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="ievalHexGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#6366f1"/>
+                  <stop offset="100%" stop-color="#8b5cf6"/>
+                </linearGradient>
+              </defs>
+              <path d="M32 4 56 17.5v29L32 60 8 46.5v-29L32 4Z" fill="url(#ievalHexGrad)" stroke="#a5b4fc" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="32" cy="32" r="13.5" fill="#ffffff"/>
+              <path d="m25.5 32.5 4.8 4.8 8.7-9.6" stroke="#4f46e5" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
             <div>
-              <div style="font-size:1.1rem; font-weight:950; line-height:1.1;">EvalPro</div>
-              <div style="font-size:0.72rem; color:rgba(255,255,255,0.68); font-weight:600;">Pruebas en Línea</div>
+              <div class="ieval-brand-title">EvalPro</div>
+              <div class="ieval-brand-sub">Pruebas en Línea</div>
             </div>
           </div>
 
           <button type="button" class="ieval-nav-btn ${this.activeTab === 'exam' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('exam')">
-            <span>▶️</span><span>Presentar prueba</span>
+            ${this.navIcon('play')}<span>Presentar prueba</span>
           </button>
           <button type="button" class="ieval-nav-btn ${this.activeTab === 'results' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('results')">
-            <span>📊</span><span>Mis resultados</span>
+            ${this.navIcon('chart')}<span>Mis resultados</span>
           </button>
           <button type="button" class="ieval-nav-btn ${this.activeTab === 'history' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('history')">
-            <span>🕒</span><span>Historial</span>
+            ${this.navIcon('clock')}<span>Historial</span>
+          </button>
+          <button type="button" class="ieval-nav-btn ${this.activeTab === 'certificates' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('certificates')">
+            ${this.navIcon('award')}<span>Certificados</span>
           </button>
           <button type="button" class="ieval-nav-btn ${this.activeTab === 'help' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('help')">
-            <span>❓</span><span>Ayuda</span>
+            ${this.navIcon('help')}<span>Ayuda</span>
           </button>
 
+          <svg class="ieval-wave" viewBox="0 0 230 150" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="ievalWaveA" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.15"/>
+                <stop offset="55%" stop-color="#a855f7" stop-opacity="0.75"/>
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.85"/>
+              </linearGradient>
+              <linearGradient id="ievalWaveB" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#1e3a8a" stop-opacity="0.2"/>
+                <stop offset="100%" stop-color="#6366f1" stop-opacity="0.55"/>
+              </linearGradient>
+            </defs>
+            <path d="M0 96 C40 70, 85 130, 130 104 S200 70, 230 52 L230 150 L0 150 Z" fill="url(#ievalWaveB)"/>
+            <path d="M0 120 C45 92, 90 142, 135 118 S205 92, 230 78 L230 150 L0 150 Z" fill="url(#ievalWaveA)"/>
+            <path d="M0 132 C50 108, 92 148, 140 130 S206 112, 230 104" stroke="#c4b5fd" stroke-width="1.6" fill="none" opacity="0.8"/>
+          </svg>
+
           <div style="margin-top:auto; padding-top:1rem; position:relative; z-index:2;">
-            <button type="button" class="ieval-nav-btn" style="background:rgba(255,255,255,0.08);" onclick="window.InstitutionalExamView.exitToHome()">
-              <span>🚪</span><span>${this.fromGroup ? 'Cerrar sesión' : 'Salir al inicio'}</span>
+            <button type="button" class="ieval-nav-btn ieval-logout-btn" onclick="window.InstitutionalExamView.exitToHome()">
+              ${this.navIcon('logout')}<span>${this.fromGroup ? 'Cerrar sesión' : 'Salir al inicio'}</span>
             </button>
           </div>
         </aside>
@@ -642,6 +684,7 @@ window.InstitutionalExamView = {
           ${this.activeTab === 'exam' ? this.renderExamTab(examTitle, total, answeredCount, progressPct, answeredPct) : ''}
           ${this.activeTab === 'results' ? this.renderResultsTab(examTitle) : ''}
           ${this.activeTab === 'history' ? this.renderHistoryTab() : ''}
+          ${this.activeTab === 'certificates' ? this.renderCertificatesTab(userName) : ''}
           ${this.activeTab === 'help' ? this.renderHelpTab(examTitle, total) : ''}
         </main>
       </div>
@@ -889,6 +932,42 @@ window.InstitutionalExamView = {
           <button type="button" class="ieval-btn-prev" onclick="window.InstitutionalExamView.restartExam()">🔄 Presentar nuevamente</button>
           <button type="button" class="ieval-btn-next" onclick="window.InstitutionalExamView.exitToHome()">🏠 Volver al inicio</button>
         </div>
+      </div>
+    `;
+  },
+
+  navIcon(name) {
+    const common = 'width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ieval-nav-ico" aria-hidden="true"';
+    switch (name) {
+      case 'play': return `<svg ${common}><circle cx="12" cy="12" r="9.5"/><path d="m10 8.6 5.4 3.4-5.4 3.4Z"/></svg>`;
+      case 'chart': return `<svg ${common}><path d="M3.5 20.5h17"/><rect x="4.5" y="12" width="3" height="6.5" rx="0.6"/><rect x="10.5" y="8" width="3" height="10.5" rx="0.6"/><rect x="16.5" y="4" width="3" height="14.5" rx="0.6"/></svg>`;
+      case 'clock': return `<svg ${common}><circle cx="12" cy="12" r="9.5"/><path d="M12 6.8V12l3.6 2.2"/></svg>`;
+      case 'award': return `<svg ${common}><circle cx="12" cy="9.2" r="5.7"/><path d="m8.7 13.8-1.5 7 4.8-2.6 4.8 2.6-1.5-7"/><path d="m10 9.3 1.4 1.4 2.7-2.9"/></svg>`;
+      case 'help': return `<svg ${common}><circle cx="12" cy="12" r="9.5"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1-1.3 2"/><circle cx="12" cy="16.9" r="0.6" fill="currentColor"/></svg>`;
+      case 'logout': return `<svg ${common}><path d="M9.5 20.5H5.2a1.7 1.7 0 0 1-1.7-1.7V5.2a1.7 1.7 0 0 1 1.7-1.7h4.3"/><path d="m16 16.6 4.6-4.6L16 7.4"/><path d="M20.6 12H9.5"/></svg>`;
+      default: return '';
+    }
+  },
+
+  renderCertificatesTab(userName) {
+    const hist = this.getHistory().filter(h => Number(h.pct) >= 60);
+    return `
+      <div class="ieval-card">
+        <h3 style="margin:0 0 1rem; font-size:1.15rem; font-weight:950;">🏅 Certificados</h3>
+        ${hist.length === 0 ? `
+          <p style="color:#64748b; margin:0;">Aún no tienes certificados. Apruebas una evaluación con 60% o más para obtener tu certificado.</p>
+        ` : `
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:1rem;">
+            ${hist.map(h => `
+              <div style="padding:1.15rem 1.2rem; border-radius:18px; background:linear-gradient(135deg, #eef2ff, #f5f3ff); border:1.5px solid #c7d2fe;">
+                <div style="font-size:1.6rem; margin-bottom:0.35rem;">🏅</div>
+                <div style="font-weight:950; color:#0f172a; font-size:1.02rem;">${this.esc(h.examTitle)}</div>
+                <div style="font-size:0.82rem; color:#475569; margin:0.2rem 0 0.55rem;">Otorgado a <strong>${this.esc(userName)}</strong> · ${new Date(h.finishedAt).toLocaleDateString()}</div>
+                <span style="padding:0.28rem 0.75rem; border-radius:999px; background:#dcfce7; color:#15803d; font-weight:900; font-size:0.82rem;">${h.pct}% · ${h.correct}/${h.total} aciertos</span>
+              </div>
+            `).join('')}
+          </div>
+        `}
       </div>
     `;
   },
