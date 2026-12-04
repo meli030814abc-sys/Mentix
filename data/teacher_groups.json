@@ -12,8 +12,18 @@
       "reto_1796158084445"
     ],
     "teacherId": "admin_institutional",
-    "students": [],
-    "updatedAt": 1796395264810
+    "students": [
+      {
+        "id": "user_1796428520980",
+        "name": "Annie Gabriela Cañón Castañeda",
+        "avatar": "uni_03",
+        "points": 0,
+        "played": 0,
+        "joinedAt": 1796428520949
+      }
+    ],
+    "updatedAt": 1796395264810,
+    "studentsCount": 1
   },
   {
     "id": "group_1795806735508",
