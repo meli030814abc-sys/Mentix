@@ -247,9 +247,14 @@ window.HomeView = {
     if (navHome) navHome.classList.add('is-active');
 
     // 🏛️ VISTA DEDICADA PARA USUARIOS INSTITUCIONALES (Regla activa por dominio verificado)
-    // Interfaz limpia, profesional y exclusiva: solo su único cuestionario asignado y su progreso, sin contenido ajeno.
+    // Si ya tiene cuestionario asignado, abre de una vez la interfaz EvalPro (InstitutionalExamView).
     if (isInstitutionalStudent) {
-      return this.renderInstitutionalHome(container, currentUser, matchedAdminGroups[0], assignedGroupExams[0] || null);
+      const assignedExam = assignedGroupExams[0] || null;
+      if (assignedExam && window.InstitutionalExamView && typeof window.InstitutionalExamView.start === 'function') {
+        setTimeout(() => window.InstitutionalExamView.start(assignedExam, { fromGroup: true }), 0);
+        return;
+      }
+      return this.renderInstitutionalHome(container, currentUser, matchedAdminGroups[0], assignedExam);
     }
 
     container.innerHTML = `
