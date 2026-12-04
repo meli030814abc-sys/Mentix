@@ -727,7 +727,7 @@
   },
   {
     "id": "reto_1796389970188",
-    "title": "Casos Prácticos de Estatuto docente en colombia",
+    "title": "Casos Prácticos de Estatuto docente Para el Concurso 2027 en colombia",
     "description": "Evaluación de análisis situacional y toma de decisiones sobre estatuto docente en colombia",
     "category": "sociales",
     "difficulty": "Medio",
@@ -1134,7 +1134,7 @@
     "authorRole": "admin",
     "plays": 0,
     "projectType": "quiz",
-    "updatedAt": "2026-12-04T13:17:33.631Z",
+    "updatedAt": "2026-12-04T13:21:38.705Z",
     "createdAt": "2026-12-04T13:15:23.041Z",
     "heroBanner": "",
     "mainImage": "",
@@ -1165,7 +1165,20 @@
         "authorRole": "admin",
         "createdAt": "22/11/2026, 9:22:51 p.m."
       }
-    ]
+    ],
+    "hub": {
+      "joinRequests": [],
+      "members": [
+        {
+          "name": "Carlitos",
+          "email": "carloscanon@gmail.com",
+          "role": "owner",
+          "leader": true
+        }
+      ],
+      "views": [],
+      "ratings": []
+    }
   },
   {
     "id": "slides_39863935",
