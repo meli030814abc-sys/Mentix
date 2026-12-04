@@ -11,10 +11,24 @@
     "isActive": true,
     "permanentAvailability": true,
     "scheduledAt": "",
-    "students": [],
+    "students": [
+      {
+        "id": "user_1796428520980",
+        "name": "Annie Gabriela Cañón Castañeda",
+        "email": "annie@poli",
+        "avatar": "uni_03",
+        "completed": false,
+        "score": 0,
+        "accuracy": 0,
+        "attemptsCount": 0,
+        "xpEarned": 0,
+        "completedAt": "",
+        "lastSeenAt": 1796428526390
+      }
+    ],
     "createdBy": "Carlitos",
     "createdAt": 1796395173955,
-    "updatedAt": 1796395262525,
+    "updatedAt": 1796428526390,
     "accessCode": "579689"
   }
 ]
