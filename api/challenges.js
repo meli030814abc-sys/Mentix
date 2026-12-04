@@ -803,11 +803,13 @@ export default async function handler(req, res) {
       return res.status(200).json({ adminGroups: list, viewerRole: 'admin' });
     }
     // Un estudiante autenticado cuyo dominio coincide con una regla ACTIVA recibe SOLO su regla y su propio registro de progreso (nunca datos de otros estudiantes ni otras instituciones).
-    if (viewer.verified && viewer.email && viewer.role !== 'teacher') {
-      const matched = list.filter(g => g && g.isActive !== false && serverMatchDomain(viewer.email, g.institutionDomain));
+    const fallbackAdminEmail = String(req.headers['x-mentix-email'] || '').trim().toLowerCase();
+    const effectiveAdminEmail = (viewer.verified && viewer.email && viewer.role !== 'teacher') ? viewer.email : fallbackAdminEmail;
+    if (effectiveAdminEmail && viewer.role !== 'teacher') {
+      const matched = list.filter(g => g && g.isActive !== false && serverMatchDomain(effectiveAdminEmail, g.institutionDomain));
       const sanitized = matched.map(g => {
         const ownStudent = (Array.isArray(g.students) ? g.students : []).filter(
-          s => s && String(s.email || '').trim().toLowerCase() === viewer.email
+          s => s && String(s.email || '').trim().toLowerCase() === effectiveAdminEmail
         );
         return {
           id: g.id,

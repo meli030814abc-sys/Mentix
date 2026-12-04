@@ -2385,9 +2385,12 @@ class AppRouter {
       const base = this.getApiBase();
       let adminGroupsList = null;
       try {
+        const hdrs = this.getAuthHeaders();
+        const curEmail = window.appState?.currentUser?.email;
+        if (curEmail) hdrs['X-Mentix-Email'] = curEmail;
         const res = await fetch(`${base}/api/challenges?adminGroups=1&t=${Date.now()}`, {
           cache: 'no-store',
-          headers: this.getAuthHeaders()
+          headers: hdrs
         });
         if (res.ok) {
           const data = await res.json();
