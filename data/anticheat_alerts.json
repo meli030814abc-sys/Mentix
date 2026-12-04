@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796390312784_jpf1",
+    "examId": "reto_1796389970188",
+    "examTitle": "Casos Prácticos de Estatuto docente en colombia",
+    "studentName": "Carlitos",
+    "studentId": "solo_player",
+    "reason": "Salida de pantalla completa durante el examen",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 3,
+    "pin": "SOLO",
+    "timestamp": 1796390312784
+  },
+  {
     "id": "ac_1796389919808_n9nw",
     "examId": "reto_1796158084445",
     "examTitle": "Prueba de Gobierno de datos",
