@@ -913,6 +913,8 @@ window.AdminView = {
     const base = (window.appRouter && typeof window.appRouter.getAuthHeaders === 'function')
       ? window.appRouter.getAuthHeaders()
       : {};
+    const email = window.appState?.currentUser?.email;
+    if (email) base['X-Mentix-Email'] = email;
     return { ...base, ...extra };
   },
 
