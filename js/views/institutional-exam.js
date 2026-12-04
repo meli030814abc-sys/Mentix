@@ -74,38 +74,191 @@ window.InstitutionalExamView = {
     });
   },
 
-  start(challenge, options = {}) {
-    this.stopTimer();
+  setupExam(challenge) {
     this.challenge = challenge;
-    this.fromGroup = !!(options && options.fromGroup);
     this.questions = this.prepareQuestions(challenge?.questions || []);
     this.answers = {};
     this.currentIndex = 0;
-    this.activeTab = 'exam';
     this.isPaused = false;
     this.isFinished = false;
     this.lastResult = null;
-
-    // Calcular tiempo total (en segundos)
-    const globalMin = Number(challenge?.globalTimeMinutes || 0);
-    if (globalMin > 0) {
-      this.totalSeconds = globalMin * 60;
-    } else if (challenge?.timePerQuestion && Number(challenge.timePerQuestion) > 0) {
-      this.totalSeconds = Math.max(120, this.questions.length * Number(challenge.timePerQuestion));
-    } else {
-      // Por defecto 2 minutos por pregunta (mínimo 15 min)
-      this.totalSeconds = Math.max(900, this.questions.length * 120);
-    }
+    this.totalSeconds = this.computeTotalSeconds(challenge, this.questions.length);
     this.secondsLeft = this.totalSeconds;
+  },
+
+  computeTotalSeconds(challenge, qCount) {
+    const globalMin = Number(challenge?.globalTimeMinutes || 0);
+    if (globalMin > 0) return globalMin * 60;
+    if (challenge?.timePerQuestion && Number(challenge.timePerQuestion) > 0) {
+      return Math.max(120, qCount * Number(challenge.timePerQuestion));
+    }
+    // Por defecto 2 minutos por pregunta (mínimo 15 min)
+    return Math.max(900, qCount * 120);
+  },
+
+  start(challenge, options = {}) {
+    this.stopTimer();
+    this.fromGroup = !!(options && options.fromGroup);
+    this.availableExams = (Array.isArray(options.availableExams) && options.availableExams.length)
+      ? options.availableExams
+      : (challenge ? [challenge] : []);
+    this.setupExam(challenge);
+    this.activeTab = 'exam';
+    // Flujo: lista de exámenes disponibles → pantalla "¿Estás listo?" → examen en curso
+    this.phase = (options && options.autoBegin) ? 'exam' : 'list';
 
     // Ocultar navbar global para experiencia limpia tipo portal de evaluación
     const nav = document.getElementById('main-navbar');
     if (nav) nav.style.display = 'none';
 
     this.injectStyles();
+    if (this.phase === 'exam') this.startTimer();
+    this.render();
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  },
+
+  // Paso 1 → Paso 2: el estudiante elige un examen de la lista y ve "¿Estás listo?"
+  selectExamToPresent(idx) {
+    const ex = (this.availableExams || [])[idx];
+    if (!ex) return;
+    this.setupExam(ex);
+    if (this.questions.length === 0) {
+      alert('Este examen aún no tiene preguntas disponibles. Intenta más tarde.');
+      this.phase = 'list';
+      this.render();
+      return;
+    }
+    this.phase = 'ready';
+    this.render();
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  },
+
+  backToExamList() {
+    this.stopTimer();
+    this.phase = 'list';
+    this.render();
+  },
+
+  // Paso 2 → Paso 3: "¡Vamos!" inicia el examen y el cronómetro
+  beginExam() {
+    this.secondsLeft = this.totalSeconds;
+    this.answers = {};
+    this.currentIndex = 0;
+    this.isPaused = false;
+    this.isFinished = false;
+    this.phase = 'exam';
     this.startTimer();
     this.render();
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  },
+
+  formatAvailableUntil(ex) {
+    const raw = ex?.expiresAt || ex?.availableUntil || ex?._scheduledAt || '';
+    if (raw) {
+      const d = new Date(raw);
+      if (!isNaN(d.getTime())) {
+        return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
+      }
+    }
+    return 'Sin límite';
+  },
+
+  renderExamListTab() {
+    const exams = this.availableExams || [];
+    const esc = (s) => this.esc(s);
+    const cards = exams.map((ex, idx) => {
+      const qCount = Array.isArray(ex.questions) ? ex.questions.length : 0;
+      const mins = Math.round(this.computeTotalSeconds(ex, qCount) / 60);
+      const title = window.fixMojibake ? window.fixMojibake(ex.title || 'Evaluación Institucional') : (ex.title || 'Evaluación Institucional');
+      const desc = ex.description || ex.shortDescription || 'Evalúa tus conocimientos con esta prueba institucional. Lee las instrucciones y presenta tu examen cuando estés listo(a).';
+      const cover = ex.banner || ex.mainImage || ex.image || 'assets/projects_ui/card_data_gov.png';
+      const canStart = qCount > 0;
+      return `
+        <div class="ieval-exam-card">
+          <div class="ieval-exam-cover">
+            <img src="${esc(cover)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/projects_ui/card_data_gov.png';" />
+          </div>
+          <div class="ieval-exam-body">
+            <span class="ieval-exam-badge">🎓 Examen institucional</span>
+            <h3 class="ieval-exam-title">${esc(title)}</h3>
+            <p class="ieval-exam-desc">${esc(desc)}</p>
+            <div class="ieval-exam-meta">
+              <div class="ieval-exam-meta-item">
+                ${this.metaIcon('clock')}
+                <div><span>Duración</span><strong>${mins} minutos</strong></div>
+              </div>
+              <div class="ieval-exam-meta-item">
+                ${this.metaIcon('doc')}
+                <div><span>Preguntas</span><strong>${qCount}</strong></div>
+              </div>
+              <div class="ieval-exam-meta-item">
+                ${this.metaIcon('cal')}
+                <div><span>Disponible hasta</span><strong>${esc(this.formatAvailableUntil(ex))}</strong></div>
+              </div>
+            </div>
+          </div>
+          <div class="ieval-exam-action">
+            <button type="button" class="ieval-present-btn" ${canStart ? '' : 'disabled'} onclick="window.InstitutionalExamView.selectExamToPresent(${idx})">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z"/></svg>
+              <span>${canStart ? 'Presentar<br/>examen' : 'Próximamente'}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="ieval-list-head">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#5b3fd6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="16" height="17" rx="2.4"/><path d="M9 4.5V3.2h6v1.3"/><path d="m8.6 13.4 2.4 2.4 4.6-4.9"/></svg>
+        <h2>Exámenes disponibles</h2>
+        <span class="ieval-count-pill">${exams.length}</span>
+      </div>
+      <div class="ieval-list-divider"></div>
+      ${exams.length === 0 ? `
+        <div class="ieval-card" style="text-align:center; padding:2.5rem 1.5rem;">
+          <div style="font-size:2.4rem; margin-bottom:0.6rem;">📭</div>
+          <h3 style="margin:0 0 0.4rem;">No tienes exámenes disponibles por ahora</h3>
+          <p style="color:#64748b; margin:0;">Cuando tu administrador o docente habilite un examen aparecerá aquí.</p>
+        </div>
+      ` : `<div class="ieval-exam-list">${cards}</div>`}
+    `;
+  },
+
+  metaIcon(name) {
+    const c = 'width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#5b3fd6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+    if (name === 'clock') return `<svg ${c}><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.4 2"/></svg>`;
+    if (name === 'doc') return `<svg ${c}><path d="M6.5 3h8l4 4v13.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14.5 3v4h4"/><path d="M9 12.5h6M9 16h6"/></svg>`;
+    return `<svg ${c}><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01"/></svg>`;
+  },
+
+  renderReadyScreen() {
+    const ex = this.challenge || {};
+    const title = window.fixMojibake ? window.fixMojibake(ex.title || 'Evaluación Institucional') : (ex.title || 'Evaluación Institucional');
+    const total = this.questions.length;
+    const mins = Math.round(this.totalSeconds / 60);
+    return `
+      <div class="ieval-ready-wrap">
+        <div class="ieval-ready-card">
+          <div class="ieval-ready-ico">🚀</div>
+          <h2>¡Estás listo!</h2>
+          <p class="ieval-ready-sub">Vas a presentar <strong>${this.esc(title)}</strong></p>
+          <div class="ieval-ready-stats">
+            <div><strong>${total}</strong><span>Preguntas</span></div>
+            <div><strong>${mins} min</strong><span>Duración</span></div>
+            <div><strong>4</strong><span>Opciones por pregunta</span></div>
+          </div>
+          <ul class="ieval-ready-tips">
+            <li>El tiempo empieza a correr en cuanto pulses <strong>¡Vamos!</strong></li>
+            <li>Puedes avanzar y retroceder entre preguntas libremente.</li>
+            <li>Al terminar, pulsa <strong>Finalizar prueba</strong> para enviar tus respuestas.</li>
+          </ul>
+          <div class="ieval-ready-actions">
+            <button type="button" class="ieval-btn-prev" onclick="window.InstitutionalExamView.backToExamList()">← Volver</button>
+            <button type="button" class="ieval-go-btn" onclick="window.InstitutionalExamView.beginExam()">¡Vamos! 🚀</button>
+          </div>
+        </div>
+      </div>
+    `;
   },
 
   stopTimer() {
@@ -536,7 +689,223 @@ window.InstitutionalExamView = {
         cursor: pointer;
         box-shadow: 0 8px 20px rgba(16,185,129,0.3);
       }
+      .ieval-list-head {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0.35rem 0 0.7rem;
+      }
+      .ieval-list-head h2 {
+        margin: 0;
+        font-size: 1.45rem;
+        font-weight: 950;
+        color: #0f172a;
+      }
+      .ieval-count-pill {
+        background: #ede9fe;
+        color: #5b3fd6;
+        font-weight: 900;
+        font-size: 0.92rem;
+        padding: 0.18rem 0.65rem;
+        border-radius: 999px;
+      }
+      .ieval-list-divider {
+        height: 1.5px;
+        background: #e2e8f0;
+        margin-bottom: 1.25rem;
+      }
+      .ieval-exam-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.15rem;
+      }
+      .ieval-exam-card {
+        background: #ffffff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 24px;
+        padding: 1rem 1.25rem 1rem 1rem;
+        display: flex;
+        align-items: center;
+        gap: 1.35rem;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+      }
+      .ieval-exam-cover {
+        width: 245px;
+        height: 165px;
+        border-radius: 18px;
+        overflow: hidden;
+        flex-shrink: 0;
+        background: #0f172a;
+        border: 2px solid #e0e7ff;
+      }
+      .ieval-exam-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .ieval-exam-body {
+        flex: 1;
+        min-width: 0;
+      }
+      .ieval-exam-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.25rem 0.78rem;
+        border-radius: 999px;
+        background: #ede9fe;
+        color: #5b3fd6;
+        font-size: 0.8rem;
+        font-weight: 850;
+        margin-bottom: 0.45rem;
+      }
+      .ieval-exam-title {
+        margin: 0 0 0.35rem;
+        font-size: 1.45rem;
+        font-weight: 950;
+        color: #0f172a;
+        line-height: 1.2;
+      }
+      .ieval-exam-desc {
+        margin: 0 0 0.95rem;
+        font-size: 0.9rem;
+        color: #475569;
+        line-height: 1.45;
+      }
+      .ieval-exam-meta {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+        padding-top: 0.75rem;
+        border-top: 1px solid #f1f5f9;
+      }
+      .ieval-exam-meta-item {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+      }
+      .ieval-exam-meta-item span {
+        display: block;
+        font-size: 0.76rem;
+        color: #64748b;
+        font-weight: 700;
+      }
+      .ieval-exam-meta-item strong {
+        display: block;
+        font-size: 0.95rem;
+        color: #0f172a;
+        font-weight: 900;
+      }
+      .ieval-exam-action {
+        flex-shrink: 0;
+      }
+      .ieval-present-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.95rem 1.45rem;
+        border-radius: 18px;
+        border: none;
+        background: linear-gradient(135deg, #5b3fd6 0%, #4338ca 100%);
+        color: #ffffff;
+        font-size: 1rem;
+        font-weight: 900;
+        line-height: 1.15;
+        text-align: left;
+        cursor: pointer;
+        box-shadow: 0 10px 24px rgba(79, 70, 229, 0.35);
+        transition: transform 0.14s ease, box-shadow 0.14s ease;
+      }
+      .ieval-present-btn:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 28px rgba(79, 70, 229, 0.45);
+      }
+      .ieval-present-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .ieval-ready-wrap {
+        display: flex;
+        justify-content: center;
+        padding: 1rem 0;
+      }
+      .ieval-ready-card {
+        width: 100%;
+        max-width: 560px;
+        background: #ffffff;
+        border: 2px solid #c7d2fe;
+        border-radius: 26px;
+        padding: 2.25rem 2rem;
+        text-align: center;
+        box-shadow: 0 18px 46px rgba(79, 70, 229, 0.14);
+      }
+      .ieval-ready-ico { font-size: 3.1rem; margin-bottom: 0.5rem; }
+      .ieval-ready-card h2 {
+        margin: 0 0 0.35rem;
+        font-size: 1.85rem;
+        font-weight: 950;
+        color: #0f172a;
+      }
+      .ieval-ready-sub {
+        margin: 0 0 1.25rem;
+        color: #475569;
+        font-size: 0.98rem;
+      }
+      .ieval-ready-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+      }
+      .ieval-ready-stats > div {
+        background: #f8fafc;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 0.75rem 0.5rem;
+      }
+      .ieval-ready-stats strong {
+        display: block;
+        font-size: 1.35rem;
+        font-weight: 950;
+        color: #4f46e5;
+      }
+      .ieval-ready-stats span {
+        font-size: 0.78rem;
+        color: #64748b;
+        font-weight: 700;
+      }
+      .ieval-ready-tips {
+        text-align: left;
+        margin: 0 0 1.5rem;
+        padding-left: 1.2rem;
+        color: #334155;
+        font-size: 0.9rem;
+        line-height: 1.65;
+      }
+      .ieval-ready-actions {
+        display: flex;
+        gap: 0.75rem;
+        justify-content: center;
+      }
+      .ieval-go-btn {
+        flex: 1;
+        max-width: 240px;
+        padding: 0.95rem 1.5rem;
+        border-radius: 999px;
+        border: none;
+        background: linear-gradient(135deg, #4f46e5, #7c3aed);
+        color: #ffffff;
+        font-size: 1.08rem;
+        font-weight: 950;
+        cursor: pointer;
+        box-shadow: 0 10px 24px rgba(79, 70, 229, 0.35);
+      }
       @media (max-width: 960px) {
+        .ieval-exam-card { flex-direction: column; align-items: stretch; padding: 1rem; }
+        .ieval-exam-cover { width: 100%; height: 170px; }
+        .ieval-present-btn { width: 100%; justify-content: center; }
         .ieval-shell { flex-direction: column; }
         .ieval-sidebar {
           width: 100%;
@@ -681,7 +1050,7 @@ window.InstitutionalExamView = {
             </div>
           </div>
 
-          ${this.activeTab === 'exam' ? this.renderExamTab(examTitle, total, answeredCount, progressPct, answeredPct) : ''}
+          ${this.activeTab === 'exam' ? (this.phase === 'list' ? this.renderExamListTab() : (this.phase === 'ready' ? this.renderReadyScreen() : this.renderExamTab(examTitle, total, answeredCount, progressPct, answeredPct))) : ''}
           ${this.activeTab === 'results' ? this.renderResultsTab(examTitle) : ''}
           ${this.activeTab === 'history' ? this.renderHistoryTab() : ''}
           ${this.activeTab === 'certificates' ? this.renderCertificatesTab(userName) : ''}

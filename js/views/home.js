@@ -316,7 +316,7 @@ window.HomeView = {
         };
         setTimeout(() => {
           if (window.appRouter && window.appRouter.currentView !== 'game') window.appRouter.navigate('game', {}, false);
-          window.InstitutionalExamView.start(examToOpen, { fromGroup: true });
+          window.InstitutionalExamView.start(examToOpen, { fromGroup: true, availableExams: assignedGroupExams });
         }, 0);
         return;
       }
