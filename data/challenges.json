@@ -864,7 +864,7 @@
         "media": ""
       }
     ],
-    "updatedAt": "2026-12-03T21:30:36.607Z",
+    "updatedAt": "2026-12-04T13:07:29.553Z",
     "antiCheatConfig": {
       "enabled": true,
       "requireFullscreen": true,
@@ -888,7 +888,21 @@
     "rejectionReason": "",
     "rejectedAt": "",
     "authorizedAt": "2026-12-03T20:57:55.455Z",
-    "authorizedBy": "Administrador Mentix"
+    "authorizedBy": "Administrador Mentix",
+    "authorEmail": "carloscanon@gmail.com",
+    "hub": {
+      "joinRequests": [],
+      "members": [
+        {
+          "name": "Carlitos",
+          "email": "carloscanon@gmail.com",
+          "role": "owner",
+          "leader": true
+        }
+      ],
+      "views": [],
+      "ratings": []
+    }
   },
   {
     "id": "proj_video_1795575349043",
