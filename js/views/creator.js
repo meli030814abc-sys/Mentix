@@ -1042,7 +1042,7 @@ window.CreatorView = {
             <div style="display:flex; align-items:center; gap:0.75rem; flex:1; min-width:240px;">
               <span style="font-size:1.55rem;">🏛️</span>
               <div style="font-size:0.88rem; line-height:1.45;">
-                <strong>Modo Dominio Institucional activo (solo 3 opciones: A, B, C):</strong>
+                <strong>Modo Dominio Institucional activo (hasta 4 opciones: A, B, C y D):</strong>
                 ${this._domainThreeOptNotice ? `Se ajustaron <strong>${this._domainThreeOptNotice} pregunta(s)</strong> que tenían 4+ opciones a <strong>3 opciones</strong> conservando la respuesta correcta. ` : ''}
                 Revisa o ajusta tus preguntas aquí y cuando estés listo pulsa <strong>"Siguiente: Dominio de Correo →"</strong>.
               </div>
@@ -1077,7 +1077,7 @@ window.CreatorView = {
     if (!c || !Array.isArray(c.questions)) return 0;
     let adjustedCount = 0;
     c.questions.forEach(q => {
-      if (!q || !Array.isArray(q.options) || q.options.length <= 3) return;
+      if (!q || !Array.isArray(q.options) || q.options.length <= 4) return;
       const origLen = q.options.length;
       const correctIdx = Array.isArray(q.correctAnswer)
         ? (typeof q.correctAnswer[0] === 'number' ? q.correctAnswer[0] : 0)
@@ -1085,7 +1085,7 @@ window.CreatorView = {
       const safeCorrect = (correctIdx >= 0 && correctIdx < origLen) ? correctIdx : 0;
 
       const keepIndices = new Set([safeCorrect]);
-      for (let i = 0; i < origLen && keepIndices.size < 3; i++) {
+      for (let i = 0; i < origLen && keepIndices.size < 4; i++) {
         if (i !== safeCorrect) keepIndices.add(i);
       }
       const sorted = Array.from(keepIndices).sort((a, b) => a - b);
@@ -1105,7 +1105,7 @@ window.CreatorView = {
       c.isInstitutionalExclusive = true;
       c.isPublic = false;
       c.examFormat = 'institutional_eval';
-      c.maxOptions = 3;
+      c.maxOptions = 4;
       // Si ya existe algún grupo institucional configurado y no hay dominio elegido, preseleccionar el primero
       const groups = (window.appState?.adminGroups || []).filter(g => g && (g.institutionDomain || g.domain));
       if (!c.allowedDomain && groups.length > 0) {
@@ -1145,7 +1145,7 @@ window.CreatorView = {
     this.currentChallenge.isInstitutionalExclusive = true;
     this.currentChallenge.isPublic = false;
     this.currentChallenge.examFormat = 'institutional_eval';
-    this.currentChallenge.maxOptions = 3;
+    this.currentChallenge.maxOptions = 4;
     this.currentChallenge.allowedDomain = g.institutionDomain || g.domain || '';
     this.currentChallenge.institutionalGroupId = g.id;
     this.currentChallenge.institutionalGroupName = g.name || '';
@@ -1844,7 +1844,7 @@ window.CreatorView = {
             <div style="display:flex; align-items:center; gap:0.75rem; flex:1; min-width:240px;">
               <span style="font-size:1.55rem;">🏛️</span>
               <div style="font-size:0.88rem; line-height:1.45;">
-                <strong>Modo Dominio Institucional activo (solo 3 opciones: A, B, C):</strong>
+                <strong>Modo Dominio Institucional activo (hasta 4 opciones: A, B, C y D):</strong>
                 ${this._domainThreeOptNotice ? `Se ajustaron <strong>${this._domainThreeOptNotice} pregunta(s)</strong> que tenían 4+ opciones a <strong>3 opciones</strong> conservando la respuesta correcta. ` : ''}
                 Revisa o ajusta tus preguntas aquí y cuando estés listo pulsa <strong>"Siguiente: Dominio de Correo →"</strong>.
               </div>
@@ -2489,9 +2489,9 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
 
   addQuestion(type = 'single') {
     const newQ = this.createBlankQuestion(this.currentChallenge.questions.length + 1, type);
-    if ((this.currentChallenge?.isInstitutionalExclusive || this.currentChallenge?.accessMode === 'institutional_exclusive') && Array.isArray(newQ.options) && newQ.options.length > 3) {
-      newQ.options = newQ.options.slice(0, 3);
-      if (typeof newQ.correctAnswer === 'number' && newQ.correctAnswer >= 3) newQ.correctAnswer = 0;
+    if ((this.currentChallenge?.isInstitutionalExclusive || this.currentChallenge?.accessMode === 'institutional_exclusive') && Array.isArray(newQ.options) && newQ.options.length > 4) {
+      newQ.options = newQ.options.slice(0, 4);
+      if (typeof newQ.correctAnswer === 'number' && newQ.correctAnswer >= 4) newQ.correctAnswer = 0;
     }
     this.currentChallenge.questions.push(newQ);
     this.currentPage = Math.ceil(this.currentChallenge.questions.length / this.pageSize);
@@ -2964,7 +2964,7 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
       c.isInstitutionalExclusive = true;
       c.isPublic = false;
       c.examFormat = 'institutional_eval';
-      c.maxOptions = 3;
+      c.maxOptions = 4;
     }
 
     const accessMode = c.accessMode || 'public';
@@ -3090,7 +3090,7 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
           accessMode: 'institutional_exclusive',
           permanentAvailability: true,
           examFormat: 'institutional_eval',
-          maxOptions: 3,
+          maxOptions: 4,
           examId: c.id,
           examTitle: c.title,
           members: Array.isArray(existingGroup?.members) ? existingGroup.members : [],

@@ -1,7 +1,7 @@
 /**
  * 🏛️ MENTIX — Evaluación Institucional Formal (Estilo EvalPro)
  * Interfaz exclusiva para exámenes asociados a dominios de correo institucionales:
- * - Exactamente 3 opciones de respuesta por pregunta (A, B, C)
+ * - Hasta 4 opciones de respuesta por pregunta (A, B, C, D)
  * - Navegación libre con botones ← Anterior / Siguiente → y mapa lateral de preguntas
  * - Temporizador, progreso general, resultados inmediatos e historial
  */
@@ -28,7 +28,7 @@ window.InstitutionalExamView = {
   },
 
   /**
-   * Garantiza que cada pregunta tenga EXACTAMENTE 3 opciones (A, B, C),
+   * Garantiza que cada pregunta tenga hasta 4 opciones (A, B, C, D),
    * conservando siempre la respuesta correcta y 2 distractores.
    */
   prepareQuestions(rawQuestions) {
@@ -38,7 +38,7 @@ window.InstitutionalExamView = {
       const correctIdx = origOpts.findIndex(o => o && (o.isCorrect === true || o.correct === true));
 
       let picked = [];
-      if (origOpts.length <= 3) {
+      if (origOpts.length <= 4) {
         picked = origOpts.map((o, i) => ({
           text: String(o?.text ?? o ?? '').trim() || `Opción ${i + 1}`,
           isCorrect: !!(o && (o.isCorrect === true || o.correct === true))
@@ -47,7 +47,7 @@ window.InstitutionalExamView = {
         const chosenIndices = new Set();
         const safeCorrect = correctIdx >= 0 ? correctIdx : 0;
         chosenIndices.add(safeCorrect);
-        for (let i = 0; i < origOpts.length && chosenIndices.size < 3; i++) {
+        for (let i = 0; i < origOpts.length && chosenIndices.size < 4; i++) {
           if (i !== safeCorrect) chosenIndices.add(i);
         }
         const sorted = Array.from(chosenIndices).sort((a, b) => a - b);
@@ -69,7 +69,7 @@ window.InstitutionalExamView = {
         index: qIdx,
         text: window.fixMojibake ? window.fixMojibake(q.text || q.question || `Pregunta ${qIdx + 1}`) : (q.text || q.question || `Pregunta ${qIdx + 1}`),
         image: q.image || '',
-        options: picked.slice(0, 3)
+        options: picked.slice(0, 4)
       };
     });
   },
@@ -708,7 +708,7 @@ window.InstitutionalExamView = {
     }
 
     const q = this.questions[this.currentIndex];
-    const letters = ['A', 'B', 'C'];
+    const letters = ['A', 'B', 'C', 'D'];
     const selectedOpt = this.answers[this.currentIndex];
     const isLast = this.currentIndex === total - 1;
 
@@ -756,7 +756,7 @@ window.InstitutionalExamView = {
               </div>
             </div>
 
-            <!-- Solo 3 Opciones de Respuesta (A, B, C) -->
+            <!-- Hasta 4 Opciones de Respuesta (A, B, C, D) -->
             <div style="display:flex; flex-direction:column; gap:0.75rem; margin-bottom:1.65rem;">
               ${q.options.map((opt, optIdx) => {
                 const isSel = selectedOpt === optIdx;
@@ -1004,7 +1004,7 @@ window.InstitutionalExamView = {
       <div class="ieval-card">
         <h3 style="margin:0 0 0.9rem; font-size:1.15rem; font-weight:950;">❓ Instrucciones de la prueba</h3>
         <ul style="margin:0 0 1.25rem; padding-left:1.25rem; color:#334155; line-height:1.75; font-size:0.94rem;">
-          <li>Esta evaluación (<strong>${this.esc(examTitle)}</strong>) contiene <strong>${total} pregunta${total === 1 ? '' : 's'}</strong>, cada una con <strong>3 opciones de respuesta (A, B y C)</strong>.</li>
+          <li>Esta evaluación (<strong>${this.esc(examTitle)}</strong>) contiene <strong>${total} pregunta${total === 1 ? '' : 's'}</strong>, cada una con <strong>4 opciones de respuesta (A, B, C y D)</strong>.</li>
           <li>Selecciona tu respuesta y usa los botones <strong>← Anterior</strong> y <strong>Siguiente →</strong> para navegar libremente.</li>
           <li>También puedes hacer clic en cualquier número del panel <strong>Navegación de preguntas</strong> para saltar directamente a esa pregunta.</li>
           <li>Cuando termines, pulsa <strong>Finalizar prueba ✓</strong> en la última pregunta para registrar tu resultado.</li>
