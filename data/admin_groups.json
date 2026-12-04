@@ -8,7 +8,7 @@
     "assignedExamIds": [
       "reto_1796162068851"
     ],
-    "isActive": true,
+    "isActive": false,
     "permanentAvailability": true,
     "scheduledAt": "",
     "students": [
@@ -28,7 +28,7 @@
     ],
     "createdBy": "Carlitos",
     "createdAt": 1796262794551,
-    "updatedAt": 1796393849777,
+    "updatedAt": 1796394787590,
     "accessCode": "742353"
   }
 ]
