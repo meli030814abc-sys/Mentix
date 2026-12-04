@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796402713668_k642",
+    "examId": "reto_1796162068851",
+    "examTitle": "Transformación Digital",
+    "studentName": "Carlitos",
+    "studentId": "solo_player",
+    "reason": "Intento de salir de pantalla completa (tecla ESC)",
+    "action": "ANNULLED",
+    "violationsCount": 2,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796402713668
+  },
+  {
     "id": "ac_1796402711480_ndom",
     "examId": "reto_1796162068851",
     "examTitle": "Transformación Digital",
