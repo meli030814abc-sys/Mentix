@@ -245,5 +245,21 @@
     "lastLoginAt": "2026-12-04T15:06:03.505Z",
     "pwd": "afa00c1791f8f36550d6a2bb21862cf93c108d3d8e6f90d8b9b87eba8a401844",
     "createdAt": "2026-12-04T15:06:03.505Z"
+  },
+  {
+    "id": "user_1796395845084",
+    "name": "kkgjgf",
+    "username": "kjj",
+    "email": "eimy@poli",
+    "avatar": "uni_01",
+    "role": "student",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "provider": "local",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-04T15:06:26.688Z",
+    "createdAt": "2026-12-04T15:06:26.688Z"
   }
 ]
