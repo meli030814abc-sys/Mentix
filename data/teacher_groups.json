@@ -5,15 +5,15 @@
     "adminGroupId": "adm_grp_1796395173955",
     "name": "Politécnico GranColombiano",
     "accessCode": "579689",
-    "institutionDomain": "@gatitaxd679@poli",
-    "domain": "@gatitaxd679@poli",
+    "institutionDomain": "@poli",
+    "domain": "@poli",
     "examId": "reto_1796158084445",
     "examIds": [
       "reto_1796158084445"
     ],
     "teacherId": "admin_institutional",
     "students": [],
-    "updatedAt": 1796395181647
+    "updatedAt": 1796395264810
   },
   {
     "id": "group_1795806735508",
