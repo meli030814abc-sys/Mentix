@@ -301,6 +301,7 @@ window.HomeView = {
               }
             }
           })
+          .then(() => this.upgradePendingGroupEval(targetExamId, grp0))
           .catch(() => {});
       } else if (assignedExam) {
         this._instAutoSyncTried = false;
@@ -313,7 +314,10 @@ window.HomeView = {
           _institutionDomain: grp0.institutionDomain || '',
           questions: []
         };
-        setTimeout(() => window.InstitutionalExamView.start(examToOpen, { fromGroup: true }), 0);
+        setTimeout(() => {
+          if (window.appRouter && window.appRouter.currentView !== 'game') window.appRouter.navigate('game', {}, false);
+          window.InstitutionalExamView.start(examToOpen, { fromGroup: true });
+        }, 0);
         return;
       }
       return this.renderInstitutionalHome(container, currentUser, grp0, assignedExam);
@@ -766,6 +770,17 @@ window.HomeView = {
         </section>
       </div>
     `;
+  },
+
+  // Si el estudiante de grupo ya está en EvalPro con un examen "pendiente" y el examen real llegó de la nube, lo cargamos.
+  upgradePendingGroupEval(examId, grp) {
+    try {
+      const iev = window.InstitutionalExamView;
+      if (!iev || !iev.challenge || !String(iev.challenge.id).startsWith('pending_')) return;
+      const real = examId && window.appRouter ? window.appRouter.resolveChallenge(examId) : null;
+      if (!real) return;
+      iev.start({ ...real, _groupName: (grp && grp.name) || 'Tu Grupo', _institutionDomain: (grp && grp.institutionDomain) || '', _isGroupAssigned: true }, { fromGroup: true });
+    } catch (e) {}
   },
 
   renderInstitutionalHome(container, currentUser, instGroup, exam) {

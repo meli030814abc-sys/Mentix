@@ -77,6 +77,7 @@ window.InstitutionalExamView = {
   start(challenge, options = {}) {
     this.stopTimer();
     this.challenge = challenge;
+    this.fromGroup = !!(options && options.fromGroup);
     this.questions = this.prepareQuestions(challenge?.questions || []);
     this.answers = {};
     this.currentIndex = 0;
@@ -259,6 +260,13 @@ window.InstitutionalExamView = {
   },
 
   exitToHome() {
+    if (this.fromGroup) {
+      if (!confirm('¿Deseas cerrar sesión?')) return;
+      this.stopTimer();
+      this.fromGroup = false;
+      if (window.appRouter) window.appRouter.logout(true);
+      return;
+    }
     if (!this.isFinished && Object.keys(this.answers).length > 0) {
       const ok = confirm('¿Deseas salir de la evaluación? Tu progreso actual no enviado se perderá.');
       if (!ok) return;
@@ -561,7 +569,7 @@ window.InstitutionalExamView = {
           <div class="ieval-brand">
             <div class="ieval-brand-badge">✓</div>
             <div>
-              <div style="font-size:1.1rem; font-weight:950; line-height:1.1;">Mentix Eval</div>
+              <div style="font-size:1.1rem; font-weight:950; line-height:1.1;">EvalPro</div>
               <div style="font-size:0.72rem; color:rgba(255,255,255,0.68); font-weight:600;">Pruebas en Línea</div>
             </div>
           </div>
@@ -581,7 +589,7 @@ window.InstitutionalExamView = {
 
           <div style="margin-top:auto; padding-top:1rem; position:relative; z-index:2;">
             <button type="button" class="ieval-nav-btn" style="background:rgba(255,255,255,0.08);" onclick="window.InstitutionalExamView.exitToHome()">
-              <span>🚪</span><span>Salir al inicio</span>
+              <span>🚪</span><span>${this.fromGroup ? 'Cerrar sesión' : 'Salir al inicio'}</span>
             </button>
           </div>
         </aside>
