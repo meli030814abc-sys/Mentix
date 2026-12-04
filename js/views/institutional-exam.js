@@ -1035,19 +1035,9 @@ window.InstitutionalExamView = {
             </div>
           </div>
 
-          <!-- Banner Principal -->
-          <div class="ieval-hero">
-            <div style="position:relative; z-index:2; max-width:560px;">
-              <h2 style="margin:0 0 0.35rem; font-size:clamp(1.45rem, 2.5vw, 1.95rem); font-weight:950; line-height:1.15;">
-                Tu prueba está <span style="color:#facc15;">lista</span>
-              </h2>
-              <p style="margin:0; font-size:0.95rem; color:rgba(255,255,255,0.88); line-height:1.5;">
-                Lee las instrucciones, verifica el tiempo y avanza pregunta por pregunta con los botones Anterior y Siguiente.
-              </p>
-            </div>
-            <div style="display:flex; align-items:center; gap:0.85rem; position:relative; z-index:2;">
-              <img src="assets/avatars/sofia.png?v=2" alt="Mentix" style="width:92px; height:92px; border-radius:50%; border:3px solid rgba(255,255,255,0.7); box-shadow:0 10px 24px rgba(0,0,0,0.28); object-fit:contain; background:#ddd6fe;" />
-            </div>
+          <!-- Banner Principal Mejorado -->
+          <div style="margin-bottom: 1.4rem; border-radius: 22px; overflow: hidden; box-shadow: 0 14px 36px rgba(79, 70, 229, 0.22);">
+            <img src="assets/evalpro_hero_banner.jpg?v=1" alt="Tu prueba está lista — ¡Es tu momento de brillar!" style="width: 100%; height: auto; display: block;" />
           </div>
 
           ${this.activeTab === 'exam' ? (this.phase === 'list' ? this.renderExamListTab() : (this.phase === 'ready' ? this.renderReadyScreen() : this.renderExamTab(examTitle, total, answeredCount, progressPct, answeredPct))) : ''}
