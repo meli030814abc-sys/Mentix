@@ -250,11 +250,37 @@ window.HomeView = {
     // Interfaz MENTIX institucional (renderInstitutionalHome), sin redirigir a EvalPro.
     if (isInstitutionalStudent) {
       const grp0 = matchedAdminGroups[0] || {};
-      const assignedExam = assignedGroupExams[0] || null;
+      let assignedExam = assignedGroupExams[0] || null;
+      if (!assignedExam && grp0.activeExamId && window.appRouter && typeof window.appRouter.resolveChallenge === 'function') {
+        const resolved = window.appRouter.resolveChallenge(grp0.activeExamId);
+        if (resolved) {
+          assignedExam = { ...resolved, _groupName: grp0.name || 'Tu Grupo', _institutionDomain: grp0.institutionDomain || '', _isInstitutionalAdmin: true, _isGroupAssigned: true };
+        }
+      }
       if (!assignedExam && !this._instAutoSyncTried && window.appRouter && typeof window.appRouter.syncAdminGroupsWithCloud === 'function') {
         this._instAutoSyncTried = true;
+        const examIdToCheck = grp0.activeExamId || (Array.isArray(grp0.assignedExamIds) ? grp0.assignedExamIds[0] : '');
         window.appRouter.syncAdminGroupsWithCloud()
           .then(() => window.appRouter.syncChallengesWithCloud(true))
+          .then(async () => {
+            if (examIdToCheck && !window.appRouter.resolveChallenge(examIdToCheck)) {
+              const res = await fetch(`${window.appRouter.getApiBase()}/api/challenges?checkExamAccess=${encodeURIComponent(examIdToCheck)}&t=${Date.now()}`, {
+                headers: window.appRouter.getAuthHeaders ? window.appRouter.getAuthHeaders() : {},
+                cache: 'no-store'
+              });
+              if (res && res.ok) {
+                const j = await res.json();
+                if (j && j.challenge) {
+                  if (!Array.isArray(window.appState.challenges)) window.appState.challenges = [];
+                  if (!window.appState.challenges.some(c => c && String(c.id) === String(j.challenge.id))) {
+                    window.appState.challenges.unshift(j.challenge);
+                    if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+                  }
+                  if (window.appRouter.currentView === 'home') this.render();
+                }
+              }
+            }
+          })
           .catch(() => {});
       } else if (assignedExam) {
         this._instAutoSyncTried = false;
