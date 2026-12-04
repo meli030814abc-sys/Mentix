@@ -183,7 +183,7 @@
     "name": "Carlitos",
     "username": "Carlos_Pruebas",
     "email": "carloscanon@gmail.com",
-    "avatar": "amina",
+    "avatar": "daniel",
     "role": "admin",
     "xp": 100,
     "level": 1,
@@ -191,7 +191,7 @@
     "institution": "Comunidad MENTIX",
     "provider": "local",
     "isBlocked": false,
-    "lastLoginAt": "2026-12-04T14:01:56.021Z",
+    "lastLoginAt": "2026-12-04T14:02:29.111Z",
     "pwd": "dc79c880595fb69a4f9ed3c972eb9033e24351c88140e8ec635be814ce2603b5",
     "createdAt": "2026-12-02T20:02:21.126Z"
   },
