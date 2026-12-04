@@ -12,8 +12,18 @@
       "reto_1796162068851"
     ],
     "teacherId": "admin_institutional",
-    "students": [],
-    "updatedAt": 1796334804365
+    "students": [
+      {
+        "id": "user_1796393143901",
+        "name": "Camila",
+        "avatar": "uni_01",
+        "points": 0,
+        "played": 0,
+        "joinedAt": 1796393144213
+      }
+    ],
+    "updatedAt": 1796334804365,
+    "studentsCount": 1
   },
   {
     "id": "group_1795806735508",
