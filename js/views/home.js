@@ -247,21 +247,30 @@ window.HomeView = {
     if (navHome) navHome.classList.add('is-active');
 
     // 🏛️ VISTA DEDICADA PARA USUARIOS INSTITUCIONALES (Regla activa por dominio verificado)
-    // Si ya tiene cuestionario asignado, abre de una vez la interfaz EvalPro (InstitutionalExamView).
+    // Abre siempre la interfaz EvalPro (InstitutionalExamView), incluso si aún no hay cuestionario asignado.
     if (isInstitutionalStudent) {
+      const grp0 = matchedAdminGroups[0] || {};
       const assignedExam = assignedGroupExams[0] || null;
-      if (assignedExam && window.InstitutionalExamView && typeof window.InstitutionalExamView.start === 'function') {
-        this._instAutoSyncTried = false;
-        setTimeout(() => window.InstitutionalExamView.start(assignedExam, { fromGroup: true }), 0);
-        return;
-      }
-      if (!this._instAutoSyncTried && window.appRouter && typeof window.appRouter.syncAdminGroupsWithCloud === 'function') {
+      if (!assignedExam && !this._instAutoSyncTried && window.appRouter && typeof window.appRouter.syncAdminGroupsWithCloud === 'function') {
         this._instAutoSyncTried = true;
         window.appRouter.syncAdminGroupsWithCloud()
           .then(() => window.appRouter.syncChallengesWithCloud(true))
           .catch(() => {});
+      } else if (assignedExam) {
+        this._instAutoSyncTried = false;
       }
-      return this.renderInstitutionalHome(container, currentUser, matchedAdminGroups[0], assignedExam);
+      if (window.InstitutionalExamView && typeof window.InstitutionalExamView.start === 'function') {
+        const examToOpen = assignedExam || {
+          id: 'pending_' + (grp0.id || 'inst'),
+          title: (grp0.name || 'Evaluación Institucional'),
+          _groupName: grp0.name || 'Grupo Institucional',
+          _institutionDomain: grp0.institutionDomain || '',
+          questions: []
+        };
+        setTimeout(() => window.InstitutionalExamView.start(examToOpen, { fromGroup: true }), 0);
+        return;
+      }
+      return this.renderInstitutionalHome(container, currentUser, grp0, assignedExam);
     }
 
     container.innerHTML = `
