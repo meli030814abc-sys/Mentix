@@ -211,5 +211,22 @@
     "lastLoginAt": "2026-12-02T20:05:54.385Z",
     "pwd": "5e60e89884b7d2be795e0433db19487fd260a5cc7b48ce6de3556d348279384e",
     "createdAt": "2026-12-02T20:05:54.385Z"
+  },
+  {
+    "id": "user_1796393143901",
+    "name": "Camila",
+    "username": "camilita",
+    "email": "eimy@poligran.edu.co",
+    "avatar": "uni_01",
+    "role": "student",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "provider": "local",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-04T14:05:44.364Z",
+    "pwd": "1f8773dd8de0b61c17db4a5b74353275eab427bcaa7b8fc823196eb2dd71307c",
+    "createdAt": "2026-12-04T14:05:44.364Z"
   }
 ]
