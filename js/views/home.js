@@ -251,8 +251,15 @@ window.HomeView = {
     if (isInstitutionalStudent) {
       const assignedExam = assignedGroupExams[0] || null;
       if (assignedExam && window.InstitutionalExamView && typeof window.InstitutionalExamView.start === 'function') {
+        this._instAutoSyncTried = false;
         setTimeout(() => window.InstitutionalExamView.start(assignedExam, { fromGroup: true }), 0);
         return;
+      }
+      if (!this._instAutoSyncTried && window.appRouter && typeof window.appRouter.syncAdminGroupsWithCloud === 'function') {
+        this._instAutoSyncTried = true;
+        window.appRouter.syncAdminGroupsWithCloud()
+          .then(() => window.appRouter.syncChallengesWithCloud(true))
+          .catch(() => {});
       }
       return this.renderInstitutionalHome(container, currentUser, matchedAdminGroups[0], assignedExam);
     }
