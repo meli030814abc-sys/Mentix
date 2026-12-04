@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796389220630_s0ha",
+    "examId": "reto_1796158084445",
+    "examTitle": "Prueba de Gobierno de datos",
+    "studentName": "Carlitos",
+    "studentId": "solo_player",
+    "reason": "Salida de pantalla completa durante el examen",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796389220630
+  },
+  {
     "id": "ac_1796389112744_nckq",
     "examId": "reto_1796158084445",
     "examTitle": "Prueba de Gobierno de datos",
