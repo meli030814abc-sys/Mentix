@@ -11,10 +11,24 @@
     "isActive": true,
     "permanentAvailability": true,
     "scheduledAt": "",
-    "students": [],
+    "students": [
+      {
+        "id": "user_1796393143901",
+        "name": "Camila",
+        "email": "eimy@poligran.edu.co",
+        "avatar": "uni_01",
+        "completed": false,
+        "score": 0,
+        "accuracy": 0,
+        "attemptsCount": 0,
+        "xpEarned": 0,
+        "completedAt": "",
+        "lastSeenAt": 1796393150235
+      }
+    ],
     "createdBy": "Carlitos",
     "createdAt": 1796262794551,
-    "updatedAt": 1796334802473,
+    "updatedAt": 1796393150235,
     "accessCode": "742353"
   }
 ]
