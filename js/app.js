@@ -1894,8 +1894,9 @@ class AppRouter {
       w.group = grp;
       w.code = clean;
     } else if (w.step === 2) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(w.email)) return this.groupWizSetError('⚠️ Escribe un correo electrónico válido.');
       const dom = String(w.group?.institutionDomain || w.group?.domain || '').trim();
+      const emailRe = (dom && !dom.includes('.')) ? /^[^\s@]+@[^\s@]+$/ : /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRe.test(w.email)) return this.groupWizSetError('⚠️ Escribe un correo electrónico válido.');
       if (dom && !this.matchInstitutionalDomain(w.email, dom)) {
         return this.groupWizSetError(`🚫 Este grupo solo permite correos del dominio ${dom.startsWith('@') ? dom : '@' + dom}. Usa tu correo institucional para continuar.`);
       }
