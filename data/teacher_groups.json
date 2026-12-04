@@ -1,31 +1,5 @@
 [
   {
-    "id": "instcode_adm_grp_1796262794551",
-    "type": "institutional_code",
-    "adminGroupId": "adm_grp_1796262794551",
-    "name": "Politécnico GranColombiano",
-    "accessCode": "742353",
-    "institutionDomain": "@poligran.edu.co",
-    "domain": "@poligran.edu.co",
-    "examId": "reto_1796162068851",
-    "examIds": [
-      "reto_1796162068851"
-    ],
-    "teacherId": "admin_institutional",
-    "students": [
-      {
-        "id": "user_1796393143901",
-        "name": "Camila",
-        "avatar": "uni_01",
-        "points": 0,
-        "played": 0,
-        "joinedAt": 1796393144213
-      }
-    ],
-    "updatedAt": 1796393851668,
-    "studentsCount": 1
-  },
-  {
     "id": "group_1795806735508",
     "name": "6",
     "studentsCount": 30,
