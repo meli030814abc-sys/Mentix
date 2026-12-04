@@ -902,7 +902,117 @@ window.InstitutionalExamView = {
         cursor: pointer;
         box-shadow: 0 10px 24px rgba(79, 70, 229, 0.35);
       }
+      .ieval-hero-v2 {
+        background:
+          radial-gradient(circle at 82% 20%, rgba(168, 85, 247, 0.55) 0%, transparent 45%),
+          radial-gradient(circle at 12% 85%, rgba(56, 189, 248, 0.25) 0%, transparent 45%),
+          linear-gradient(125deg, #16144a 0%, #2b1e78 48%, #4c1d95 100%);
+        border-radius: 22px;
+        padding: 1.35rem 1.75rem;
+        margin-bottom: 1.4rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.25rem;
+        color: #ffffff;
+        box-shadow: 0 14px 34px rgba(30, 27, 75, 0.26);
+        position: relative;
+        overflow: hidden;
+      }
+      .ieval-hero-v2-left {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        min-width: 0;
+        flex: 1;
+      }
+      .ieval-hero-v2-avatar {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        padding: 3px;
+        background: linear-gradient(135deg, #facc15, #a855f7, #38bdf8);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      }
+      .ieval-hero-v2-avatar img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+        display: block;
+        background: #ddd6fe;
+      }
+      .ieval-hero-v2-copy h2 {
+        margin: 0.4rem 0 0.3rem;
+        font-size: clamp(1.35rem, 2.3vw, 1.85rem);
+        font-weight: 950;
+        line-height: 1.15;
+        color: #ffffff;
+      }
+      .ieval-hero-v2-copy p {
+        margin: 0;
+        font-size: 0.92rem;
+        color: rgba(255, 255, 255, 0.88);
+        line-height: 1.45;
+      }
+      .ieval-hero-v2-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.24rem 0.8rem 0.24rem 0.35rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: #f8fafc;
+      }
+      .ieval-hero-v2-check {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #22c55e;
+        color: #052e16;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.78rem;
+        font-weight: 950;
+      }
+      .ieval-hero-v2-shine {
+        color: #facc15;
+        text-decoration: underline;
+        text-decoration-color: #facc15;
+        text-underline-offset: 5px;
+      }
+      .ieval-hero-v2-cards {
+        display: flex;
+        align-items: stretch;
+        gap: 0.65rem;
+        flex-shrink: 0;
+      }
+      .ieval-hero-v2-mini {
+        width: 102px;
+        padding: 0.75rem 0.5rem;
+        border-radius: 16px;
+        background: rgba(15, 23, 42, 0.38);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.42rem;
+        text-align: center;
+        font-size: 0.78rem;
+        font-weight: 750;
+        line-height: 1.2;
+        color: #f1f5f9;
+      }
       @media (max-width: 960px) {
+        .ieval-hero-v2 { flex-direction: column; align-items: stretch; padding: 1.15rem; }
+        .ieval-hero-v2-cards { justify-content: space-between; }
+        .ieval-hero-v2-mini { flex: 1; width: auto; }
         .ieval-exam-card { flex-direction: column; align-items: stretch; padding: 1rem; }
         .ieval-exam-cover { width: 100%; height: 170px; }
         .ieval-present-btn { width: 100%; justify-content: center; }
@@ -1035,9 +1145,35 @@ window.InstitutionalExamView = {
             </div>
           </div>
 
-          <!-- Banner Principal Mejorado -->
-          <div style="margin-bottom: 1.4rem; border-radius: 22px; overflow: hidden; box-shadow: 0 14px 36px rgba(79, 70, 229, 0.22);">
-            <img src="assets/evalpro_hero_banner.jpg?v=1" alt="Tu prueba está lista — ¡Es tu momento de brillar!" style="width: 100%; height: auto; display: block;" />
+          <!-- Banner Principal Mejorado en HTML/CSS (sin fondo blanco, texto real) -->
+          <div class="ieval-hero-v2">
+            <div class="ieval-hero-v2-left">
+              <div class="ieval-hero-v2-avatar">
+                <img src="assets/avatars/sofia.png?v=2" alt="Estudiante" />
+              </div>
+              <div class="ieval-hero-v2-copy">
+                <div class="ieval-hero-v2-pill">
+                  <span class="ieval-hero-v2-check">✓</span>
+                  <span>Tu prueba está lista</span>
+                </div>
+                <h2>¡Es tu momento de <span class="ieval-hero-v2-shine">brillar!</span></h2>
+                <p>Lee las instrucciones, verifica el tiempo y avanza pregunta por pregunta.</p>
+              </div>
+            </div>
+            <div class="ieval-hero-v2-cards">
+              <div class="ieval-hero-v2-mini">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3h8l4 4v13.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14.5 3v4h4"/><path d="M9 12.5h6M9 16h6"/></svg>
+                <span>Lee las<br/>instrucciones</span>
+              </div>
+              <div class="ieval-hero-v2-mini">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9.5 3h5"/></svg>
+                <span>Controla<br/>tu tiempo</span>
+              </div>
+              <div class="ieval-hero-v2-mini">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><rect x="5" y="13" width="3" height="5" rx="0.6"/><rect x="10.5" y="10" width="3" height="8" rx="0.6"/><rect x="16" y="6" width="3" height="12" rx="0.6"/><path d="m5 10 5-4 4 2 5-5"/></svg>
+                <span>Avanza<br/>a tu ritmo</span>
+              </div>
+            </div>
           </div>
 
           ${this.activeTab === 'exam' ? (this.phase === 'list' ? this.renderExamListTab() : (this.phase === 'ready' ? this.renderReadyScreen() : this.renderExamTab(examTitle, total, answeredCount, progressPct, answeredPct))) : ''}
