@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1796402711480_ndom",
+    "examId": "reto_1796162068851",
+    "examTitle": "Transformación Digital",
+    "studentName": "Carlitos",
+    "studentId": "solo_player",
+    "reason": "Salida de pantalla completa durante el examen",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 2,
+    "pin": "SOLO",
+    "timestamp": 1796402711480
+  },
+  {
     "id": "ac_1796390321222_c0x5",
     "examId": "reto_1796389970188",
     "examTitle": "Casos Prácticos de Estatuto docente en colombia",
