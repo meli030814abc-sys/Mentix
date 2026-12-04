@@ -1,5 +1,770 @@
 [
   {
+    "id": "reto_1796158084445",
+    "title": "Prueba de Gobierno de datos",
+    "description": "Evaluación diseñada para medir los conocimientos y competencias en Gobierno de Datos, abordando conceptos fundamentales, marcos de referencia, calidad de datos.",
+    "category": "gobierno_de__datos",
+    "difficulty": "Medio",
+    "banner": "https://images.ctfassets.net/te2janzw7nut/62PhJI33jT3xZzPyBlO3o2/fe6ba11f552cc1209338e0dded42bf7f/Gobierno_de_Datos.jpg?w=1000&h=635&fl=progressive&q=100&fm=jpg",
+    "timeMode": "global_exam",
+    "timePerQuestion": 0,
+    "globalTimeMinutes": 20,
+    "pointsStandard": 1000,
+    "isPublic": false,
+    "accessMode": "institutional_exclusive",
+    "accessCode": "",
+    "examStartDate": "2026-12-01T15:48",
+    "expiresAt": null,
+    "temporalDuration": "24h",
+    "antiCheatConfig": {
+      "enabled": true,
+      "requireFullscreen": true,
+      "detectTabSwitch": true,
+      "blockCopyPaste": true,
+      "countCopyAsCheat": true,
+      "blockDevTools": true,
+      "autoAnnul": true,
+      "unlimitedViolations": false,
+      "maxViolations": 2,
+      "notifyAdmin": true,
+      "allowSpectatorOnAnnul": true
+    },
+    "questions": [
+      {
+        "id": "q_1796158129461_gt0ml",
+        "text": "¿Cuál es el propósito central del gobierno de datos?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Automatizar todos los informes",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Definir derechos de decisión y responsabilidades sobre los datos",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Centralizar todos los archivos",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Comprar infraestructura",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Gobernanza"
+      },
+      {
+        "id": "q_1796158129461_z6qng",
+        "text": "¿Qué responsabilidad corresponde al Data Owner?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Programar todas las consultas",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Ejecutar copias de seguridad",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Responder por las decisiones y políticas de su dominio",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Instalar servidores",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Roles"
+      },
+      {
+        "id": "q_1796158129461_6wbgd",
+        "text": "¿Qué función cumple un Data Steward?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Coordinar la aplicación operativa de reglas y estándares de datos",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Aprobar el presupuesto corporativo",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Administrar exclusivamente redes",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Eliminar registros sin autorización",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Roles"
+      },
+      {
+        "id": "q_1796158129461_ealdt",
+        "text": "¿Qué dimensión mide la presencia de valores obligatorios?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Completitud",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Unicidad",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Consistencia",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Oportunidad",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Calidad"
+      },
+      {
+        "id": "q_1796158129461_5zqa2",
+        "text": "¿Qué dimensión evalúa la ausencia de duplicados indebidos?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Unicidad",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Disponibilidad",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Exactitud",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Oportunidad",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Calidad"
+      },
+      {
+        "id": "q_1796158129461_3inm9",
+        "text": "¿Qué dimensión evalúa la correspondencia con la realidad?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Completitud",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Unicidad",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Volumen",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Exactitud",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Calidad"
+      },
+      {
+        "id": "q_1796158129461_1sjwb",
+        "text": "¿Qué herramienta documenta definiciones de términos de negocio?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Balanceador de carga",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Firewall",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Glosario de negocio",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Motor de respaldo",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Metadatos"
+      },
+      {
+        "id": "q_1796158129461_a6lvk",
+        "text": "¿Qué permite identificar el linaje de datos?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Origen, transformaciones y destino de los datos",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Contraseñas de usuarios",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Número de empleados",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Precio de los servidores",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Metadatos"
+      },
+      {
+        "id": "q_1796158129461_z4ib9",
+        "text": "¿Cuál es la finalidad de un catálogo de datos?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Crear copias de cada registro",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Facilitar el descubrimiento y comprensión de activos de datos",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Sustituir todos los sistemas fuente",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Eliminar controles de acceso",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Catálogo"
+      },
+      {
+        "id": "q_1796158129461_8jueo",
+        "text": "¿Qué busca la gestión de datos maestros?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Eliminar datos transaccionales",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Reemplazar la seguridad informática",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Guardar únicamente archivos históricos",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Mantener representaciones confiables de entidades clave",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Datos maestros"
+      },
+      {
+        "id": "q_1796158129461_porl2",
+        "text": "¿Cuál es un ejemplo de datos de referencia?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Historial de compras",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Fotografías de clientes",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Listado normalizado de códigos de países",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Facturas emitidas",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Datos de referencia"
+      },
+      {
+        "id": "q_1796158129461_xzebs",
+        "text": "¿Qué principio limita los permisos a lo estrictamente necesario?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Acceso universal",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Disponibilidad ilimitada",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Replicación total",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Mínimo privilegio",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Seguridad"
+      },
+      {
+        "id": "q_1796158129461_k6q5u",
+        "text": "¿Qué principio limita la recolección a los datos necesarios para una finalidad?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Minimización de datos",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Escalabilidad",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Duplicación",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Redundancia",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Privacidad"
+      },
+      {
+        "id": "q_1796158129461_rj7ng",
+        "text": "¿Qué debe orientar la eliminación de datos al finalizar su retención?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Orden alfabético de archivos",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Preferencias individuales del analista",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Capacidad del monitor",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Políticas de retención y obligaciones legales aplicables",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Ciclo de vida"
+      },
+      {
+        "id": "q_1796158129461_9u6xv",
+        "text": "¿Qué favorece la interoperabilidad semántica?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Usar archivos más grandes",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Aumentar la memoria RAM",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Definiciones y vocabularios compartidos",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Cambiar el color de los informes",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Arquitectura"
+      },
+      {
+        "id": "q_1796158129461_k8fve",
+        "text": "¿Qué acción aborda de forma sostenible un problema recurrente de calidad?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Ocultar registros incorrectos",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Suspender toda medición",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Corregir manualmente cada informe",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Identificar y corregir la causa raíz",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Calidad"
+      },
+      {
+        "id": "q_1796158129461_gq4jr",
+        "text": "¿Qué indicador mide el cumplimiento de una regla de calidad?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Porcentaje de registros que cumplen la regla",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Tamaño de la oficina",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Número de computadores",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Cantidad de reuniones",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Indicadores"
+      },
+      {
+        "id": "q_1796158129461_tj60b",
+        "text": "¿Para qué sirve una evaluación de madurez de datos?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Garantizar automáticamente la calidad",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Determinar salarios individuales",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Eliminar la necesidad de políticas",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Identificar capacidades actuales y brechas de mejora",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Madurez"
+      },
+      {
+        "id": "q_1796158129461_ax9q7",
+        "text": "¿Qué diferencia una política de datos de un procedimiento?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "El procedimiento reemplaza toda responsabilidad",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "No existe diferencia",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "La política siempre es código SQL",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "La política establece directrices y el procedimiento describe cómo ejecutarlas",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Políticas"
+      },
+      {
+        "id": "q_1796158129461_78hue",
+        "text": "¿Qué control favorece el uso confiable de datos en inteligencia artificial?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Entrenar sin revisar fuentes",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Validar calidad, procedencia y pertinencia de los datos",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Eliminar toda supervisión",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Usar siempre el mayor volumen posible",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "IA"
+      }
+    ],
+    "categoryName": "Gobierno de Datos",
+    "isInstitutionalExclusive": true,
+    "examFormat": "classic",
+    "maxOptions": 3,
+    "allowedDomain": "",
+    "institutionalGroupId": "",
+    "institutionalGroupName": "Politécnico GranColombiano",
+    "examEndDate": "",
+    "author": "Melisa",
+    "authorAvatar": "sofia",
+    "authorId": "user_1792184134006",
+    "authorEmail": "gatitaxd6f79@gmail.com",
+    "authorRole": "admin",
+    "plays": 0,
+    "projectType": "quiz",
+    "updatedAt": "2026-12-04T14:41:02.273Z",
+    "createdAt": "2026-12-01T20:49:33.178Z",
+    "heroBanner": "",
+    "mainImage": "",
+    "thumbnailImage": "",
+    "image": "",
+    "hub": {
+      "joinRequests": [],
+      "members": [
+        {
+          "name": "Melisa",
+          "email": "gatitaxd6f79@gmail.com",
+          "role": "owner",
+          "leader": true
+        }
+      ],
+      "views": [],
+      "ratings": []
+    },
+    "slides": [],
+    "presentations": [],
+    "resources": [],
+    "externalLinks": [],
+    "visualAssets": [],
+    "completedSteps": [],
+    "videoConfig": {
+      "thumbnailUrl": "",
+      "url": ""
+    },
+    "videoUrl": "",
+    "approvalStatus": "pending",
+    "publicationStatus": "completed",
+    "status": "completed",
+    "visibility": "private",
+    "rejectedAt": "",
+    "rejectionReason": "",
+    "members": [
+      {
+        "name": "Melisa",
+        "email": "gatitaxd6f79@gmail.com",
+        "role": "owner",
+        "leader": true
+      }
+    ],
+    "joinRequests": [],
+    "randomizationConfig": {
+      "enabled": true,
+      "questionsPerStudent": 20,
+      "shuffleQuestions": true,
+      "shuffleOptions": true,
+      "mandatoryQuestionIds": [],
+      "distributionEnabled": false,
+      "distributionRules": [],
+      "customTopics": []
+    },
+    "institutionalDomain": "@poli",
+    "institutionalActive": true
+  },
+  {
     "id": "reto_1796161839114",
     "title": "La Tecnología",
     "description": "Demuestra tus conocimientos sobre herramientas tecnológicas, innovación y transformación digital.",
