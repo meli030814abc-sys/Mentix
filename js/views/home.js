@@ -246,20 +246,24 @@ window.HomeView = {
     const navHome = document.getElementById('nav-home-link');
     if (navHome) navHome.classList.add('is-active');
 
-    // 🏛️ VISTA DEDICADA PARA USUARIOS INSTITUCIONALES (Regla activa por dominio verificado)
-    // Interfaz MENTIX institucional (renderInstitutionalHome), sin redirigir a EvalPro.
-    if (isInstitutionalStudent) {
-      const grp0 = matchedAdminGroups[0] || {};
+    // 🏛️ VISTA DEDICADA PARA USUARIOS DE GRUPO / INSTITUCIONALES
+    // Reemplaza la pantalla de MENTIX por la interfaz EvalPro (InstitutionalExamView).
+    const isGroupStudent = isInstitutionalStudent || (isStudent && !!(currentUser && (currentUser.groupCode || currentUser.groupId)));
+    if (isGroupStudent) {
+      const grp0 = matchedAdminGroups[0]
+        || (window.appState?.groups || []).find(g => g && (String(g.id) === String(currentUser.groupId) || String(g.accessCode) === String(currentUser.groupCode)))
+        || {};
       let assignedExam = assignedGroupExams[0] || null;
-      if (!assignedExam && grp0.activeExamId && window.appRouter && typeof window.appRouter.resolveChallenge === 'function') {
-        const resolved = window.appRouter.resolveChallenge(grp0.activeExamId);
+      const targetExamId = grp0.activeExamId || grp0.examId || (Array.isArray(grp0.assignedExamIds) ? grp0.assignedExamIds[0] : '') || (Array.isArray(grp0.examIds) ? grp0.examIds[0] : '');
+      if (!assignedExam && targetExamId && window.appRouter && typeof window.appRouter.resolveChallenge === 'function') {
+        const resolved = window.appRouter.resolveChallenge(targetExamId);
         if (resolved) {
           assignedExam = { ...resolved, _groupName: grp0.name || 'Tu Grupo', _institutionDomain: grp0.institutionDomain || '', _isInstitutionalAdmin: true, _isGroupAssigned: true };
         }
       }
       if (!assignedExam && !this._instAutoSyncTried && window.appRouter && typeof window.appRouter.syncAdminGroupsWithCloud === 'function') {
         this._instAutoSyncTried = true;
-        const examIdToCheck = grp0.activeExamId || (Array.isArray(grp0.assignedExamIds) ? grp0.assignedExamIds[0] : '');
+        const examIdToCheck = targetExamId;
         window.appRouter.syncAdminGroupsWithCloud()
           .then(() => window.appRouter.syncChallengesWithCloud(true))
           .then(async () => {
@@ -300,6 +304,17 @@ window.HomeView = {
           .catch(() => {});
       } else if (assignedExam) {
         this._instAutoSyncTried = false;
+      }
+      if (window.InstitutionalExamView && typeof window.InstitutionalExamView.start === 'function') {
+        const examToOpen = assignedExam || {
+          id: 'pending_' + (grp0.id || 'inst'),
+          title: (grp0.name || 'Evaluación de Grupo'),
+          _groupName: grp0.name || 'Tu Grupo',
+          _institutionDomain: grp0.institutionDomain || '',
+          questions: []
+        };
+        setTimeout(() => window.InstitutionalExamView.start(examToOpen, { fromGroup: true }), 0);
+        return;
       }
       return this.renderInstitutionalHome(container, currentUser, grp0, assignedExam);
     }
