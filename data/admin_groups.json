@@ -3,7 +3,7 @@
     "id": "adm_grp_1796395173955",
     "type": "institutional_admin",
     "name": "Politécnico GranColombiano",
-    "institutionDomain": "@gatitaxd679@poli",
+    "institutionDomain": "@poli",
     "activeExamId": "reto_1796158084445",
     "assignedExamIds": [
       "reto_1796158084445"
@@ -14,7 +14,7 @@
     "students": [],
     "createdBy": "Carlitos",
     "createdAt": 1796395173955,
-    "updatedAt": 1796395176621,
+    "updatedAt": 1796395262525,
     "accessCode": "579689"
   }
 ]
