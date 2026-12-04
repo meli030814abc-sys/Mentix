@@ -264,8 +264,10 @@ window.HomeView = {
           .then(() => window.appRouter.syncChallengesWithCloud(true))
           .then(async () => {
             if (examIdToCheck && !window.appRouter.resolveChallenge(examIdToCheck)) {
+              const hdrs = window.appRouter.getAuthHeaders ? window.appRouter.getAuthHeaders() : {};
+              if (currentUser && currentUser.email) hdrs['X-Mentix-Email'] = currentUser.email;
               const res = await fetch(`${window.appRouter.getApiBase()}/api/challenges?checkExamAccess=${encodeURIComponent(examIdToCheck)}&t=${Date.now()}`, {
-                headers: window.appRouter.getAuthHeaders ? window.appRouter.getAuthHeaders() : {},
+                headers: hdrs,
                 cache: 'no-store'
               });
               if (res && res.ok) {

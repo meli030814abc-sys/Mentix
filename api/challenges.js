@@ -849,8 +849,10 @@ export default async function handler(req, res) {
     }
     const exclusiveIds = getInstitutionalExclusiveExamIds(rules);
     const isExcl = Boolean(exam.isInstitutionalExclusive || exam.accessMode === 'institutional_exclusive' || exclusiveIds.has(targetId));
-    const activeRule = (viewer.verified && viewer.email && viewer.role !== 'teacher')
-      ? getActiveRuleForEmail(viewer.email, rules)
+    const fallbackEmail = String(req.headers['x-mentix-email'] || '').trim().toLowerCase();
+    const effectiveEmail = (viewer.verified && viewer.email && viewer.role !== 'teacher') ? viewer.email : fallbackEmail;
+    const activeRule = effectiveEmail
+      ? getActiveRuleForEmail(effectiveEmail, rules)
       : null;
 
     if (isExcl) {
