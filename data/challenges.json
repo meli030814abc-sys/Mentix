@@ -1,5 +1,421 @@
 [
   {
+    "id": "reto_1796389970188",
+    "title": "Casos Prácticos de Estatuto docente en colombia",
+    "description": "Evaluación de análisis situacional y toma de decisiones sobre estatuto docente en colombia",
+    "category": "sociales",
+    "difficulty": "Medio",
+    "banner": "https://images.unsplash.com/photo-1583531172005-824a73229b47?auto=format&fit=crop&w=1200&q=80",
+    "timeMode": "per_question",
+    "timePerQuestion": 60,
+    "globalTimeMinutes": 10,
+    "pointsStandard": 1000,
+    "isPublic": true,
+    "accessMode": "public",
+    "accessCode": "",
+    "examStartDate": "",
+    "expiresAt": null,
+    "temporalDuration": "24h",
+    "antiCheatConfig": {
+      "enabled": true,
+      "requireFullscreen": true,
+      "detectTabSwitch": true,
+      "blockCopyPaste": true,
+      "countCopyAsCheat": true,
+      "blockDevTools": true,
+      "autoAnnul": true,
+      "unlimitedViolations": false,
+      "maxViolations": 3,
+      "notifyAdmin": true,
+      "allowSpectatorOnAnnul": true
+    },
+    "questions": [
+      {
+        "id": "q_1796390049261_ydigc",
+        "text": "¿Qué descripción corresponde al escalafón docente regulado por el Decreto 1278 de 2002?",
+        "type": "case",
+        "caseTitle": "Ubicación de una docente en el escalafón",
+        "caseContext": "En una institución educativa oficial de Pasto, la profesora Lina Rojas, vinculada bajo el Decreto 1278 de 2002, consulta cómo se determina su ubicación en el escalafón docente. Tiene título de licenciatura y experiencia en aula, y está preparando los documentos para participar en un proceso de evaluación relacionado con su carrera profesional.\n\nSu rector le explica que el escalafón no es una lista de cargos directivos, sino un sistema que organiza a los educadores según criterios establecidos en el estatuto aplicable. Lina quiere distinguir qué elementos caracterizan su estructura antes de presentar la solicitud correspondiente.",
+        "explanation": "El Decreto 1278 organiza la carrera docente mediante un escalafón estructurado en grados y niveles, cuyo avance se relaciona con requisitos de formación, experiencia, evaluación y competencias. No es un registro sindical, de sedes ni de sanciones.",
+        "referenceNorm": "Decreto Ley 1278 de 2002, Estatuto de Profesionalización Docente: estructura de la carrera y del escalafón docente.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Una lista de afiliación sindical que determina el orden de participación en las decisiones de FECODE.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Una tabla de asignación de sedes escolares definida exclusivamente por la antigüedad en el municipio.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Un sistema de clasificación basado en grados y niveles, asociado con formación, experiencia, desempeño y competencias.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Un registro de sanciones disciplinarias que reemplaza los requisitos de ingreso al servicio educativo.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "_llm": true
+      },
+      {
+        "id": "q_1796390049261_r3116",
+        "text": "Si Álvaro quedó vinculado antes de la entrada en vigor del nuevo estatuto de 2002 y no se trasladó voluntariamente al otro régimen, ¿qué marco regula ordinariamente su carrera?",
+        "type": "case",
+        "caseTitle": "La carrera de un maestro nombrado antes de 2002",
+        "caseContext": "En una escuela oficial rural de Boyacá, el profesor Álvaro Méndez revisa con la secretaría de educación su hoja de vida. Fue nombrado en propiedad en 1998 y pregunta qué estatuto orienta su carrera, pues un colega contratado años después está sujeto a reglas distintas.\n\nLa funcionaria verifica la fecha de vinculación y le aclara que la coexistencia de regímenes depende, entre otros aspectos, del momento de ingreso y de las disposiciones aplicables. Álvaro necesita identificar la característica principal del estatuto que regula su situación.",
+        "explanation": "El Decreto 2277 de 1979 es el estatuto tradicional aplicable, como regla general, a los docentes vinculados bajo ese régimen antes de la implementación del Decreto 1278, salvo situaciones de transición o traslado voluntario previstas legalmente. La Ley 83 de 1931 trata sobre sindicatos y la Resolución citada reconoció a FECODE.",
+        "referenceNorm": "Decreto 2277 de 1979 y Decreto Ley 1278 de 2002; la determinación del régimen exige revisar la fecha y las condiciones de vinculación.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "La Ley 83 de 1931, que estableció reglas sindicales y sustituyó el escalafón de los educadores.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "El Decreto 2277 de 1979, que regula el régimen tradicional de carrera docente para quienes permanecen en él.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "La Resolución 01204 de 1962, que creó el régimen nacional de ingreso y evaluación docente.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "El Decreto 1278 de 2002, con ingreso y ascenso sujetos a sus reglas de evaluación y escalafón.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "_llm": true
+      },
+      {
+        "id": "q_1796390049261_lt72e",
+        "text": "¿Cuál afirmación diferencia correctamente a FECODE de los estatutos docentes colombianos?",
+        "type": "case",
+        "caseTitle": "Diferenciar un estatuto docente de una federación sindical",
+        "caseContext": "En una jornada de orientación para docentes recién vinculados en Medellín, la profesora Camila Torres escucha que FECODE agrupa sindicatos regionales y que la federación fue fundada el 24 de marzo de 1959. Un participante concluye que, por esa razón, FECODE es el estatuto que fija el escalafón de todos los maestros del país.\n\nLa asesora jurídica interviene para separar las funciones de una organización sindical de las normas que regulan la carrera docente. Camila debe escoger la explicación que distingue correctamente esas categorías y sus características.",
+        "explanation": "FECODE es una organización sindical que agrupa sindicatos de maestros; no es un estatuto ni la autoridad que establece por sí misma el escalafón docente. Los Decretos 2277 de 1979 y 1278 de 2002 son marcos normativos con reglas de carrera aplicables según la situación del educador.",
+        "referenceNorm": "Decretos 2277 de 1979 y 1278 de 2002, como estatutos docentes; naturaleza sindical de FECODE, fundada en 1959.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "FECODE es el régimen de evaluación del Decreto 1278, mientras que el Decreto 2277 agrupa sindicatos departamentales.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "FECODE define los grados del escalafón nacional, mientras que los estatutos solo regulan las jornadas sindicales.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "FECODE es una federación sindical de educadores; los estatutos son marcos normativos que regulan aspectos de la carrera docente.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "FECODE es una entidad estatal que nombra docentes, mientras que los estatutos son acuerdos internos de cada escuela.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "_llm": true
+      },
+      {
+        "id": "q_1796390054241_tgx1a",
+        "text": "De acuerdo con los lineamientos de educación inclusiva y el marco normativo pedagógico, ¿cuál es la obligación directiva y docente frente a la situación del estudiante?",
+        "type": "case",
+        "caseTitle": "Ajustes Razonables (PIAR) y diseño universal para el aprendizaje (DUA)",
+        "caseContext": "En una institución educativa de educación secundaria, un estudiante diagnosticado con trastorno del espectro autista (TEA) y dificultades de procesamiento sensorial ingresa al grado octavo: El estudiante presenta crisis de ansiedad recurrentes durante evaluaciones escritas tradicionales con límite de tiempo estricto en aulas con alta saturación acústica. Dos docentes de asignaturas troncales argumentan que evaluar al estudiante de forma diferenciada \"vulnera la igualdad frente a sus compañeros\" y le asignan calificación reprobatoria.\n\nLa familia solicita la formulación y ejecución inmediata del Plan Individual de Ajustes Razonables (PIAR). El comité de convivencia y el consejo académico deben resolver el conflicto pedagógico.",
+        "explanation": "La educación inclusiva exige garantizar ajustes razonables individualizados (PIAR) y barreras mínimas de acceso al conocimiento (DUA). La verdadera equidad radica en ofrecer apoyos acordes a las particularidades de cada estudiante.",
+        "referenceNorm": "Decreto 1421 de 2017 (Educación Inclusiva en Colombia), Convención sobre los Derechos de las Personas con Discapacidad y Ley 115 de 1994.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Exonerar al estudiante de asistir a clases y otorgarle la aprobación automática sin mediación pedagógica.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Construir y aplicar de forma concertada el PIAR, flexibilizando tiempos, escenarios sensoriales y formatos de evaluación bajo el enfoque DUA, garantizando el derecho a la educación inclusiva sin que ello signifique rebajar la calidad de los aprendizajes esperados.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Exigir que el estudiante se adapte al sistema general de evaluación escrita tradicional sin ninguna consideración especial.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Sugerir a la familia retirar al estudiante y matricularlo en un centro no escolarizado.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1
+      },
+      {
+        "id": "q_1796390054242_tgmsw",
+        "text": "Con base en las observaciones registradas sobre Estatuto docente en colombia, ¿cuál interpretación explica correctamente lo sucedido?",
+        "type": "case",
+        "caseTitle": "Observación de campo y análisis en Estatuto docente en colombia (2)",
+        "caseContext": "Durante una práctica de observación directa sobre Estatuto docente en colombia, un grupo de estudiantes registra un fenómeno particular: La Federación Colombiana de Trabajadores de la Educación (FECODE) es la federación sindical que agrupa los sindicatos departamentales y distritales de maestros de Colombia. Al comparar sus apuntes con fuentes verificadas, comprueban que Es la federación más importante de la Central Unitaria de Trabajadores de Colombia (CUT) dada la alta tasa de sindicalización de la educación pública, los sindicatos de FECODE cuentan con más de un millón de afiliados en todo el país. Uno de los participantes plantea una hipótesis contraria a la evidencia observada, señalando que FECODE además es filial de la Internacional de la Educación.​.\n\nno tendría relación con el fenómeno. El docente les pide resolver la discrepancia usando argumentos sólidos propios de Estatuto docente en colombia.",
+        "explanation": "En Estatuto docente en colombia, el análisis riguroso de los hechos descritos confirma la respuesta seleccionada y descarta interpretaciones contradictorias.",
+        "referenceNorm": "Fundamentos y fuentes verificadas sobre Estatuto docente en colombia.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "El fenómeno observado contradice completamente los principios básicos de Estatuto docente en colombia.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Se trata de un efecto aislado que invalida todo conocimiento previo sobre Estatuto docente en colombia.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "La evidencia respalda que la Federación Colombiana de Trabajadores de la Educación (FECODE) es la federación sindical que agrupa los sindicatos departamentales y distritales de maestros de Colombia.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Los datos registrados carecen de relación alguna con el comportamiento real de Estatuto docente en colombia.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2
+      },
+      {
+        "id": "q_1796390054242_ps54n",
+        "text": "Al analizar los hechos de este taller sobre Estatuto docente en colombia, ¿qué conclusión es científicamente y conceptualmente acertada?",
+        "type": "case",
+        "caseTitle": "Resolución de problema práctico sobre Estatuto docente en colombia (3)",
+        "caseContext": "En un taller interactivo dedicado a Estatuto docente en colombia, el equipo debe explicar un caso real donde Se realizó el Primer Congreso Pedagógico Nacional realizado en 1917, en julio de 1934, citó a la Conferencia Nacional del Magisterio en Bogotá, se estableció la ley 83 de junio de 1931 sobre sindicatos. Además, las mediciones iniciales muestran que El decreto 1602 de julio de 1936 sobre los exámenes y el escalafón docente.​. .\n\nAl momento de sacar conclusiones, surge un debate sobre el papel que cumple este dato clave: Fundada el 24 de marzo de 1959, reconocida por el Ministerio de Protección Social, según Resolución N.º 01204 del 6 de agosto de 1962. Para aprobar la actividad, deben identificar la explicación coherente y descartar mitos frecuentes.",
+        "explanation": "En Estatuto docente en colombia, el análisis riguroso de los hechos descritos confirma la respuesta seleccionada y descarta interpretaciones contradictorias.",
+        "referenceNorm": "Fundamentos y fuentes verificadas sobre Estatuto docente en colombia.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "El resultado se explica porque se realizó el Primer Congreso Pedagógico Nacional realizado en 1917, en julio de 1934, citó a la Conferencia Nacional del Magisterio en Bogotá, se estableció la ley 83 de junio de 1931 sobre sindicatos.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Ninguna de las propiedades características de Estatuto docente en colombia interviene en la situación descrita.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "La conclusión correcta consiste en ignorar las evidencias y asumir lo opuesto en Estatuto docente en colombia.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "No existe ningún vínculo comprobable entre estos hechos y Estatuto docente en colombia.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0
+      },
+      {
+        "id": "q_1796390054242_5vibm",
+        "text": "A partir de la comparación realizada entre ambos grupos sobre Estatuto docente en colombia, ¿cuál afirmación integra correctamente los hechos?",
+        "type": "case",
+        "caseTitle": "Comparación de casos y criterios en Estatuto docente en colombia (4)",
+        "caseContext": "Dos grupos de investigación comparan ejemplos concretos relacionados con Estatuto docente en colombia. El primer grupo documenta que Agrupa 33 sindicatos regionales y uno nacional.​ Primer paro nacional de educadores en 1966, mientras que el segundo grupo aporta un hallazgo complementario: La marcha del hambre en 1966 por maestros del Magdalena hasta Bogotá.​ Jornada laboral de cinco días a la semana.​. Participan en los paros de 1972, 1973, 1976….\n\nPara integrar ambos hallazgos en una sola guía de estudio sobre Estatuto docente en colombia, deben verificar también que La Federación Colombiana de Trabajadores de la Educación (FECODE) es la federación sindical que agrupa los sindicatos departamentales y distritales de maestros de Colombia, evitando confundir causas con efectos.",
+        "explanation": "En Estatuto docente en colombia, el análisis riguroso de los hechos descritos confirma la respuesta seleccionada y descarta interpretaciones contradictorias.",
+        "referenceNorm": "Fundamentos y fuentes verificadas sobre Estatuto docente en colombia.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "El segundo hallazgo pertenece a un fenómeno completamente ajeno a Estatuto docente en colombia.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Ambos hallazgos se complementan y confirman que agrupa 33 sindicatos regionales y uno nacional.​ Primer paro nacional de educadores en 1966.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Los hallazgos de ambos grupos se anulan mutuamente y demuestran que Estatuto docente en colombia no sigue patrones.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Solo deben conservarse opiniones sin comprobar y descartar los registros sobre Estatuto docente en colombia.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1
+      },
+      {
+        "id": "q_1796390054242_r1ycn",
+        "text": "¿Qué decisión responde con mayor acierto y fundamento a la situación planteada sobre Estatuto docente en colombia?",
+        "type": "case",
+        "caseTitle": "Diagnóstico y toma de decisiones en Estatuto docente en colombia (5)",
+        "caseContext": "Ante una situación inesperada vinculada con Estatuto docente en colombia, un equipo educativo revisa los antecedentes disponibles y constata que Es la federación más importante de la Central Unitaria de Trabajadores de Colombia (CUT) dada la alta tasa de sindicalización de la educación pública, los sindicatos de FECODE cuentan con más de un millón de afiliados en todo el país. Asimismo, se verifica que FECODE además es filial de la Internacional de la Educación.​. .\n\nAntes de proponer una solución definitiva, es indispensable considerar que Se realizó el Primer Congreso Pedagógico Nacional realizado en 1917, en julio de 1934, citó a la Conferencia Nacional del Magisterio en Bogotá, se estableció la ley 83 de junio de 1931 sobre sindicatos. Una decisión apresurada sin respetar este principio generaría un resultado erróneo.",
+        "explanation": "En Estatuto docente en colombia, el análisis riguroso de los hechos descritos confirma la respuesta seleccionada y descarta interpretaciones contradictorias.",
+        "referenceNorm": "Fundamentos y fuentes verificadas sobre Estatuto docente en colombia.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "Asumir que los factores involucrados en Estatuto docente en colombia actúan siempre al azar sin causa identificable.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Descartar por completo los fundamentos documentados de Estatuto docente en colombia para improvisar una salida.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Actuar de forma coherente con el hecho comprobado de que es la federación más importante de la Central Unitaria de Trabajadores de Colombia (CUT) dada la alta tasa de sindicalización de la educación pública, los sindicatos de FECODE cuentan con más de un millón de afiliados en todo el país.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Aplicar una medida contraria a lo que demuestran las características de Estatuto docente en colombia.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2
+      },
+      {
+        "id": "q_1796390054242_xon5x",
+        "text": "Con base en las observaciones registradas sobre Estatuto docente en colombia, ¿cuál interpretación explica correctamente lo sucedido?",
+        "type": "case",
+        "caseTitle": "Observación de campo y análisis en Estatuto docente en colombia (6)",
+        "caseContext": "Durante una práctica de observación directa sobre Estatuto docente en colombia, un grupo de estudiantes registra un fenómeno particular: El decreto 1602 de julio de 1936 sobre los exámenes y el escalafón docente.​. . Al comparar sus apuntes con fuentes verificadas, comprueban que Fundada el 24 de marzo de 1959, reconocida por el Ministerio de Protección Social, según Resolución N.º 01204 del 6 de agosto de 1962.\n\nUno de los participantes plantea una hipótesis contraria a la evidencia observada, señalando que Agrupa 33 sindicatos regionales y uno nacional.​ Primer paro nacional de educadores en 1966 no tendría relación con el fenómeno. El docente les pide resolver la discrepancia usando argumentos sólidos propios de Estatuto docente en colombia.",
+        "explanation": "En Estatuto docente en colombia, el análisis riguroso de los hechos descritos confirma la respuesta seleccionada y descarta interpretaciones contradictorias.",
+        "referenceNorm": "Fundamentos y fuentes verificadas sobre Estatuto docente en colombia.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "La evidencia respalda que el decreto 1602 de julio de 1936 sobre los exámenes y el escalafón docente.​\n\n\n.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Los datos registrados carecen de relación alguna con el comportamiento real de Estatuto docente en colombia.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Se trata de un efecto aislado que invalida todo conocimiento previo sobre Estatuto docente en colombia.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "El fenómeno observado contradice completamente los principios básicos de Estatuto docente en colombia.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0
+      },
+      {
+        "id": "q_1796390054242_p9hh5",
+        "text": "Al analizar los hechos de este taller sobre Estatuto docente en colombia, ¿qué conclusión es científicamente y conceptualmente acertada?",
+        "type": "case",
+        "caseTitle": "Resolución de problema práctico sobre Estatuto docente en colombia (7)",
+        "caseContext": "En un taller interactivo dedicado a Estatuto docente en colombia, el equipo debe explicar un caso real donde La marcha del hambre en 1966 por maestros del Magdalena hasta Bogotá.​ Jornada laboral de cinco días a la semana.​. Participan en los paros de 1972, 1973, 1976…. Además, las mediciones iniciales muestran que La Federación Colombiana de Trabajadores de la Educación (FECODE) es la federación sindical que agrupa los sindicatos departamentales y distritales de maestros de Colombia.\n\nAl momento de sacar conclusiones, surge un debate sobre el papel que cumple este dato clave: Es la federación más importante de la Central Unitaria de Trabajadores de Colombia (CUT) dada la alta tasa de sindicalización de la educación pública, los sindicatos de FECODE cuentan con más de un millón de afiliados en todo el país. Para aprobar la actividad, deben identificar la explicación coherente y descartar mitos frecuentes.",
+        "explanation": "En Estatuto docente en colombia, el análisis riguroso de los hechos descritos confirma la respuesta seleccionada y descarta interpretaciones contradictorias.",
+        "referenceNorm": "Fundamentos y fuentes verificadas sobre Estatuto docente en colombia.",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 60,
+        "points": 1500,
+        "options": [
+          {
+            "text": "La conclusión correcta consiste en ignorar las evidencias y asumir lo opuesto en Estatuto docente en colombia.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Ninguna de las propiedades características de Estatuto docente en colombia interviene en la situación descrita.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "El resultado se explica porque la marcha del hambre en 1966 por maestros del Magdalena hasta Bogotá.​ Jornada laboral de cinco días a la semana.​\nParticipan en los paros  de 1972, 1973, 1976….",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "No existe ningún vínculo comprobable entre estos hechos y Estatuto docente en colombia.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2
+      }
+    ],
+    "categoryName": "General",
+    "author": "Carlitos",
+    "authorAvatar": "daniel",
+    "isInstitutionalExclusive": false,
+    "examFormat": "classic",
+    "allowedDomain": "",
+    "institutionalGroupId": "",
+    "institutionalGroupName": "",
+    "examEndDate": "",
+    "authorId": "user_1796241740859",
+    "authorEmail": "carloscanon@gmail.com",
+    "authorRole": "admin",
+    "plays": 0,
+    "projectType": "quiz",
+    "updatedAt": "2026-12-04T13:15:24.163Z",
+    "createdAt": "2026-12-04T13:15:23.041Z",
+    "heroBanner": "",
+    "mainImage": "",
+    "thumbnailImage": "",
+    "image": ""
+  },
+  {
     "id": "slides_39863935",
     "title": "v",
     "description": "Diapositiva interactiva en tiempo real.",
