@@ -247,7 +247,7 @@ window.HomeView = {
     if (navHome) navHome.classList.add('is-active');
 
     // 🏛️ VISTA DEDICADA PARA USUARIOS INSTITUCIONALES (Regla activa por dominio verificado)
-    // Abre siempre la interfaz EvalPro (InstitutionalExamView), incluso si aún no hay cuestionario asignado.
+    // Interfaz MENTIX institucional (renderInstitutionalHome), sin redirigir a EvalPro.
     if (isInstitutionalStudent) {
       const grp0 = matchedAdminGroups[0] || {};
       const assignedExam = assignedGroupExams[0] || null;
@@ -258,17 +258,6 @@ window.HomeView = {
           .catch(() => {});
       } else if (assignedExam) {
         this._instAutoSyncTried = false;
-      }
-      if (window.InstitutionalExamView && typeof window.InstitutionalExamView.start === 'function') {
-        const examToOpen = assignedExam || {
-          id: 'pending_' + (grp0.id || 'inst'),
-          title: (grp0.name || 'Evaluación Institucional'),
-          _groupName: grp0.name || 'Grupo Institucional',
-          _institutionDomain: grp0.institutionDomain || '',
-          questions: []
-        };
-        setTimeout(() => window.InstitutionalExamView.start(examToOpen, { fromGroup: true }), 0);
-        return;
       }
       return this.renderInstitutionalHome(container, currentUser, grp0, assignedExam);
     }
