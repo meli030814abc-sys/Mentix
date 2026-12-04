@@ -1490,6 +1490,10 @@ window.AdminView = {
     }
 
     this.syncLocalChallengeExclusivity(window.appState.adminGroups);
+    if (examId && window.appRouter && typeof window.appRouter.pushChallengeToCloud === 'function') {
+      const assignedEx = (window.appState?.challenges || []).find(c => c && String(c.id) === String(examId));
+      if (assignedEx) window.appRouter.pushChallengeToCloud(assignedEx).catch(() => {});
+    }
     this.ensureAdminGroupCode(groupObj);
     if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
     document.getElementById('admin-group-modal-overlay')?.remove();

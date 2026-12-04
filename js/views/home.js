@@ -266,20 +266,34 @@ window.HomeView = {
             if (examIdToCheck && !window.appRouter.resolveChallenge(examIdToCheck)) {
               const hdrs = window.appRouter.getAuthHeaders ? window.appRouter.getAuthHeaders() : {};
               if (currentUser && currentUser.email) hdrs['X-Mentix-Email'] = currentUser.email;
-              const res = await fetch(`${window.appRouter.getApiBase()}/api/challenges?checkExamAccess=${encodeURIComponent(examIdToCheck)}&t=${Date.now()}`, {
-                headers: hdrs,
-                cache: 'no-store'
-              });
-              if (res && res.ok) {
-                const j = await res.json();
-                if (j && j.challenge) {
-                  if (!Array.isArray(window.appState.challenges)) window.appState.challenges = [];
-                  if (!window.appState.challenges.some(c => c && String(c.id) === String(j.challenge.id))) {
-                    window.appState.challenges.unshift(j.challenge);
-                    if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
-                  }
-                  if (window.appRouter.currentView === 'home') this.render();
+              let foundExam = null;
+              try {
+                const res = await fetch(`${window.appRouter.getApiBase()}/api/challenges?checkExamAccess=${encodeURIComponent(examIdToCheck)}&t=${Date.now()}`, {
+                  headers: hdrs,
+                  cache: 'no-store'
+                });
+                if (res && res.ok) {
+                  const j = await res.json();
+                  if (j && j.challenge) foundExam = j.challenge;
                 }
+              } catch (e) {}
+              if (!foundExam && window.supabaseService && window.supabaseService.isConnected && window.supabaseService.client) {
+                try {
+                  const { data } = await window.supabaseService.client
+                    .from('challenges')
+                    .select('*')
+                    .eq('id', examIdToCheck)
+                    .maybeSingle();
+                  if (data) foundExam = data;
+                } catch (e) {}
+              }
+              if (foundExam) {
+                if (!Array.isArray(window.appState.challenges)) window.appState.challenges = [];
+                if (!window.appState.challenges.some(c => c && String(c.id) === String(foundExam.id))) {
+                  window.appState.challenges.unshift(foundExam);
+                  if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+                }
+                if (window.appRouter.currentView === 'home') this.render();
               }
             }
           })
