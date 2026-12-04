@@ -927,13 +927,13 @@ window.InstitutionalExamView = {
         flex: 1;
       }
       .ieval-hero-v2-avatar {
-        width: 96px;
-        height: 96px;
+        width: 108px;
+        height: 108px;
         border-radius: 50%;
         flex-shrink: 0;
         padding: 3px;
         background: linear-gradient(135deg, #facc15, #a855f7, #38bdf8);
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
       }
       .ieval-hero-v2-avatar img {
         width: 100%;
@@ -1149,7 +1149,7 @@ window.InstitutionalExamView = {
           <div class="ieval-hero-v2">
             <div class="ieval-hero-v2-left">
               <div class="ieval-hero-v2-avatar">
-                <img src="assets/avatars/sofia.png?v=2" alt="Estudiante" />
+                <img src="assets/evalpro_hero_char.jpg?v=1" alt="Estudiante" />
               </div>
               <div class="ieval-hero-v2-copy">
                 <div class="ieval-hero-v2-pill">
