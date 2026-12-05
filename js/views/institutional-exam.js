@@ -139,13 +139,95 @@ window.InstitutionalExamView = {
     this.render();
   },
 
-  // Paso 2 → Paso 3: "¡Vamos!" inicia el examen y el cronómetro
+  // Paso 2 → Paso 3: "¡Vamos!" inicia el examen y el cronómetro (o retoma progreso guardado)
   beginExam() {
-    this.secondsLeft = this.totalSeconds;
-    this.answers = {};
-    this.currentIndex = 0;
+    const saved = this.loadInProgress(this.challenge?.id);
+    if (saved && saved.totalQuestions === this.questions.length) {
+      this.answers = saved.answers || {};
+      this.currentIndex = Math.min(Number(saved.currentIndex || 0), Math.max(0, this.questions.length - 1));
+      this.secondsLeft = Math.max(10, Number(saved.secondsLeft || this.totalSeconds));
+    } else {
+      this.secondsLeft = this.totalSeconds;
+      this.answers = {};
+      this.currentIndex = 0;
+    }
     this.isPaused = false;
     this.isFinished = false;
+    this.phase = 'exam';
+    this.saveInProgress();
+    this.startTimer();
+    this.render();
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  },
+
+  getUserProgressPrefix() {
+    const u = window.appState?.currentUser;
+    const uid = String(u?.id || u?.email || 'anon').toLowerCase().trim();
+    return `mentix_inst_eval_prog_${uid}_`;
+  },
+
+  saveInProgress() {
+    if (!this.challenge || !this.challenge.id || this.isFinished || this.questions.length === 0) return;
+    try {
+      const key = this.getUserProgressPrefix() + String(this.challenge.id);
+      localStorage.setItem(key, JSON.stringify({
+        examId: this.challenge.id,
+        examTitle: this.challenge.title || 'Evaluación Institucional',
+        answers: this.answers || {},
+        currentIndex: this.currentIndex || 0,
+        answeredCount: Object.keys(this.answers || {}).length,
+        totalQuestions: this.questions.length,
+        secondsLeft: this.secondsLeft,
+        totalSeconds: this.totalSeconds,
+        updatedAt: Date.now()
+      }));
+    } catch (e) {}
+  },
+
+  loadInProgress(examId) {
+    if (!examId) return null;
+    try {
+      const raw = localStorage.getItem(this.getUserProgressPrefix() + String(examId));
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  },
+
+  clearInProgress(examId) {
+    if (!examId) return;
+    try { localStorage.removeItem(this.getUserProgressPrefix() + String(examId)); } catch (e) {}
+  },
+
+  getAllInProgress() {
+    const prefix = this.getUserProgressPrefix();
+    const list = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(prefix)) {
+          const item = JSON.parse(localStorage.getItem(k) || 'null');
+          if (item && item.examId) list.push(item);
+        }
+      }
+    } catch (e) {}
+    return list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  },
+
+  resumeExam(examId) {
+    const saved = this.loadInProgress(examId);
+    const target = (this.availableExams || []).find(ex => ex && String(ex.id) === String(examId))
+      || (window.appRouter && typeof window.appRouter.resolveChallenge === 'function' ? window.appRouter.resolveChallenge(examId) : null)
+      || (this.challenge && String(this.challenge.id) === String(examId) ? this.challenge : null);
+    if (!target) {
+      alert('No se encontró el examen para continuar.');
+      return;
+    }
+    this.setupExam(target);
+    if (saved) {
+      this.answers = saved.answers || {};
+      this.currentIndex = Math.min(Number(saved.currentIndex || 0), Math.max(0, this.questions.length - 1));
+      this.secondsLeft = Math.max(10, Number(saved.secondsLeft || this.totalSeconds));
+    }
+    this.activeTab = 'exam';
     this.phase = 'exam';
     this.startTimer();
     this.render();
@@ -307,6 +389,7 @@ window.InstitutionalExamView = {
   selectOption(qIndex, optIndex) {
     if (this.isFinished || this.isPaused) return;
     this.answers[qIndex] = optIndex;
+    this.saveInProgress();
     this.render();
   },
 
@@ -314,12 +397,14 @@ window.InstitutionalExamView = {
     if (idx < 0 || idx >= this.questions.length) return;
     this.currentIndex = idx;
     this.activeTab = 'exam';
+    this.saveInProgress();
     this.render();
   },
 
   prevQuestion() {
     if (this.currentIndex > 0) {
       this.currentIndex--;
+      this.saveInProgress();
       this.render();
     }
   },
@@ -327,6 +412,7 @@ window.InstitutionalExamView = {
   nextQuestion() {
     if (this.currentIndex < this.questions.length - 1) {
       this.currentIndex++;
+      this.saveInProgress();
       this.render();
     } else {
       this.confirmFinish();
@@ -352,6 +438,7 @@ window.InstitutionalExamView = {
     if (this.isFinished) return;
     this.isFinished = true;
     this.stopTimer();
+    this.clearInProgress(this.challenge?.id);
 
     const total = this.questions.length || 1;
     let correct = 0;
@@ -1426,50 +1513,97 @@ window.InstitutionalExamView = {
   },
 
   renderResultsTab(examTitle) {
-    const r = this.lastResult;
-    if (!r) {
-      return `
-        <div class="ieval-card" style="text-align:center; padding:2.5rem 1.5rem;">
-          <div style="font-size:2.5rem; margin-bottom:0.6rem;">📊</div>
-          <h3 style="margin:0 0 0.4rem; font-weight:950;">Aún no has enviado esta prueba</h3>
-          <p style="color:#64748b; margin:0 0 1.25rem;">Responde tus preguntas y pulsa <strong>Finalizar prueba</strong> para ver tu calificación.</p>
-          <button type="button" class="ieval-btn-next" onclick="window.InstitutionalExamView.setTab('exam')">Volver a la prueba</button>
-        </div>
-      `;
-    }
+    const u = window.appState?.currentUser || { name: 'Estudiante' };
+    const hist = this.getHistory();
+    const inProg = this.getAllInProgress();
+    const allResults = hist.slice();
+    const toGrade10 = (pct) => (Math.round((Number(pct || 0) / 10) * 10) / 10).toFixed(1);
 
-    const passed = r.pct >= 60;
+    const totalExams = allResults.length;
+    const avgPct = totalExams > 0 ? Math.round(allResults.reduce((a, b) => a + Number(b.pct || 0), 0) / totalExams) : 0;
+    const bestPct = totalExams > 0 ? Math.max(...allResults.map(h => Number(h.pct || 0))) : 0;
+    const totalCorrect = allResults.reduce((a, b) => a + Number(b.correct || 0), 0);
+    const totalQuestions = allResults.reduce((a, b) => a + Number(b.total || 0), 0);
+    const avgGrade = toGrade10(avgPct);
+
     return `
-      <div class="ieval-card" style="text-align:center; padding:2.2rem 1.75rem;">
-        <div style="width:82px; height:82px; margin:0 auto 1rem; border-radius:50%; background:${passed ? '#dcfce7' : '#fef3c7'}; display:flex; align-items:center; justify-content:center; font-size:2.5rem;">
-          ${passed ? '🏆' : '📘'}
-        </div>
-        <h2 style="margin:0 0 0.35rem; font-size:1.65rem; font-weight:950; color:#0f172a;">
-          ${r.autoByTimeout ? 'Tiempo finalizado — Prueba enviada' : '¡Evaluación completada!'}
-        </h2>
-        <p style="margin:0 0 1.5rem; color:#64748b; font-size:0.96rem;">
-          Resultado registrado para <strong>${this.esc(examTitle)}</strong>
-        </p>
-
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:0.9rem; max-width:560px; margin:0 auto 1.75rem;">
-          <div style="padding:1rem; border-radius:16px; background:#f8fafc; border:1.5px solid #e2e8f0;">
-            <div style="font-size:0.75rem; font-weight:800; color:#64748b; text-transform:uppercase;">Porcentaje</div>
-            <div style="font-size:1.75rem; font-weight:950; color:#4f46e5;">${r.pct}%</div>
+      <div class="ieval-card" style="margin-bottom:1.15rem;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.1rem;">
+          <div>
+            <h3 style="margin:0; font-size:1.25rem; font-weight:950; color:#0f172a;">📊 Mis Resultados — ${this.esc(u.name || 'Estudiante')}</h3>
+            <p style="margin:0.2rem 0 0; font-size:0.86rem; color:#64748b;">Resumen individual de calificaciones, progreso y desempeño en tus evaluaciones.</p>
           </div>
-          <div style="padding:1rem; border-radius:16px; background:#f8fafc; border:1.5px solid #e2e8f0;">
-            <div style="font-size:0.75rem; font-weight:800; color:#64748b; text-transform:uppercase;">Aciertos</div>
-            <div style="font-size:1.75rem; font-weight:950; color:#10b981;">${r.correct} / ${r.total}</div>
-          </div>
-          <div style="padding:1rem; border-radius:16px; background:#f8fafc; border:1.5px solid #e2e8f0;">
-            <div style="font-size:0.75rem; font-weight:800; color:#64748b; text-transform:uppercase;">Puntaje</div>
-            <div style="font-size:1.75rem; font-weight:950; color:#0f172a;">${r.score}</div>
-          </div>
+          <span style="padding:0.35rem 0.85rem; border-radius:999px; background:#eef2ff; color:#4f46e5; font-weight:900; font-size:0.84rem;">
+            ${totalExams} ${totalExams === 1 ? 'evaluación completada' : 'evaluaciones completadas'}
+          </span>
         </div>
 
-        <div style="display:flex; justify-content:center; gap:0.85rem; flex-wrap:wrap;">
-          <button type="button" class="ieval-btn-prev" onclick="window.InstitutionalExamView.restartExam()">🔄 Presentar nuevamente</button>
-          <button type="button" class="ieval-btn-next" onclick="window.InstitutionalExamView.exitToHome()">🏠 Volver al inicio</button>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:0.85rem; margin-bottom:1.15rem;">
+          <div style="padding:1rem; border-radius:16px; background:linear-gradient(135deg,#eef2ff,#ffffff); border:1.5px solid #c7d2fe;">
+            <div style="font-size:0.74rem; font-weight:850; color:#6366f1; text-transform:uppercase;">Promedio General</div>
+            <div style="font-size:1.7rem; font-weight:950; color:#4f46e5;">${avgPct}%</div>
+            <div style="font-size:0.78rem; font-weight:800; color:#64748b;">Nota: ${avgGrade} / 10</div>
+          </div>
+          <div style="padding:1rem; border-radius:16px; background:linear-gradient(135deg,#ecfdf5,#ffffff); border:1.5px solid #a7f3d0;">
+            <div style="font-size:0.74rem; font-weight:850; color:#059669; text-transform:uppercase;">Mejor Calificación</div>
+            <div style="font-size:1.7rem; font-weight:950; color:#059669;">${bestPct}%</div>
+            <div style="font-size:0.78rem; font-weight:800; color:#64748b;">Nota: ${toGrade10(bestPct)} / 10</div>
+          </div>
+          <div style="padding:1rem; border-radius:16px; background:#f8fafc; border:1.5px solid #e2e8f0;">
+            <div style="font-size:0.74rem; font-weight:850; color:#64748b; text-transform:uppercase;">Aciertos Totales</div>
+            <div style="font-size:1.7rem; font-weight:950; color:#0f172a;">${totalCorrect}/${totalQuestions}</div>
+            <div style="font-size:0.78rem; font-weight:800; color:#64748b;">Respuestas correctas</div>
+          </div>
+          <div style="padding:1rem; border-radius:16px; background:#f8fafc; border:1.5px solid #e2e8f0;">
+            <div style="font-size:0.74rem; font-weight:850; color:#64748b; text-transform:uppercase;">En Progreso</div>
+            <div style="font-size:1.7rem; font-weight:950; color:#d97706;">${inProg.length}</div>
+            <div style="font-size:0.78rem; font-weight:800; color:#64748b;">Por terminar</div>
+          </div>
         </div>
+
+        <div style="margin-bottom:0.4rem;">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:800; color:#475569; margin-bottom:0.3rem;">
+            <span>Progreso de desempeño</span>
+            <span>${avgPct}%</span>
+          </div>
+          <div style="height:9px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+            <div style="width:${avgPct}%; height:100%; background:linear-gradient(90deg,#4f46e5,#10b981); border-radius:999px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ieval-card">
+        <h3 style="margin:0 0 0.9rem; font-size:1.1rem; font-weight:950; color:#0f172a;">📝 Calificaciones por Examen</h3>
+        ${allResults.length === 0 ? `
+          <div style="text-align:center; padding:1.75rem 1rem; color:#64748b;">
+            <p style="margin:0 0 1rem;">Aún no tienes calificaciones registradas. Completa una prueba para ver tu nota aquí.</p>
+            <button type="button" class="ieval-btn-next" onclick="window.InstitutionalExamView.setTab('exam')">Ir a Presentar prueba</button>
+          </div>
+        ` : `
+          <div style="display:flex; flex-direction:column; gap:0.75rem;">
+            ${allResults.map(h => {
+              const pct = Number(h.pct || 0);
+              const passed = pct >= 60;
+              const grade10 = h.teacherGrade !== undefined ? h.teacherGrade : toGrade10(pct);
+              return `
+                <div style="padding:1rem 1.15rem; border-radius:16px; background:#f8fafc; border:1.5px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.85rem;">
+                  <div>
+                    <div style="font-weight:950; color:#0f172a; font-size:1rem;">${this.esc(h.examTitle)}</div>
+                    <div style="font-size:0.78rem; color:#64748b; margin-top:0.15rem;">
+                      ${new Date(h.finishedAt).toLocaleString()} · ${h.correct}/${h.total} aciertos · Puntaje ${h.score || 0}
+                    </div>
+                    ${h.teacherComment ? `<div style="margin-top:0.35rem; font-size:0.82rem; color:#4338ca; font-weight:750;">💬 Profesor: ${this.esc(h.teacherComment)}</div>` : ''}
+                  </div>
+                  <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
+                    <span style="padding:0.32rem 0.78rem; border-radius:999px; background:#eef2ff; color:#4f46e5; font-weight:900; font-size:0.85rem;">${pct}%</span>
+                    <span style="padding:0.32rem 0.78rem; border-radius:999px; background:#ffffff; border:1.5px solid #cbd5e1; color:#0f172a; font-weight:900; font-size:0.85rem;">Nota: ${grade10} / 10</span>
+                    <span style="padding:0.32rem 0.78rem; border-radius:999px; background:${passed ? '#dcfce7' : '#fee2e2'}; color:${passed ? '#15803d' : '#b91c1c'}; font-weight:900; font-size:0.82rem;">${passed ? '✓ Aprobado' : '✕ Reprobado'}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
       </div>
     `;
   },
@@ -1511,12 +1645,43 @@ window.InstitutionalExamView = {
   },
 
   renderHistoryTab() {
+    const inProg = this.getAllInProgress();
     const hist = this.getHistory();
     return `
+      ${inProg.length > 0 ? `
+        <div class="ieval-card" style="margin-bottom:1.15rem; border-color:#c7d2fe;">
+          <h3 style="margin:0 0 0.9rem; font-size:1.15rem; font-weight:950; color:#4f46e5;">⏳ Exámenes en Progreso (Continuar donde quedaste)</h3>
+          <div style="display:flex; flex-direction:column; gap:0.75rem;">
+            ${inProg.map(p => {
+              const tot = Math.max(1, Number(p.totalQuestions || 1));
+              const ans = Number(p.answeredCount || 0);
+              const pct = Math.round((ans / tot) * 100);
+              const curQ = Math.min(tot, Number(p.currentIndex || 0) + 1);
+              return `
+                <div style="padding:1rem 1.15rem; border-radius:16px; background:linear-gradient(135deg,#eef2ff,#ffffff); border:1.5px solid #c7d2fe; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.85rem;">
+                  <div style="flex:1; min-width:220px;">
+                    <div style="font-weight:950; color:#0f172a; font-size:1rem;">${this.esc(p.examTitle)}</div>
+                    <div style="font-size:0.8rem; color:#475569; margin:0.2rem 0 0.45rem;">
+                      Pregunta <strong>${curQ}</strong> de <strong>${tot}</strong> · ${ans} respondidas (${pct}%) · Tiempo restante: <strong>${this.formatTime(p.secondsLeft || 0)}</strong>
+                    </div>
+                    <div style="height:7px; background:#e2e8f0; border-radius:999px; overflow:hidden; max-width:340px;">
+                      <div style="width:${pct}%; height:100%; background:linear-gradient(90deg,#4f46e5,#06b6d4); border-radius:999px;"></div>
+                    </div>
+                  </div>
+                  <button type="button" class="ieval-btn-next" style="padding:0.7rem 1.35rem;" onclick="window.InstitutionalExamView.resumeExam('${this.esc(p.examId)}')">
+                    ▶ Seguir
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+
       <div class="ieval-card">
-        <h3 style="margin:0 0 1rem; font-size:1.15rem; font-weight:950;">🕒 Historial de evaluaciones</h3>
+        <h3 style="margin:0 0 1rem; font-size:1.15rem; font-weight:950;">🕒 Historial de evaluaciones completadas</h3>
         ${hist.length === 0 ? `
-          <p style="color:#64748b; margin:0;">Aún no tienes intentos registrados.</p>
+          <p style="color:#64748b; margin:0;">Aún no tienes evaluaciones completadas.</p>
         ` : `
           <div style="display:flex; flex-direction:column; gap:0.7rem;">
             ${hist.map(h => `
