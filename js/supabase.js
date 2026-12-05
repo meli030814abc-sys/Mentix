@@ -338,6 +338,11 @@ class SupabaseService {
       }
     } catch (e) {
       console.warn('Error sincronizando retos:', e);
+    } finally {
+      this._initialSyncDone = true;
+      if (window.HomeView && (!window.appRouter || window.appRouter.currentView === 'home')) {
+        window.HomeView.render();
+      }
     }
   }
 
