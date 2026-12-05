@@ -229,7 +229,7 @@
     "globalTimeMinutes": 20,
     "pointsStandard": 1000,
     "isPublic": false,
-    "accessMode": "public",
+    "accessMode": "institutional_exclusive",
     "accessCode": "",
     "examStartDate": "2026-12-01T15:48",
     "expiresAt": null,
@@ -910,12 +910,12 @@
       }
     ],
     "categoryName": "Gobierno de Datos",
-    "isInstitutionalExclusive": false,
+    "isInstitutionalExclusive": true,
     "examFormat": "classic",
     "maxOptions": 3,
     "allowedDomain": "",
     "institutionalGroupId": "",
-    "institutionalGroupName": "",
+    "institutionalGroupName": "Politécnico GranColombiano",
     "examEndDate": "",
     "author": "Melisa",
     "authorAvatar": "sofia",
@@ -924,7 +924,7 @@
     "authorRole": "admin",
     "plays": 0,
     "projectType": "quiz",
-    "updatedAt": "2026-12-05T16:52:24.446Z",
+    "updatedAt": "2026-12-05T18:57:29.818Z",
     "createdAt": "2026-12-01T20:49:33.178Z",
     "heroBanner": "",
     "mainImage": "",
@@ -980,7 +980,33 @@
       "customTopics": []
     },
     "institutionalDomain": "@poli",
-    "institutionalActive": true
+    "institutionalActive": false,
+    "customProjectCodes": [
+      {
+        "code": "804263",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:27:35 p.m."
+      },
+      {
+        "code": "371850",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:27:35 p.m."
+      },
+      {
+        "code": "926407",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:23:09 p.m."
+      },
+      {
+        "code": "583194",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:22:51 p.m."
+      }
+    ]
   },
   {
     "id": "reto_1796161493085",
