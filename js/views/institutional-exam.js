@@ -1661,8 +1661,20 @@ window.InstitutionalExamView = {
         const brain3D = `<svg width="30" height="26" viewBox="0 0 32 28" style="filter:drop-shadow(0 3px 5px rgba(0,0,0,0.45));"><defs><linearGradient id="bg3d" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#a855f7"/><stop offset="100%" stop-color="#f472b6"/></linearGradient></defs><path d="M16 4c-3.5 0-6 2.2-6.5 5.2C6.8 9.8 5 12 5 14.8c0 2.2 1.3 4.1 3.2 5 .3 2.5 2.4 4.2 5 4.2 1.1 0 2.1-.4 2.8-1 .7.6 1.7 1 2.8 1 2.6 0 4.7-1.7 5-4.2 1.9-.9 3.2-2.8 3.2-5 0-2.8-1.8-5-4.5-5.6C22 6.2 19.5 4 16 4z" fill="url(#bg3d)" stroke="#ffffff" stroke-width="1.2"/><path d="M16 5v18M10.5 11.5c1.5.5 2.5 1.5 2.5 3M21.5 11.5c-1.5.5-2.5 1.5-2.5 3" stroke="#fef9c3" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>`;
         const trophy3D = `<svg width="22" height="22" viewBox="0 0 24 24" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs><path d="M6 3h12v5a6 6 0 01-12 0V3zm-3 2h3v3a3 3 0 01-3-3zm15 0h3a3 3 0 01-3 3V5zm-7 9h2v4h-2v-4zm-3 4h8v2H8v-2z" fill="url(#tg)"/></svg>`;
         return `
-          <div style="width:${size}px; max-width:100%; min-height:${h}px; clip-path:polygon(50% 0%, 100% 16%, 100% 84%, 50% 100%, 0% 84%, 0% 16%); background:linear-gradient(135deg, #fde047 0%, #f59e0b 26%, #38bdf8 52%, #fbbf24 76%, #b45309 100%); padding:7px; filter:drop-shadow(0 18px 28px ${t.glow}) drop-shadow(0 6px 0 rgba(15,23,42,0.35)); display:flex; align-items:center; justify-content:center; margin:0 auto; -webkit-font-smoothing:antialiased;">
-            <div style="width:100%; height:100%; min-height:${h - 14}px; clip-path:polygon(50% 0%, 100% 16%, 100% 84%, 50% 100%, 0% 84%, 0% 16%); background:radial-gradient(circle at 28% 18%, rgba(255,255,255,0.28) 0%, transparent 52%), ${t.bg}; color:#ffffff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2.5rem 2.1rem; box-sizing:border-box; text-align:center; gap:0.42rem; font-family:'Georgia', 'Times New Roman', serif; text-shadow:0 2px 6px rgba(0,0,0,0.45);">
+          <div style="position:relative; width:${size}px; max-width:100%; min-height:${h}px; margin:0 auto; filter:drop-shadow(0 18px 28px ${t.glow}) drop-shadow(0 6px 0 rgba(15,23,42,0.35));">
+            <svg viewBox="0 0 360 414" preserveAspectRatio="none" shape-rendering="geometricPrecision" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2;">
+              <defs>
+                <linearGradient id="goldBlueBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fef08a"/>
+                  <stop offset="25%" stop-color="#f59e0b"/>
+                  <stop offset="50%" stop-color="#38bdf8"/>
+                  <stop offset="75%" stop-color="#fbbf24"/>
+                  <stop offset="100%" stop-color="#b45309"/>
+                </linearGradient>
+              </defs>
+              <polygon points="180,6 354,72 354,342 180,408 6,342 6,72" fill="none" stroke="url(#goldBlueBorder)" stroke-width="11" stroke-linejoin="round"/>
+            </svg>
+            <div style="position:relative; z-index:1; width:100%; height:100%; min-height:${h}px; clip-path:polygon(50% 1.5%, 98.5% 17.5%, 98.5% 82.5%, 50% 98.5%, 1.5% 82.5%, 1.5% 17.5%); background:radial-gradient(circle at 28% 18%, rgba(255,255,255,0.28) 0%, transparent 52%), ${t.bg}; color:#ffffff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2.6rem 2.2rem; box-sizing:border-box; text-align:center; gap:0.42rem; font-family:'Georgia', 'Times New Roman', serif; text-shadow:0 2px 6px rgba(0,0,0,0.45);">
               ${crown3D}
               <div style="display:flex; align-items:center; gap:0.45rem; font-family:'Inter', system-ui, sans-serif; font-size:1.05rem; font-weight:950; letter-spacing:2.5px;">
                 ${brain3D}
