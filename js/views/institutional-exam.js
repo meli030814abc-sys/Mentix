@@ -1626,10 +1626,20 @@ window.InstitutionalExamView = {
     const earned = hist.filter(h => Number(h.pct) >= 60);
     const bestPct = hist.length > 0 ? Math.max(...hist.map(h => Number(h.pct || 0))) : -1;
 
+    const isFemaleName = (fullName) => {
+      const first = String(fullName || '').trim().split(/\s+/)[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (!first) return false;
+      const maleExceptions = new Set(['luca', 'joshua', 'borja', 'bautista', 'mustafa', 'misael']);
+      if (maleExceptions.has(first)) return false;
+      const femaleNonA = new Set(['belen', 'carmen', 'rocio', 'pilar', 'mercedes', 'dolores', 'luz', 'sol', 'mar', 'flor', 'paz', 'beatriz', 'raquel', 'esther', 'ester', 'ruth', 'noemi', 'abigail', 'ines', 'iris', 'ingrid', 'astrid', 'liz', 'yuli', 'yuliet', 'karen', 'katherine', 'stephanie', 'nicole', 'michelle', 'melanie', 'natalie', 'valerie', 'zoe', 'chloe', 'eimy', 'amy', 'emily', 'ashley', 'kimberly', 'kelly', 'jennifer', 'stephany', 'wendy', 'cindy', 'nancy', 'mary', 'lizeth', 'lisseth', 'janeth', 'margaret', 'elizabeth', 'sarah', 'edith', 'judith', 'miriam', 'yamile', 'yurani', 'leidy', 'lady', 'deisy', 'daisy', 'angie', 'jenny', 'shirley', 'vivian', 'solange', 'giselle', 'araceli', 'aylen', 'maylen']);
+      return first.endsWith('a') || femaleNonA.has(first);
+    };
+    const fem = isFemaleName(userName);
+
     const TIERS = [
-      { min: 100, max: 100, level: 'LEYENDA',      range: '100%',     bg: 'linear-gradient(155deg,#06b6d4 0%,#0284c7 55%,#0c4a6e 100%)', border: '#00f5d4', glow: 'rgba(0,245,212,0.5)',   pillBg: '#cffafe', pillColor: '#155e75', msg: (t) => `¡Perfección absoluta! Eres leyenda en ${t}` },
-      { min: 95,  max: 99,  level: 'MAESTRO',      range: '95–99%',   bg: 'linear-gradient(155deg,#f59e0b 0%,#b45309 55%,#78350f 100%)', border: '#fde047', glow: 'rgba(250,204,21,0.5)',  pillBg: '#fef3c7', pillColor: '#92400e', msg: (t) => `¡Felicidades, eres maestro(a) en ${t}!` },
-      { min: 90,  max: 94,  level: 'EXPERTO',      range: '90–94%',   bg: 'linear-gradient(155deg,#a855f7 0%,#7e22ce 55%,#3b0764 100%)', border: '#e879f9', glow: 'rgba(232,121,249,0.5)', pillBg: '#f3e8ff', pillColor: '#6b21a8', msg: (t) => `¡Felicidades, eres experto(a) en el tema de ${t}!` },
+      { min: 100, max: 100, level: 'LEYENDA',                           range: '100%',     bg: 'linear-gradient(155deg,#06b6d4 0%,#0284c7 55%,#0c4a6e 100%)', border: '#00f5d4', glow: 'rgba(0,245,212,0.5)',   pillBg: '#cffafe', pillColor: '#155e75', msg: (t) => `¡Perfección absoluta! Eres leyenda en ${t}` },
+      { min: 95,  max: 99,  level: fem ? 'MAESTRA' : 'MAESTRO',         range: '95–99%',   bg: 'linear-gradient(155deg,#f59e0b 0%,#b45309 55%,#78350f 100%)', border: '#fde047', glow: 'rgba(250,204,21,0.5)',  pillBg: '#fef3c7', pillColor: '#92400e', msg: (t) => `¡Felicidades, eres ${fem ? 'maestra' : 'maestro'} en ${t}!` },
+      { min: 90,  max: 94,  level: fem ? 'EXPERTA' : 'EXPERTO',         range: '90–94%',   bg: 'linear-gradient(155deg,#a855f7 0%,#7e22ce 55%,#3b0764 100%)', border: '#e879f9', glow: 'rgba(232,121,249,0.5)', pillBg: '#f3e8ff', pillColor: '#6b21a8', msg: (t) => `¡Felicidades, eres ${fem ? 'experta' : 'experto'} en el tema de ${t}!` },
       { min: 85,  max: 89,  level: 'ESPECIALISTA', range: '85–89%',   bg: 'linear-gradient(155deg,#2563eb 0%,#1d4ed8 55%,#1e1b4b 100%)', border: '#38bdf8', glow: 'rgba(56,189,248,0.5)',  pillBg: '#dbeafe', pillColor: '#1e40af', msg: (t) => `¡Sobresaliente! Eres especialista en ${t}` },
       { min: 80,  max: 84,  level: 'AVANZADO',     range: '80–84%',   bg: 'linear-gradient(155deg,#6366f1 0%,#4338ca 55%,#1e1b4b 100%)', border: '#818cf8', glow: 'rgba(129,140,248,0.5)', pillBg: '#e0e7ff', pillColor: '#3730a3', msg: (t) => `¡Excelente! Pasaste con nivel avanzado en ${t}` },
       { min: 75,  max: 79,  level: 'DESTACADO',    range: '75–79%',   bg: 'linear-gradient(155deg,#14b8a6 0%,#0f766e 55%,#134e4a 100%)', border: '#2dd4bf', glow: 'rgba(45,212,191,0.5)',  pillBg: '#ccfbf1', pillColor: '#115e59', msg: (t) => `¡Muy bien! Desempeño destacado en ${t}` },
