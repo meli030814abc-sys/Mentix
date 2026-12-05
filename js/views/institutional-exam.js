@@ -944,8 +944,8 @@ window.InstitutionalExamView = {
         display: block;
         border-radius: 0;
         background: transparent;
-        -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 54%, transparent 94%);
-        mask-image: radial-gradient(circle at 50% 50%, #000 54%, transparent 94%);
+        -webkit-mask-image: radial-gradient(ellipse 68% 74% at 50% 48%, #000 48%, transparent 90%);
+        mask-image: radial-gradient(ellipse 68% 74% at 50% 48%, #000 48%, transparent 90%);
         filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.42));
       }
       .ieval-hero-v2-copy h2 {
@@ -1155,7 +1155,7 @@ window.InstitutionalExamView = {
           <div class="ieval-hero-v2">
             <div class="ieval-hero-v2-left">
               <div class="ieval-hero-v2-avatar">
-                <img src="assets/evalpro_hero_char.jpg?v=1" alt="Estudiante" />
+                <img src="assets/evalpro_hero_char.jpg?v=2" alt="Estudiante" />
               </div>
               <div class="ieval-hero-v2-copy">
                 <div class="ieval-hero-v2-pill">
