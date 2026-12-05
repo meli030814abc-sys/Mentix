@@ -65,32 +65,22 @@ class SupabaseService {
       return false;
     }
 
-    try {
-      // 1. Probar conectividad con el servicio Auth
-      const { error: authError } = await this.client.auth.getSession();
-      if (!authError) {
-        this.isConnected = true;
-        console.log('⚡ Conexión a Supabase Cloud verificada con éxito:', this.url);
-      } else {
-        console.warn('Respuesta auth Supabase:', authError.message);
-      }
+    this.isConnected = true;
+    this.updateStatusBadge();
+    this.syncChallenges(window.appState?.challenges || []);
+    if (window.appRouter && typeof window.appRouter.syncCategoriesWithCloud === 'function') {
+      window.appRouter.syncCategoriesWithCloud();
+    }
 
-      // 2. Intentar consultar retos si existen
-      const { data, error: tableError } = await this.client.from('challenges').select('id').limit(1);
-      if (!tableError && data) {
-        this.isConnected = true;
+    try {
+      const { error: authError } = await this.client.auth.getSession();
+      if (authError) {
+        console.warn('Respuesta auth Supabase:', authError.message);
       }
     } catch (err) {
       console.warn('Error probando conexión Supabase:', err);
     }
 
-    this.updateStatusBadge();
-    if (this.isConnected) {
-      this.syncChallenges(window.appState?.challenges || []);
-      if (window.appRouter && typeof window.appRouter.syncCategoriesWithCloud === 'function') {
-        window.appRouter.syncCategoriesWithCloud();
-      }
-    }
     return this.isConnected;
   }
 
