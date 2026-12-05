@@ -1,5 +1,736 @@
 [
   {
+    "id": "reto_1796161493085",
+    "title": "Examen De La Inteligencia Artificial",
+    "description": "Pon a prueba tus conocimientos sobre inteligencia artificial, sus aplicaciones y su uso responsable en diferentes contextos.",
+    "category": "tecnologia",
+    "difficulty": "Medio",
+    "banner": "https://png.pngtree.com/thumb_back/fh260/background/20210906/pngtree-ai-artificial-intelligence-starry-sky-portrait-blue-technology-banner-image_804237.jpg",
+    "timeMode": "global_exam",
+    "timePerQuestion": 0,
+    "globalTimeMinutes": 20,
+    "pointsStandard": 1000,
+    "isPublic": true,
+    "accessMode": "public",
+    "accessCode": "",
+    "examStartDate": "2026-12-01T16:46",
+    "expiresAt": "2026-12-06T16:51:31.572Z",
+    "temporalDuration": "24h",
+    "antiCheatConfig": {
+      "enabled": true,
+      "requireFullscreen": true,
+      "detectTabSwitch": true,
+      "blockCopyPaste": true,
+      "countCopyAsCheat": true,
+      "blockDevTools": true,
+      "autoAnnul": true,
+      "unlimitedViolations": false,
+      "maxViolations": 2,
+      "notifyAdmin": true,
+      "allowSpectatorOnAnnul": true
+    },
+    "questions": [
+      {
+        "id": "q_1796161672882_35hbr",
+        "text": "¿Qué distingue a la IA generativa de un modelo discriminativo tradicional?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Únicamente almacena ejemplos de entrenamiento",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Solo asigna etiquetas a entradas",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Ejecuta exclusivamente reglas fijas",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Genera contenido nuevo a partir de patrones aprendidos",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Fundamentos"
+      },
+      {
+        "id": "q_1796161672882_noqwc",
+        "text": "¿Qué caracteriza al aprendizaje supervisado?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Agrupa datos sin etiquetas",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Aprende utilizando ejemplos con etiquetas objetivo",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Aprende únicamente mediante recompensas",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Ajusta reglas sin observar datos",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Machine Learning"
+      },
+      {
+        "id": "q_1796161672882_z3bqw",
+        "text": "¿Cuál es el propósito del aprendizaje no supervisado?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Generar reglas manuales de decisión",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Optimizar recompensas de un agente",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Descubrir estructuras en datos sin etiquetas",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Predecir etiquetas conocidas mediante ejemplos etiquetados",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Machine Learning"
+      },
+      {
+        "id": "q_1796161672882_2v1sd",
+        "text": "¿Qué señal orienta el aprendizaje por refuerzo?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "La recompensa asociada a las acciones",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Las etiquetas de cada entrada",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "El número de capas de la red",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "La longitud del texto de entrada",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Aprendizaje por refuerzo"
+      },
+      {
+        "id": "q_1796161672882_bpjp5",
+        "text": "¿Qué caracteriza al aprendizaje profundo?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "La ejecución de consultas SQL",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "El uso de redes neuronales con múltiples capas de representación",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "La clasificación mediante reglas manuales",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "El uso exclusivo de árboles de decisión",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Deep Learning"
+      },
+      {
+        "id": "q_1796161672882_g3966",
+        "text": "¿Cuál es la función de una función de activación no lineal?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Eliminar todos los parámetros entrenables",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Permitir aprender relaciones no lineales",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Sustituir los datos de entrenamiento",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Garantizar predicciones siempre correctas",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Redes neuronales"
+      },
+      {
+        "id": "q_1796161672882_82aoo",
+        "text": "¿Qué permite el mecanismo de autoatención?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Eliminar la necesidad de parámetros",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Procesar exclusivamente el último elemento",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Convertir cualquier texto en una imagen",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Relacionar elementos de una secuencia según su relevancia contextual",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Transformers"
+      },
+      {
+        "id": "q_1796161672882_uv4xp",
+        "text": "¿Qué objetivo utiliza típicamente un LLM autorregresivo durante su preentrenamiento?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Ordenar palabras alfabéticamente",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Recuperar siempre una respuesta exacta de internet",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Predecir el siguiente token de una secuencia",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Clasificar cada documento por autor",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "LLM"
+      },
+      {
+        "id": "q_1796161672882_77yv7",
+        "text": "¿Qué es un token en un modelo de lenguaje?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Una etiqueta de clasificación fija",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Una respuesta completa obligatoriamente",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Una unidad de texto procesada por el modelo",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Un parámetro de seguridad de la red",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Tokenización"
+      },
+      {
+        "id": "q_1796161672882_nppeq",
+        "text": "¿Qué representa un embedding?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Un vector numérico que codifica características de una entrada",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Una contraseña de acceso al modelo",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Una regla lógica escrita manualmente",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Una copia literal de un documento",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Embeddings"
+      },
+      {
+        "id": "q_1796161672882_ijflv",
+        "text": "¿En qué consiste el prompting few-shot?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Reducir la red a una sola capa",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Incluir algunos ejemplos de la tarea en la instrucción",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Eliminar el contexto de entrada",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Reentrenar todos los pesos del modelo",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Prompting"
+      },
+      {
+        "id": "q_1796161672882_kixj3",
+        "text": "¿Cuál es la función de RAG?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Modificar todos los pesos en cada consulta",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Comprimir imágenes mediante una red neuronal",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Recuperar información relevante para incorporarla al contexto de generación",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Generar respuestas sin consultar fuentes disponibles",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "RAG"
+      },
+      {
+        "id": "q_1796161672882_p5h7u",
+        "text": "¿En qué consiste el ajuste fino de un modelo preentrenado?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Aumentar la temperatura de generación",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Adaptar parámetros entrenables mediante datos adicionales",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Consultar documentos sin modificar parámetros",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Cambiar únicamente el texto del prompt",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Fine-tuning"
+      },
+      {
+        "id": "q_1796161672882_36ist",
+        "text": "¿Qué efecto suele tener una temperatura mayor en la generación de texto?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Actualizar los pesos del modelo",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Ampliar automáticamente la ventana de contexto",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Garantizar mayor exactitud factual",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Aumentar la diversidad de las selecciones de tokens",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Inferencia"
+      },
+      {
+        "id": "q_1796161672882_2teud",
+        "text": "¿Qué distingue a un agente de IA orientado a objetivos?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Siempre opera sin restricciones ni supervisión",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Solo produce una etiqueta fija sin interacción",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Puede seleccionar acciones y utilizar herramientas según el estado de la tarea",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Necesariamente requiere reentrenamiento tras cada acción",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Agentes inteligentes"
+      },
+      {
+        "id": "q_1796161672882_wg2m9",
+        "text": "¿Qué caracteriza a un modelo multimodal?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Procesa o genera información en más de una modalidad",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Solo admite texto en varios idiomas",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Utiliza exclusivamente datos tabulares",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Ejecuta varios algoritmos de ordenamiento",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Multimodalidad"
+      },
+      {
+        "id": "q_1796161672882_2jhtw",
+        "text": "¿Qué tarea realiza la segmentación semántica de imágenes?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Asigna una única etiqueta a toda la imagen",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Traduce texto entre idiomas",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Predice el siguiente token textual",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Asigna una clase a cada píxel",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Visión artificial"
+      },
+      {
+        "id": "q_1796161672882_koueb",
+        "text": "¿Cómo generan imágenes típicamente los modelos de difusión?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Eliminan ruido progresivamente mediante un proceso aprendido",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Ordenan palabras por frecuencia",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Copian píxeles de una imagen almacenada sin cambios",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Clasifican imágenes sin producir contenido",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Modelos de difusión"
+      },
+      {
+        "id": "q_1796161672882_eace9",
+        "text": "¿Qué es una alucinación en un modelo generativo?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Una salida aparentemente plausible pero incorrecta o sin respaldo",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Una reducción del tamaño del vocabulario",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Una actualización automática de parámetros",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Una técnica de recuperación documental",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Alucinaciones"
+      },
+      {
+        "id": "q_1796161672882_0fsbb",
+        "text": "¿Qué define la ventana de contexto de un LLM?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "La cantidad de usuarios simultáneos",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "El número de clases de un clasificador",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "El número total de documentos usados en entrenamiento",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "La cantidad de tokens que puede manejar en una interacción según su configuración",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Contexto"
+      }
+    ],
+    "examEndDate": "",
+    "categoryName": "Tecnología",
+    "author": "Melisa",
+    "authorAvatar": "sofia",
+    "authorId": "user_1792184134006",
+    "authorEmail": "gatitaxd6f79@gmail.com",
+    "authorRole": "admin",
+    "plays": 0,
+    "projectType": "quiz",
+    "updatedAt": "2026-12-05T16:51:37.978Z",
+    "createdAt": "2026-12-01T21:50:31.219Z",
+    "heroBanner": "",
+    "mainImage": "",
+    "thumbnailImage": "",
+    "image": "",
+    "randomizationConfig": {
+      "enabled": true,
+      "questionsPerStudent": 10,
+      "shuffleQuestions": true,
+      "shuffleOptions": true,
+      "mandatoryQuestionIds": [],
+      "distributionEnabled": false,
+      "distributionRules": [],
+      "customTopics": []
+    },
+    "hub": {
+      "joinRequests": [],
+      "members": [
+        {
+          "name": "Melisa",
+          "email": "gatitaxd6f79@gmail.com",
+          "role": "owner",
+          "leader": true
+        }
+      ],
+      "views": [],
+      "ratings": []
+    }
+  },
+  {
     "id": "reto_1796389970188",
     "title": "Casos Prácticos de Estatuto docente Para el Concurso 2027 en colombia",
     "description": "Evaluación de análisis situacional y toma de decisiones sobre estatuto docente en colombia",
