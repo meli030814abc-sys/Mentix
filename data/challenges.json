@@ -1,5 +1,223 @@
 [
   {
+    "id": "reto_1796494795482",
+    "title": "Reto de Musica",
+    "description": "Cuestionario interactivo de evaluación y destreza sobre musica",
+    "category": "cultura",
+    "difficulty": "Medio",
+    "banner": "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80",
+    "timeMode": "global_exam",
+    "timePerQuestion": 0,
+    "globalTimeMinutes": 10,
+    "pointsStandard": 1000,
+    "isPublic": true,
+    "accessMode": "public",
+    "accessCode": "",
+    "examStartDate": "2026-12-05T13:20",
+    "expiresAt": null,
+    "temporalDuration": "24h",
+    "antiCheatConfig": {
+      "enabled": true,
+      "requireFullscreen": true,
+      "detectTabSwitch": true,
+      "blockCopyPaste": true,
+      "countCopyAsCheat": true,
+      "blockDevTools": true,
+      "autoAnnul": true,
+      "unlimitedViolations": false,
+      "maxViolations": 3,
+      "notifyAdmin": true,
+      "allowSpectatorOnAnnul": true
+    },
+    "questions": [
+      {
+        "id": "q_1796494833287_z3lv4",
+        "text": "¿Qué característica distingue principalmente a un instrumento de percusión como la batería?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Genera sonido al hacer vibrar una columna de aire dentro de un tubo.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Crea sonidos principalmente mediante circuitos electrónicos.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Produce sonido al golpear, sacudir o raspar sus componentes.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Produce sonido mediante la vibración de cuerdas tensadas.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "explanation": "Los instrumentos de percusión producen sonido cuando sus componentes se golpean, sacuden o raspan; la batería es un ejemplo.",
+        "_llm": true
+      },
+      {
+        "id": "q_1796494833288_ut57n",
+        "text": "Una flauta se clasifica tradicionalmente como instrumento de viento porque su sonido se origina cuando:",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Vibra una cuerda al ser pulsada.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Un circuito transforma señales eléctricas en sonido.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Una membrana se golpea con baquetas.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "El intérprete hace vibrar una columna de aire.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "explanation": "En los instrumentos de viento, como la flauta, el sonido se produce por la vibración del aire dentro del instrumento.",
+        "_llm": true
+      },
+      {
+        "id": "q_1796494833288_aqxxx",
+        "text": "¿Cuál es el mecanismo sonoro característico de la guitarra acústica?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "La generación directa de ondas sonoras mediante un oscilador electrónico.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "La vibración de cuerdas tensadas, amplificada por la caja de resonancia.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "La vibración de una membrana estirada sobre una caja.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "La vibración de una columna de aire impulsada por el intérprete.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "explanation": "La guitarra es un instrumento de cuerda: sus cuerdas vibran y la caja de resonancia ayuda a amplificar el sonido.",
+        "_llm": true
+      },
+      {
+        "id": "q_1796494833289_r6pk1",
+        "text": "¿Qué rasgo permite identificar a un sintetizador como instrumento electrónico?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Genera o modifica sonidos mediante circuitos electrónicos.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Su sonido depende exclusivamente de membranas golpeadas.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Amplifica cuerdas que vibran por fricción de un arco.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Produce notas únicamente al soplar dentro de tubos.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "explanation": "Los sintetizadores emplean circuitos electrónicos para generar o modificar sonidos, a diferencia de los instrumentos acústicos.",
+        "_llm": true
+      },
+      {
+        "id": "q_1796494833289_m4da2",
+        "text": "En una orquesta, ¿qué describe mejor la combinación de instrumentos de cuerda, viento y percusión?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Un conjunto formado necesariamente por instrumentos electrónicos.",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Una técnica de afinación basada únicamente en la nota la 440.",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Una agrupación musical que reúne familias instrumentales diversas.",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Una forma de notación que sustituye las partituras por solfeo.",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "explanation": "Una orquesta es una agrupación que puede integrar distintas familias de instrumentos para interpretar música en conjunto.",
+        "_llm": true
+      }
+    ],
+    "author": "Carlitos",
+    "authorAvatar": "daniel",
+    "examEndDate": "",
+    "categoryName": "General",
+    "authorId": "user_1796241740859",
+    "authorEmail": "carloscanon@gmail.com",
+    "authorRole": "admin",
+    "plays": 0,
+    "projectType": "quiz",
+    "updatedAt": "2026-12-05T18:20:44.767Z",
+    "createdAt": "2026-12-05T18:20:44.217Z",
+    "heroBanner": "",
+    "mainImage": "",
+    "thumbnailImage": "",
+    "image": ""
+  },
+  {
     "id": "reto_1796158084445",
     "title": "Prueba de Gobierno de datos",
     "description": "Evaluación diseñada para medir los conocimientos y competencias en Gobierno de Datos, abordando conceptos fundamentales, marcos de referencia, calidad de datos.",
