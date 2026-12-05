@@ -3278,16 +3278,27 @@ class AppRouter {
 
   async saveGlobalCategoriesToSupabase(categoriesList, deletedIds) {
     try {
+      const cleanDeleted = Array.from(new Set((deletedIds || []).map(x => String(x || '').toLowerCase().trim()).filter(Boolean)));
+      const payload = { categories: categoriesList || [], deletedIds: cleanDeleted, updatedAt: Date.now() };
       if (window.supabaseEngine && typeof window.supabaseEngine.saveWizardDraft === 'function') {
-        const cleanDeleted = Array.from(new Set((deletedIds || []).map(x => String(x || '').toLowerCase().trim()).filter(Boolean)));
         await window.supabaseEngine.saveWizardDraft(
           'mentix_global_exam_categories_v1',
           'mentix_global_exam_categories_v1',
           'system_admin',
           1,
           [],
-          { categories: categoriesList || [], deletedIds: cleanDeleted, updatedAt: Date.now() }
+          payload
         );
+      } else if (window.supabaseService && window.supabaseService.client) {
+        await window.supabaseService.client.from('govdata_wizard_drafts').upsert({
+          id: 'mentix_global_exam_categories_v1',
+          project_id: 'mentix_global_exam_categories_v1',
+          author: 'system_admin',
+          current_step: 1,
+          completed_steps: [],
+          draft_data: payload,
+          updated_at: new Date().toISOString()
+        });
       }
     } catch (e) {
       console.warn('No se pudo guardar categorías globales en Supabase:', e);
@@ -3301,6 +3312,16 @@ class AppRouter {
         const payload = res && (res.draftData || res.draft_data || res.data || res);
         if (payload && (Array.isArray(payload.categories) || Array.isArray(payload.deletedIds))) {
           return payload;
+        }
+      }
+      if (window.supabaseService && window.supabaseService.client) {
+        const { data } = await window.supabaseService.client
+          .from('govdata_wizard_drafts')
+          .select('draft_data')
+          .eq('id', 'mentix_global_exam_categories_v1')
+          .maybeSingle();
+        if (data && data.draft_data && (Array.isArray(data.draft_data.categories) || Array.isArray(data.draft_data.deletedIds))) {
+          return data.draft_data;
         }
       }
     } catch (e) {
