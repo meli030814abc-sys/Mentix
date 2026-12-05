@@ -1944,7 +1944,7 @@
     "timePerQuestion": 0,
     "globalTimeMinutes": 20,
     "pointsStandard": 1000,
-    "isPublic": true,
+    "isPublic": false,
     "accessMode": "public",
     "accessCode": "",
     "examStartDate": "2026-12-01T16:53",
@@ -2002,7 +2002,7 @@
         "text": "¿Qué memoria pierde su contenido al apagar el equipo?",
         "type": "single",
         "media": "",
-        "mediaType": "none",
+        "mediaType": "video",
         "timeLimit": 0,
         "points": 1000,
         "options": [
@@ -2634,7 +2634,7 @@
     "authorRole": "admin",
     "plays": 0,
     "projectType": "quiz",
-    "updatedAt": "2026-12-05T16:50:37.837Z",
+    "updatedAt": "2026-12-05T17:30:04.845Z",
     "createdAt": "2026-12-01T21:54:26.699Z",
     "heroBanner": "",
     "mainImage": "",
@@ -2666,7 +2666,24 @@
         "leader": true
       }
     ],
-    "joinRequests": []
+    "joinRequests": [],
+    "slides": [],
+    "presentations": [],
+    "resources": [],
+    "externalLinks": [],
+    "visualAssets": [],
+    "completedSteps": [],
+    "videoConfig": {
+      "thumbnailUrl": "",
+      "url": ""
+    },
+    "videoUrl": "",
+    "approvalStatus": "pending",
+    "publicationStatus": "completed",
+    "status": "completed",
+    "visibility": "private",
+    "rejectedAt": "",
+    "rejectionReason": ""
   },
   {
     "id": "reto_1796162068851",
