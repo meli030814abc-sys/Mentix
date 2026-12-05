@@ -1622,88 +1622,98 @@ window.InstitutionalExamView = {
   },
 
   renderCertificatesTab(userName) {
-    const hist = this.getHistory().filter(h => Number(h.pct) >= 60);
+    const hist = this.getHistory();
+    const earned = hist.filter(h => Number(h.pct) >= 60);
+    const bestPct = hist.length > 0 ? Math.max(...hist.map(h => Number(h.pct || 0))) : -1;
+
+    const TIERS = [
+      { min: 100, max: 100, level: 'LEYENDA',      range: '100%',     bg: 'linear-gradient(155deg,#06b6d4 0%,#0284c7 55%,#0c4a6e 100%)', border: '#00f5d4', glow: 'rgba(0,245,212,0.5)',   pillBg: '#cffafe', pillColor: '#155e75', msg: (t) => `¡Perfección absoluta! Eres leyenda en ${t}` },
+      { min: 95,  max: 99,  level: 'MAESTRO',      range: '95–99%',   bg: 'linear-gradient(155deg,#f59e0b 0%,#b45309 55%,#78350f 100%)', border: '#fde047', glow: 'rgba(250,204,21,0.5)',  pillBg: '#fef3c7', pillColor: '#92400e', msg: (t) => `¡Felicidades, eres maestro(a) en ${t}!` },
+      { min: 90,  max: 94,  level: 'EXPERTO',      range: '90–94%',   bg: 'linear-gradient(155deg,#a855f7 0%,#7e22ce 55%,#3b0764 100%)', border: '#e879f9', glow: 'rgba(232,121,249,0.5)', pillBg: '#f3e8ff', pillColor: '#6b21a8', msg: (t) => `¡Felicidades, eres experto(a) en el tema de ${t}!` },
+      { min: 85,  max: 89,  level: 'ESPECIALISTA', range: '85–89%',   bg: 'linear-gradient(155deg,#2563eb 0%,#1d4ed8 55%,#1e1b4b 100%)', border: '#38bdf8', glow: 'rgba(56,189,248,0.5)',  pillBg: '#dbeafe', pillColor: '#1e40af', msg: (t) => `¡Sobresaliente! Eres especialista en ${t}` },
+      { min: 80,  max: 84,  level: 'AVANZADO',     range: '80–84%',   bg: 'linear-gradient(155deg,#6366f1 0%,#4338ca 55%,#1e1b4b 100%)', border: '#818cf8', glow: 'rgba(129,140,248,0.5)', pillBg: '#e0e7ff', pillColor: '#3730a3', msg: (t) => `¡Excelente! Pasaste con nivel avanzado en ${t}` },
+      { min: 75,  max: 79,  level: 'DESTACADO',    range: '75–79%',   bg: 'linear-gradient(155deg,#14b8a6 0%,#0f766e 55%,#134e4a 100%)', border: '#2dd4bf', glow: 'rgba(45,212,191,0.5)',  pillBg: '#ccfbf1', pillColor: '#115e59', msg: (t) => `¡Muy bien! Desempeño destacado en ${t}` },
+      { min: 70,  max: 74,  level: 'COMPETENTE',   range: '70–74%',   bg: 'linear-gradient(155deg,#10b981 0%,#059669 55%,#064e3b 100%)', border: '#34d399', glow: 'rgba(52,211,153,0.5)',  pillBg: '#dcfce7', pillColor: '#166534', msg: (t) => `¡Buen trabajo! Nivel competente en ${t}` },
+      { min: 65,  max: 69,  level: 'INTERMEDIO',   range: '65–69%',   bg: 'linear-gradient(155deg,#84cc16 0%,#4d7c0f 55%,#365314 100%)', border: '#bef264', glow: 'rgba(190,242,100,0.45)',pillBg: '#ecfccb', pillColor: '#3f6212', msg: (t) => `¡Pasaste el examen de ${t}!` },
+      { min: 60,  max: 64,  level: 'APROBADO',     range: '60–64%',   bg: 'linear-gradient(155deg,#ec4899 0%,#be185d 55%,#831843 100%)', border: '#f472b6', glow: 'rgba(244,114,182,0.45)',pillBg: '#fce7f3', pillColor: '#9d174d', msg: (t) => `¡Prueba aprobada en ${t}! Sigue subiendo` },
+      { min: 0,   max: 59,  level: 'EN PROGRESO',  range: '0–59%',    bg: 'linear-gradient(155deg,#64748b 0%,#334155 55%,#0f172a 100%)', border: '#94a3b8', glow: 'rgba(148,163,184,0.35)',pillBg: '#f1f5f9', pillColor: '#334155', msg: (t) => `¡Sigue practicando ${t} para subir de nivel!` }
+    ];
+
     const getTier = (pct) => {
       const p = Number(pct || 0);
-      if (p >= 90) {
-        return {
-          level: 'EXPERTO',
-          msg: (t) => `¡Felicidades, eres experto(a) en el tema de ${t}!`,
-          bg: 'linear-gradient(155deg, #f59e0b 0%, #b45309 55%, #78350f 100%)',
-          border: '#fde047',
-          glow: 'rgba(250, 204, 21, 0.45)',
-          pillBg: '#fef3c7',
-          pillColor: '#92400e'
-        };
-      }
-      if (p >= 75) {
-        return {
-          level: 'AVANZADO',
-          msg: (t) => `¡Excelente! Pasaste con nivel avanzado en ${t}`,
-          bg: 'linear-gradient(155deg, #2563eb 0%, #1d4ed8 52%, #1e1b4b 100%)',
-          border: '#38bdf8',
-          glow: 'rgba(56, 189, 248, 0.45)',
-          pillBg: '#dbeafe',
-          pillColor: '#1e40af'
-        };
-      }
-      return {
-        level: 'APROBADO',
-        msg: (t) => `¡Pasaste el examen de ${t}!`,
-        bg: 'linear-gradient(155deg, #10b981 0%, #059669 55%, #064e3b 100%)',
-        border: '#34d399',
-        glow: 'rgba(52, 211, 153, 0.45)',
-        pillBg: '#dcfce7',
-        pillColor: '#166534'
-      };
+      return TIERS.find(t => p >= t.min && p <= t.max) || TIERS[TIERS.length - 1];
+    };
+
+    const hexBadge = (t, centerTitle, size = 186) => {
+      const h = Math.round(size * 1.11);
+      return `
+        <div style="width:${size}px; height:${h}px; clip-path:polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); background:${t.border}; padding:4px; filter:drop-shadow(0 10px 20px ${t.glow}); display:flex; align-items:center; justify-content:center; margin:0 auto;">
+          <div style="width:100%; height:100%; clip-path:polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); background:${t.bg}; color:#ffffff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0.85rem 0.8rem; box-sizing:border-box; text-align:center;">
+            <div style="font-size:${size > 150 ? '0.76rem' : '0.66rem'}; font-weight:950; letter-spacing:0.6px; display:flex; align-items:center; gap:0.25rem;">
+              <span>MENTIX</span>
+              <span style="display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; border-radius:4px; background:#f59e0b; color:#fff; font-size:0.58rem;">✓</span>
+            </div>
+            <div style="font-size:${size > 150 ? '0.7rem' : '0.6rem'}; opacity:0.88; font-weight:700; margin-bottom:0.35rem;">certified</div>
+            <div style="width:74%; height:1px; background:rgba(255,255,255,0.45); margin-bottom:0.42rem;"></div>
+            <div style="font-size:${size > 150 ? '0.9rem' : '0.76rem'}; font-weight:950; line-height:1.18; max-height:3.5em; overflow:hidden; word-break:break-word;">${centerTitle}</div>
+            <div style="width:74%; height:1px; background:rgba(255,255,255,0.45); margin:0.42rem 0 0.35rem;"></div>
+            <div style="font-size:${size > 150 ? '0.68rem' : '0.58rem'}; font-weight:900; letter-spacing:2px; opacity:0.95;">${t.level}</div>
+          </div>
+        </div>
+      `;
     };
 
     return `
-      <div class="ieval-card">
+      <div class="ieval-card" style="margin-bottom:1.15rem;">
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.15rem;">
           <div>
             <h3 style="margin:0; font-size:1.25rem; font-weight:950; color:#0f172a;">🏅 Mis Certificados — ${this.esc(userName)}</h3>
-            <p style="margin:0.2rem 0 0; font-size:0.86rem; color:#64748b;">Los certificados cambian de color y nivel según tu calificación y progreso.</p>
+            <p style="margin:0.2rem 0 0; font-size:0.86rem; color:#64748b;">Los certificados cambian de color y nivel según tu calificación.</p>
           </div>
           <span style="padding:0.32rem 0.8rem; border-radius:999px; background:#ede9fe; color:#5b3fd6; font-weight:900; font-size:0.84rem;">
-            ${hist.length} ${hist.length === 1 ? 'certificado' : 'certificados'}
+            ${earned.length} ${earned.length === 1 ? 'certificado' : 'certificados'}
           </span>
         </div>
 
-        ${hist.length === 0 ? `
-          <div style="text-align:center; padding:2rem 1rem; color:#64748b;">
-            <div style="font-size:2.4rem; margin-bottom:0.5rem;">🏅</div>
-            <p style="margin:0 0 1rem;">Aún no tienes certificados. Aprueba una evaluación con <strong>60% o más</strong> para desbloquear tu insignia hexagonal.</p>
+        ${earned.length === 0 ? `
+          <div style="text-align:center; padding:1.75rem 1rem; color:#64748b;">
+            <p style="margin:0 0 1rem;">Aún no tienes certificados obtenidos. Aprueba una evaluación con <strong>60% o más</strong> para ganar tu insignia.</p>
             <button type="button" class="ieval-btn-next" onclick="window.InstitutionalExamView.setTab('exam')">Ir a Presentar prueba</button>
           </div>
         ` : `
-          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:1.25rem;">
-            ${hist.map(h => {
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:1.15rem;">
+            ${earned.map(h => {
               const t = getTier(h.pct);
               const title = this.esc(h.examTitle);
               return `
-                <div style="padding:1.35rem 1.2rem; border-radius:22px; background:#f8fafc; border:1.5px solid #e2e8f0; display:flex; flex-direction:column; align-items:center; text-align:center; gap:0.85rem; box-shadow:0 10px 26px rgba(15,23,42,0.06);">
-                  <div style="width:196px; height:218px; clip-path:polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); background:${t.border}; padding:4px; filter:drop-shadow(0 12px 24px ${t.glow}); display:flex; align-items:center; justify-content:center;">
-                    <div style="width:100%; height:100%; clip-path:polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); background:${t.bg}; color:#ffffff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:1.1rem 1rem; box-sizing:border-box;">
-                      <div style="font-size:0.78rem; font-weight:950; letter-spacing:0.6px; display:flex; align-items:center; gap:0.28rem;">
-                        <span>MENTIX</span>
-                        <span style="display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border-radius:4px; background:#f59e0b; color:#fff; font-size:0.62rem;">✓</span>
-                      </div>
-                      <div style="font-size:0.74rem; opacity:0.88; font-weight:700; margin-bottom:0.45rem;">certified</div>
-                      <div style="width:76%; height:1px; background:rgba(255,255,255,0.45); margin-bottom:0.55rem;"></div>
-                      <div style="font-size:0.95rem; font-weight:950; line-height:1.2; max-height:3.6em; overflow:hidden; word-break:break-word;">${title}</div>
-                      <div style="width:76%; height:1px; background:rgba(255,255,255,0.45); margin:0.55rem 0 0.45rem;"></div>
-                      <div style="font-size:0.72rem; font-weight:900; letter-spacing:2.4px; opacity:0.95;">${t.level}</div>
-                    </div>
-                  </div>
-                  <div style="font-weight:900; color:#0f172a; font-size:0.96rem; line-height:1.35;">${t.msg(title)}</div>
-                  <div style="font-size:0.8rem; color:#64748b;">Otorgado a <strong>${this.esc(userName)}</strong> · ${new Date(h.finishedAt).toLocaleDateString()}</div>
-                  <span style="padding:0.3rem 0.85rem; border-radius:999px; background:${t.pillBg}; color:${t.pillColor}; font-weight:900; font-size:0.82rem;">${h.pct}% · ${h.correct}/${h.total} aciertos</span>
+                <div style="padding:1.25rem 1.1rem; border-radius:22px; background:#f8fafc; border:1.5px solid #e2e8f0; display:flex; flex-direction:column; align-items:center; text-align:center; gap:0.75rem;">
+                  ${hexBadge(t, title, 186)}
+                  <div style="font-weight:900; color:#0f172a; font-size:0.95rem; line-height:1.35;">${t.msg(title)}</div>
+                  <div style="font-size:0.78rem; color:#64748b;">Otorgado a <strong>${this.esc(userName)}</strong> · ${new Date(h.finishedAt).toLocaleDateString()}</div>
+                  <span style="padding:0.28rem 0.8rem; border-radius:999px; background:${t.pillBg}; color:${t.pillColor}; font-weight:900; font-size:0.82rem;">${h.pct}% · ${h.correct}/${h.total} aciertos</span>
                 </div>
               `;
             }).join('')}
           </div>
         `}
+      </div>
+
+      <div class="ieval-card">
+        <h3 style="margin:0 0 0.35rem; font-size:1.15rem; font-weight:950; color:#0f172a;">🏆 Colección de 10 Insignias</h3>
+        <p style="margin:0 0 1.1rem; font-size:0.84rem; color:#64748b;">Cada nivel tiene su propio color y reconocimiento según tu calificación.</p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:0.95rem;">
+          ${TIERS.map(t => {
+            const unlocked = bestPct >= t.min;
+            return `
+              <div style="padding:1rem 0.75rem; border-radius:18px; background:#f8fafc; border:1.5px solid ${unlocked ? t.border : '#e2e8f0'}; text-align:center; display:flex; flex-direction:column; align-items:center; gap:0.5rem; opacity:${unlocked ? '1' : '0.62'};">
+                ${hexBadge(t, t.range, 134)}
+                <span style="padding:0.22rem 0.65rem; border-radius:999px; background:${t.pillBg}; color:${t.pillColor}; font-weight:900; font-size:0.74rem;">
+                  ${unlocked ? '✓ Desbloqueada' : `🔒 ${t.range}`}
+                </span>
+              </div>
+            `;
+          }).join('')}
+        </div>
       </div>
     `;
   },
