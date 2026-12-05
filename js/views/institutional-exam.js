@@ -908,7 +908,7 @@ window.InstitutionalExamView = {
           radial-gradient(circle at 12% 85%, rgba(56, 189, 248, 0.25) 0%, transparent 45%),
           linear-gradient(125deg, #16144a 0%, #2b1e78 48%, #4c1d95 100%);
         border-radius: 22px;
-        padding: 1.35rem 1.75rem;
+        padding: 1rem 1.75rem 1rem 1.25rem;
         margin-bottom: 1.4rem;
         display: flex;
         align-items: center;
@@ -917,7 +917,7 @@ window.InstitutionalExamView = {
         color: #ffffff;
         box-shadow: 0 14px 34px rgba(30, 27, 75, 0.26);
         position: relative;
-        overflow: hidden;
+        overflow: visible;
       }
       .ieval-hero-v2-left {
         display: flex;
@@ -927,21 +927,25 @@ window.InstitutionalExamView = {
         flex: 1;
       }
       .ieval-hero-v2-avatar {
-        width: 108px;
-        height: 108px;
-        border-radius: 50%;
+        width: 185px;
+        height: 185px;
         flex-shrink: 0;
-        padding: 3px;
-        background: linear-gradient(135deg, #facc15, #a855f7, #38bdf8);
-        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+        margin: -18px 0 -18px -6px;
+        background: transparent;
+        border: none;
+        padding: 0;
+        box-shadow: none;
       }
       .ieval-hero-v2-avatar img {
         width: 100%;
         height: 100%;
-        border-radius: 50%;
-        object-fit: cover;
+        object-fit: contain;
         display: block;
-        background: #ddd6fe;
+        border-radius: 0;
+        background: transparent;
+        -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 54%, transparent 94%);
+        mask-image: radial-gradient(circle at 50% 50%, #000 54%, transparent 94%);
+        filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.42));
       }
       .ieval-hero-v2-copy h2 {
         margin: 0.4rem 0 0.3rem;
