@@ -1,5 +1,730 @@
 [
   {
+    "id": "reto_1796162068851",
+    "title": "Transformación Digital",
+    "description": "Evalúa tu capacidad para comprender y aplicar estrategias de transformación digital, innovación y modernización organizacional.",
+    "category": "tecnologia",
+    "difficulty": "Medio",
+    "banner": "https://circulodeempresarios.org/transformacion-digital/wp-content/uploads/2018/04/P_banner-big-bg-13.jpg",
+    "timeMode": "global_exam",
+    "timePerQuestion": 0,
+    "globalTimeMinutes": 20,
+    "pointsStandard": 1000,
+    "isPublic": true,
+    "accessMode": "public",
+    "accessCode": "",
+    "examStartDate": "2026-12-01T16:56",
+    "expiresAt": null,
+    "temporalDuration": "24h",
+    "antiCheatConfig": {
+      "enabled": true,
+      "requireFullscreen": true,
+      "detectTabSwitch": true,
+      "blockCopyPaste": true,
+      "countCopyAsCheat": true,
+      "blockDevTools": true,
+      "autoAnnul": true,
+      "unlimitedViolations": false,
+      "maxViolations": 2,
+      "notifyAdmin": true,
+      "allowSpectatorOnAnnul": true
+    },
+    "questions": [
+      {
+        "id": "q_1796162235179_phtug",
+        "text": "¿Qué caracteriza a la transformación digital?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "La digitalización exclusiva de documentos",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "La compra de computadores",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "La renovación de licencias",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "La reinvención de procesos y modelos de negocio mediante capacidades digitales",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Fundamentos"
+      },
+      {
+        "id": "q_1796162235179_xj5lh",
+        "text": "¿Qué significa digitalizar un documento físico?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Rediseñar el modelo de negocio",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Convertirlo a un formato digital",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Automatizar toda la organización",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Migrar todas las aplicaciones a la nube",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Digitalización"
+      },
+      {
+        "id": "q_1796162235179_jpy15",
+        "text": "¿Qué debe orientar una estrategia de transformación digital?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "La compra de tecnología sin diagnóstico",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "La cantidad de servidores",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Los objetivos estratégicos y las necesidades de los usuarios",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "La popularidad de las herramientas",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Estrategia"
+      },
+      {
+        "id": "q_1796162235179_vyfyd",
+        "text": "¿Cuál es el propósito de evaluar la madurez digital?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Identificar capacidades actuales y brechas de mejora",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Contabilizar únicamente los equipos",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Determinar el precio del software",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Eliminar los indicadores de gestión",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Madurez digital"
+      },
+      {
+        "id": "q_1796162235179_ia0dk",
+        "text": "¿Qué debe contener una hoja de ruta digital?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Únicamente el presupuesto histórico",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Iniciativas priorizadas, responsables, plazos e indicadores",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Una lista de proveedores sin objetivos",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Solo un inventario de aplicaciones",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Hoja de ruta"
+      },
+      {
+        "id": "q_1796162235179_wthex",
+        "text": "¿Qué favorece una cultura digital?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Resistencia a la experimentación",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Aprendizaje continuo y colaboración",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Centralización de todo conocimiento",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Eliminación de la retroalimentación",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Cultura digital"
+      },
+      {
+        "id": "q_1796162235179_zk9zs",
+        "text": "¿Qué facilita la adopción de nuevas tecnologías?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Imposición sin explicación",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Exclusión de los usuarios",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Suspensión de la formación",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Comunicación, capacitación y acompañamiento",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Gestión del cambio"
+      },
+      {
+        "id": "q_1796162235179_flcfd",
+        "text": "¿Qué busca el diseño centrado en el usuario?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Priorizar exclusivamente la infraestructura",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Evitar las pruebas de usabilidad",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Responder a necesidades reales mediante validación con usuarios",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Maximizar el número de pantallas",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Experiencia de usuario"
+      },
+      {
+        "id": "q_1796162235179_kgx5e",
+        "text": "¿Qué conviene hacer antes de automatizar un proceso ineficiente?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Eliminar sus controles sin evaluación",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Automatizarlo sin modificaciones",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Analizarlo y rediseñarlo",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Aumentar sus pasos manuales",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Procesos"
+      },
+      {
+        "id": "q_1796162235179_uatxp",
+        "text": "¿Qué tareas son especialmente adecuadas para RPA?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Tareas repetitivas basadas en reglas",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Investigación creativa sin reglas definidas",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Definición de la visión corporativa",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Decisiones éticas complejas sin supervisión",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "RPA"
+      },
+      {
+        "id": "q_1796162235179_d5jhd",
+        "text": "¿Cómo contribuye la IA a la transformación digital?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Sustituyendo obligatoriamente todos los empleos",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Apoyando predicciones, automatización y decisiones",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Eliminando la necesidad de datos",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Garantizando decisiones siempre correctas",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Inteligencia artificial"
+      },
+      {
+        "id": "q_1796162235179_g8to9",
+        "text": "¿Qué capacidad ofrece la computación en la nube?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Capacidad física ilimitada sin costos",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Funcionamiento obligatorio sin conexión",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Escalabilidad de recursos bajo demanda",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Eliminación de toda responsabilidad de seguridad",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Nube"
+      },
+      {
+        "id": "q_1796162235179_6qw5z",
+        "text": "¿Qué permite la interoperabilidad?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Impedir la comunicación entre plataformas",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Intercambiar y utilizar información entre sistemas",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Duplicar manualmente todos los registros",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Aislar las aplicaciones",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 1,
+        "topic": "Interoperabilidad"
+      },
+      {
+        "id": "q_1796162235179_4g72q",
+        "text": "¿Qué aporta el gobierno de datos a la transformación digital?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Acceso indiscriminado a información sensible",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Eliminación de estándares",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Duplicación sistemática de registros",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Responsabilidades y reglas para el uso confiable de datos",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Datos"
+      },
+      {
+        "id": "q_1796162235179_p7tp5",
+        "text": "¿Qué caracteriza un enfoque ágil?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Planificación sin contacto con usuarios",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Entrega única sin validación previa",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Entregas iterativas y adaptación a la retroalimentación",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Prohibición de cambios",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 2,
+        "topic": "Agilidad"
+      },
+      {
+        "id": "q_1796162235179_nniyu",
+        "text": "¿Cuál es la finalidad de un producto mínimo viable (MVP)?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Validar hipótesis con una versión funcional mínima",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Entregar todas las funcionalidades desde el inicio",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Evitar la participación de usuarios",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Garantizar rentabilidad antes de probarlo",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Innovación"
+      },
+      {
+        "id": "q_1796162235179_r5jp6",
+        "text": "¿Qué indicador mide mejor la adopción de un servicio digital?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Número de equipos comprados",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Cantidad de reuniones realizadas",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Número de páginas del manual",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Porcentaje de usuarios objetivo que lo utilizan activamente",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Indicadores"
+      },
+      {
+        "id": "q_1796162235179_djcup",
+        "text": "¿Qué significa seguridad desde el diseño?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Integrar controles de seguridad desde las primeras etapas",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Delegar toda la seguridad al usuario",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Aplicar controles solo después de incidentes",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Desactivar controles para acelerar entregas",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Ciberseguridad"
+      },
+      {
+        "id": "q_1796162235179_gnh79",
+        "text": "¿Qué distingue un modelo de negocio digital?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "El uso de capacidades digitales para crear y entregar valor",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "La venta exclusiva de computadores",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "La ausencia obligatoria de empleados",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "La eliminación de todos los canales físicos",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 0,
+        "topic": "Modelo de negocio"
+      },
+      {
+        "id": "q_1796162235179_h7098",
+        "text": "¿Qué función cumple la gobernanza de la transformación digital?",
+        "type": "single",
+        "media": "",
+        "mediaType": "none",
+        "timeLimit": 0,
+        "points": 1000,
+        "options": [
+          {
+            "text": "Separar la tecnología de la estrategia",
+            "shape": "✦",
+            "color": "opt-1"
+          },
+          {
+            "text": "Eliminar la rendición de cuentas",
+            "shape": "⬢",
+            "color": "opt-2"
+          },
+          {
+            "text": "Aprobar proyectos sin evaluar beneficios",
+            "shape": "⚡",
+            "color": "opt-3"
+          },
+          {
+            "text": "Alinear iniciativas, decisiones, responsabilidades y resultados",
+            "shape": "🛡️",
+            "color": "opt-4"
+          }
+        ],
+        "correctAnswer": 3,
+        "topic": "Gobernanza"
+      }
+    ],
+    "examEndDate": "",
+    "categoryName": "Tecnología",
+    "author": "Melisa",
+    "authorAvatar": "sofia",
+    "authorId": "user_1792184134006",
+    "authorEmail": "gatitaxd6f79@gmail.com",
+    "authorRole": "admin",
+    "plays": 0,
+    "projectType": "quiz",
+    "updatedAt": "2026-12-05T16:48:57.334Z",
+    "createdAt": "2026-12-01T21:57:21.378Z",
+    "heroBanner": "",
+    "mainImage": "",
+    "thumbnailImage": "",
+    "image": "",
+    "hub": {
+      "joinRequests": [],
+      "members": [
+        {
+          "name": "Melisa",
+          "email": "gatitaxd6f79@gmail.com",
+          "role": "owner",
+          "leader": true
+        }
+      ],
+      "views": [],
+      "ratings": []
+    },
+    "isInstitutionalExclusive": false,
+    "institutionalDomain": "",
+    "institutionalGroupName": "",
+    "institutionalActive": false
+  },
+  {
     "id": "slides_39863935",
     "title": "v",
     "description": "Diapositiva interactiva en tiempo real.",
