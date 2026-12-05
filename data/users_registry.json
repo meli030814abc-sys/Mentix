@@ -269,13 +269,13 @@
     "email": "annie@poli",
     "avatar": "uni_03",
     "role": "student",
-    "xp": 200,
+    "xp": 450,
     "level": 1,
     "levelName": "Principiante",
     "institution": "Comunidad MENTIX",
     "provider": "local",
     "isBlocked": false,
-    "lastLoginAt": "2026-12-05T01:17:21.356Z",
+    "lastLoginAt": "2026-12-05T02:11:24.358Z",
     "pwd": "942a92be44bd83e3a5428f14e0e5ca69578724da7a02c56c6aed49bc38528bd1",
     "createdAt": "2026-12-04T23:55:21.106Z"
   }
