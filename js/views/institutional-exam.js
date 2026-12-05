@@ -939,11 +939,15 @@ window.InstitutionalExamView = {
         padding: 0;
         box-shadow: none;
       }
+      @keyframes ievalHeroFloat {
+        0%, 100% { transform: translateY(0) scale(1.02); }
+        50% { transform: translateY(-5px) scale(1.045); }
+      }
       .ieval-hero-v2-avatar::after {
         content: '';
         position: absolute;
         inset: 0;
-        background: linear-gradient(90deg, transparent 58%, #271d73 100%);
+        background: linear-gradient(90deg, transparent 48%, #271d73 96%);
         pointer-events: none;
       }
       .ieval-hero-v2-avatar img {
@@ -952,6 +956,8 @@ window.InstitutionalExamView = {
         object-fit: cover;
         object-position: center top;
         display: block;
+        animation: ievalHeroFloat 4.8s ease-in-out infinite;
+        will-change: transform;
       }
       .ieval-hero-v2-copy h2 {
         margin: 0.5rem 0 0.45rem;
