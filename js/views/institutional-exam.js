@@ -907,30 +907,31 @@ window.InstitutionalExamView = {
           radial-gradient(circle at 82% 20%, rgba(168, 85, 247, 0.55) 0%, transparent 45%),
           radial-gradient(circle at 12% 85%, rgba(56, 189, 248, 0.25) 0%, transparent 45%),
           linear-gradient(125deg, #16144a 0%, #2b1e78 48%, #4c1d95 100%);
-        border-radius: 22px;
-        padding: 1rem 1.75rem 1rem 1.25rem;
-        margin-bottom: 1.4rem;
+        border-radius: 26px;
+        min-height: 215px;
+        padding: 1.75rem 2.25rem 1.75rem 1.5rem;
+        margin-bottom: 1.6rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 1.25rem;
+        gap: 1.5rem;
         color: #ffffff;
-        box-shadow: 0 14px 34px rgba(30, 27, 75, 0.26);
+        box-shadow: 0 16px 38px rgba(30, 27, 75, 0.28);
         position: relative;
         overflow: visible;
       }
       .ieval-hero-v2-left {
         display: flex;
         align-items: center;
-        gap: 1.25rem;
+        gap: 1.5rem;
         min-width: 0;
         flex: 1;
       }
       .ieval-hero-v2-avatar {
-        width: 185px;
-        height: 185px;
+        width: 230px;
+        height: 230px;
         flex-shrink: 0;
-        margin: -18px 0 -18px -6px;
+        margin: -28px 0 -28px -8px;
         background: transparent;
         border: none;
         padding: 0;
@@ -948,29 +949,30 @@ window.InstitutionalExamView = {
         filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.42));
       }
       .ieval-hero-v2-copy h2 {
-        margin: 0.4rem 0 0.3rem;
-        font-size: clamp(1.35rem, 2.3vw, 1.85rem);
+        margin: 0.5rem 0 0.45rem;
+        font-size: clamp(1.85rem, 3vw, 2.55rem);
         font-weight: 950;
-        line-height: 1.15;
+        line-height: 1.12;
         color: #ffffff;
       }
       .ieval-hero-v2-copy p {
         margin: 0;
-        font-size: 0.92rem;
-        color: rgba(255, 255, 255, 0.88);
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #f1f5f9 !important;
         line-height: 1.45;
       }
       .ieval-hero-v2-pill {
         display: inline-flex;
         align-items: center;
-        gap: 0.45rem;
-        padding: 0.24rem 0.8rem 0.24rem 0.35rem;
+        gap: 0.5rem;
+        padding: 0.32rem 0.95rem 0.32rem 0.42rem;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        font-size: 0.82rem;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        font-size: 0.95rem;
         font-weight: 800;
-        color: #f8fafc;
+        color: #ffffff;
       }
       .ieval-hero-v2-check {
         width: 20px;
@@ -997,20 +999,20 @@ window.InstitutionalExamView = {
         flex-shrink: 0;
       }
       .ieval-hero-v2-mini {
-        width: 102px;
-        padding: 0.75rem 0.5rem;
-        border-radius: 16px;
+        width: 124px;
+        padding: 1rem 0.65rem;
+        border-radius: 18px;
         background: rgba(15, 23, 42, 0.38);
         border: 1px solid rgba(255, 255, 255, 0.18);
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 0.42rem;
+        gap: 0.5rem;
         text-align: center;
-        font-size: 0.78rem;
+        font-size: 0.9rem;
         font-weight: 750;
-        line-height: 1.2;
+        line-height: 1.25;
         color: #f1f5f9;
       }
       @media (max-width: 960px) {
