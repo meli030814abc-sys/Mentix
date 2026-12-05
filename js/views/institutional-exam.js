@@ -1009,25 +1009,49 @@ window.InstitutionalExamView = {
       .ieval-hero-v2-cards {
         display: flex;
         align-items: stretch;
-        gap: 0.65rem;
+        gap: 0.75rem;
         flex-shrink: 0;
+        --ieval-neon: #00f5d4;
+        --ieval-neon-glow: rgba(0, 245, 212, 0.45);
+      }
+      .ieval-hero-v2-cards[data-phase="ready"] {
+        --ieval-neon: #facc15;
+        --ieval-neon-glow: rgba(250, 204, 21, 0.48);
+      }
+      .ieval-hero-v2-cards[data-phase="exam"] {
+        --ieval-neon: #00ff88;
+        --ieval-neon-glow: rgba(0, 255, 136, 0.48);
       }
       .ieval-hero-v2-mini {
-        width: 124px;
+        width: 128px;
         padding: 1rem 0.65rem;
-        border-radius: 18px;
-        background: rgba(15, 23, 42, 0.38);
-        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 20px;
+        background: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(15, 23, 42, 0.48) 100%);
+        border: 1.5px solid var(--ieval-neon);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), 0 0 18px var(--ieval-neon-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        backdrop-filter: blur(10px);
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
         text-align: center;
-        font-size: 0.9rem;
-        font-weight: 750;
+        font-size: 0.88rem;
+        font-weight: 800;
         line-height: 1.25;
-        color: #f1f5f9;
+        color: #ffffff;
+        text-shadow: 0 0 10px var(--ieval-neon-glow);
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+      }
+      .ieval-hero-v2-mini:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.4), 0 0 26px var(--ieval-neon-glow);
+      }
+      .ieval-mini-3d {
+        width: 40px;
+        height: 40px;
+        object-fit: contain;
+        filter: drop-shadow(0 4px 10px var(--ieval-neon-glow));
       }
       @media (max-width: 960px) {
         .ieval-hero-v2 { flex-direction: column; align-items: stretch; padding: 1.15rem; }
@@ -1090,7 +1114,7 @@ window.InstitutionalExamView = {
               <path d="m25.5 32.5 4.8 4.8 8.7-9.6" stroke="#4f46e5" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <div>
-              <div class="ieval-brand-title">EvalPro</div>
+              <div class="ieval-brand-title">MENTIX</div>
               <div class="ieval-brand-sub">Pruebas en Línea</div>
             </div>
           </div>
@@ -1179,17 +1203,17 @@ window.InstitutionalExamView = {
                 <p>Lee las instrucciones, verifica el tiempo y avanza pregunta por pregunta.</p>
               </div>
             </div>
-            <div class="ieval-hero-v2-cards">
+            <div class="ieval-hero-v2-cards" data-phase="${this.phase || 'list'}">
               <div class="ieval-hero-v2-mini">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3h8l4 4v13.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14.5 3v4h4"/><path d="M9 12.5h6M9 16h6"/></svg>
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Memo/3D/memo_3d.png" alt="" width="40" height="40" class="ieval-mini-3d" />
                 <span>Lee las<br/>instrucciones</span>
               </div>
               <div class="ieval-hero-v2-mini">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9.5 3h5"/></svg>
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Stopwatch/3D/stopwatch_3d.png" alt="" width="40" height="40" class="ieval-mini-3d" />
                 <span>Controla<br/>tu tiempo</span>
               </div>
               <div class="ieval-hero-v2-mini">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><rect x="5" y="13" width="3" height="5" rx="0.6"/><rect x="10.5" y="10" width="3" height="8" rx="0.6"/><rect x="16" y="6" width="3" height="12" rx="0.6"/><path d="m5 10 5-4 4 2 5-5"/></svg>
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Chart%20increasing/3D/chart_increasing_3d.png" alt="" width="40" height="40" class="ieval-mini-3d" />
                 <span>Avanza<br/>a tu ritmo</span>
               </div>
             </div>
