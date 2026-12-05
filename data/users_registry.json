@@ -286,13 +286,13 @@
     "email": "gatitaxd679@gmail.comm",
     "avatar": "sofia",
     "role": "admin",
-    "xp": 600,
-    "level": 2,
-    "levelName": "Explorador",
+    "xp": 350,
+    "level": 1,
+    "levelName": "Principiante",
     "institution": "Comunidad MENTIX",
     "provider": "local",
     "isBlocked": false,
-    "lastLoginAt": "2026-12-05T17:32:04.005Z",
+    "lastLoginAt": "2026-12-05T17:32:06.250Z",
     "pwd": "dc531098f2adc402fc647b9cdb83e722a6b619cf9b1366a8b9f75fe95c8bd230",
     "createdAt": "2026-12-05T17:29:37.593Z"
   }
