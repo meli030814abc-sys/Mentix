@@ -161,7 +161,7 @@ class SupabaseService {
         banner: mainImg,
         time_per_question: Number(c.timePerQuestion || c.time_per_question || 20),
         points_standard: Number(c.pointsStandard || c.points_standard || 1000),
-        is_public: (c.isPublic !== false) && pubStatus === 'published' && (c.approvalStatus ? c.approvalStatus === 'approved' : true),
+        is_public: (c.accessMode !== 'private') && (c.isPublic !== false) && pubStatus === 'published' && (c.approvalStatus ? c.approvalStatus === 'approved' : true),
         questions: Array.isArray(c.questions) ? c.questions : [],
         slug: c.slug || c.id,
         subtitle: c.subtitle || '',
@@ -224,10 +224,12 @@ class SupabaseService {
             rejectionReason: ap.rejectionReason || undefined,
             isPublic: ap.approvalStatus === 'approved' && pubStatus === 'published'
           } : {};
+          const isPub = c.isPublic != null ? Boolean(c.isPublic) : (c.is_public != null ? Boolean(c.is_public) : (pubStatus === 'published'));
           return {
             ...c,
             ...approvalProps,
-            isPublic: c.isPublic != null ? Boolean(c.isPublic) : (c.is_public != null ? Boolean(c.is_public) : (pubStatus === 'published')),
+            isPublic: isPub,
+            accessMode: c.accessMode || (isPub ? 'public' : 'private'),
             title: c.title || c.name || 'Proyecto',
             categoryName: c.categoryName || c.category_name || 'General',
             authorAvatar: c.authorAvatar || c.author_avatar || '👨‍🏫',
