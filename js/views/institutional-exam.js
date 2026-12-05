@@ -940,8 +940,8 @@ window.InstitutionalExamView = {
         box-shadow: none;
       }
       @keyframes ievalHeroFloat {
-        0%, 100% { transform: translateY(0) scale(1.02); }
-        50% { transform: translateY(-5px) scale(1.045); }
+        0%, 100% { transform: translateY(0) rotate(0deg) scale(1.02); filter: drop-shadow(0 6px 18px rgba(99,102,241,0.35)); }
+        50% { transform: translateY(-7px) rotate(1.2deg) scale(1.06); filter: drop-shadow(0 14px 26px rgba(168,85,247,0.55)); }
       }
       .ieval-hero-v2-avatar::after {
         content: '';
@@ -956,8 +956,8 @@ window.InstitutionalExamView = {
         object-fit: cover;
         object-position: center top;
         display: block;
-        animation: ievalHeroFloat 4.8s ease-in-out infinite;
-        will-change: transform;
+        animation: ievalHeroFloat 3.4s ease-in-out infinite;
+        will-change: transform, filter;
       }
       .ieval-hero-v2-copy h2 {
         margin: 0.5rem 0 0.45rem;
