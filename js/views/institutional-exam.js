@@ -1623,8 +1623,7 @@ window.InstitutionalExamView = {
 
   renderCertificatesTab(userName) {
     const hist = this.getHistory();
-    const earned = hist.filter(h => Number(h.pct) >= 60);
-    const bestPct = hist.length > 0 ? Math.max(...hist.map(h => Number(h.pct || 0))) : -1;
+    const earned = hist;
 
     const isFemaleName = (fullName) => {
       const first = String(fullName || '').trim().split(/\s+/)[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -1708,7 +1707,7 @@ window.InstitutionalExamView = {
 
         ${earned.length === 0 ? `
           <div style="text-align:center; padding:1.75rem 1rem; color:#64748b;">
-            <p style="margin:0 0 1rem;">Aún no tienes certificados obtenidos. Aprueba una evaluación con <strong>60% o más</strong> para ganar tu insignia.</p>
+            <p style="margin:0 0 1rem;">Aún no tienes certificados obtenidos. Presenta una evaluación para ganar tu insignia.</p>
             <button type="button" class="ieval-btn-next" onclick="window.InstitutionalExamView.setTab('exam')">Ir a Presentar prueba</button>
           </div>
         ` : `
@@ -1726,24 +1725,6 @@ window.InstitutionalExamView = {
             }).join('')}
           </div>
         `}
-      </div>
-
-      <div class="ieval-card">
-        <h3 style="margin:0 0 0.35rem; font-size:1.15rem; font-weight:950; color:#0f172a;">🏆 Colección de 10 Insignias</h3>
-        <p style="margin:0 0 1.1rem; font-size:0.84rem; color:#64748b;">Cada nivel tiene su propio color y reconocimiento según tu calificación.</p>
-        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:0.95rem;">
-          ${TIERS.map(t => {
-            const unlocked = bestPct >= t.min;
-            return `
-              <div style="padding:1rem 0.75rem; border-radius:18px; background:#f8fafc; border:1.5px solid ${unlocked ? t.border : '#e2e8f0'}; text-align:center; display:flex; flex-direction:column; align-items:center; gap:0.5rem; opacity:${unlocked ? '1' : '0.62'};">
-                ${hexBadge(t, t.range, 134)}
-                <span style="padding:0.22rem 0.65rem; border-radius:999px; background:${t.pillBg}; color:${t.pillColor}; font-weight:900; font-size:0.74rem;">
-                  ${unlocked ? '✓ Desbloqueada' : `🔒 ${t.range}`}
-                </span>
-              </div>
-            `;
-          }).join('')}
-        </div>
       </div>
     `;
   },
