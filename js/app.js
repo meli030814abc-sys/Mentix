@@ -2110,8 +2110,10 @@ class AppRouter {
   }
 
   getAuthHeaders(extra = {}) {
-    const token = this.getAuthToken();
     const h = { ...extra };
+    const isLocal = typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || '');
+    if (isLocal) return h;
+    const token = this.getAuthToken();
     if (token) h['X-Mentix-Token'] = token;
     return h;
   }
@@ -3569,8 +3571,8 @@ class AppRouter {
       if (supaState && Array.isArray(supaState.categories)) {
         window.appState.categories = supaState.categories.map(sanitizeCat).filter(c => c && !isBlocked(c));
         saveGlobalState(window.appState);
-      } else {
-        // Respaldo: leer de /api/categories o data/categories.json aplicando siempre deletedSet
+      } else if (!Array.isArray(window.appState.categories) || window.appState.categories.length === 0) {
+        // Respaldo solo si no hay categorías locales: leer de /api/categories o data/categories.json aplicando siempre deletedSet
         let cloudCategories = null;
         try {
           const apiBase = this.getApiBase();
@@ -3590,10 +3592,13 @@ class AppRouter {
         if (Array.isArray(cloudCategories)) {
           window.appState.categories = cloudCategories.map(sanitizeCat).filter(c => c && !isBlocked(c));
           saveGlobalState(window.appState);
-        } else if (!Array.isArray(window.appState.categories) || window.appState.categories.length === 0) {
+        } else {
           window.appState.categories = (DEFAULT_CATEGORIES || []).map(sanitizeCat).filter(c => c && !isBlocked(c));
           saveGlobalState(window.appState);
         }
+      } else {
+        window.appState.categories = (window.appState.categories || []).map(sanitizeCat).filter(c => c && !isBlocked(c));
+        saveGlobalState(window.appState);
       }
 
       if (this.currentView === 'home' && window.HomeView) {
