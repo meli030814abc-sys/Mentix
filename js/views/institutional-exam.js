@@ -1653,25 +1653,34 @@ window.InstitutionalExamView = {
       return TIERS.find(t => p >= t.min && p <= t.max) || TIERS[TIERS.length - 1];
     };
 
-    const hexBadge = (t, centerTitle, size = 340, certData = null) => {
+    const hexBadge = (t, centerTitle, size = 350, certData = null) => {
       const h = Math.round(size * 1.15);
       if (certData) {
         const grade10 = (Number(certData.pct || 0) / 10).toFixed(1);
+        const crown3D = `<svg width="34" height="24" viewBox="0 0 36 26" style="filter:drop-shadow(0 3px 4px rgba(0,0,0,0.45));"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs><path d="M3 21L1 6l9 7 8-10 8 10 9-7-2 15H3z" fill="url(#cg)" stroke="#fef9c3" stroke-width="1.2"/><rect x="3" y="21" width="30" height="3.5" rx="1.5" fill="url(#cg)"/></svg>`;
+        const mLogo3D = `<svg width="26" height="22" viewBox="0 0 28 24" style="filter:drop-shadow(0 3px 5px rgba(0,0,0,0.45));"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="50%" stop-color="#6366f1"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs><path d="M2 22V3l12 10L26 3v19h-5V11l-7 6-7-6v11H2z" fill="url(#mg)" stroke="#ffffff" stroke-width="1"/></svg>`;
+        const trophy3D = `<svg width="22" height="22" viewBox="0 0 24 24" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs><path d="M6 3h12v5a6 6 0 01-12 0V3zm-3 2h3v3a3 3 0 01-3-3zm15 0h3a3 3 0 01-3 3V5zm-7 9h2v4h-2v-4zm-3 4h8v2H8v-2z" fill="url(#tg)"/></svg>`;
         return `
-          <div style="width:${size}px; max-width:100%; min-height:${h}px; clip-path:polygon(50% 0%, 100% 16%, 100% 84%, 50% 100%, 0% 84%, 0% 16%); background:linear-gradient(135deg, ${t.border} 0%, #fde047 50%, ${t.border} 100%); padding:5px; filter:drop-shadow(0 12px 24px ${t.glow}); display:flex; align-items:center; justify-content:center; margin:0 auto;">
-            <div style="width:100%; height:100%; min-height:${h - 10}px; clip-path:polygon(50% 0%, 100% 16%, 100% 84%, 50% 100%, 0% 84%, 0% 16%); background:${t.bg}; color:#ffffff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2.5rem 2.1rem; box-sizing:border-box; text-align:center; gap:0.42rem; font-family:'Inter', system-ui, -apple-system, sans-serif;">
-              <div style="font-size:1.2rem; line-height:1;">👑</div>
-              <div style="font-size:0.95rem; font-weight:900; letter-spacing:2.5px; text-transform:uppercase;">MENTIX<sup style="font-size:0.55rem; opacity:0.85;">®</sup></div>
-              <div style="background:linear-gradient(90deg,#f59e0b,#fde047,#f59e0b); color:#451a03; font-size:0.7rem; font-weight:900; letter-spacing:1.4px; padding:0.26rem 1.05rem; border-radius:999px; box-shadow:0 3px 10px rgba(0,0,0,0.25); margin:0.1rem 0;">CERTIFICADO OFICIAL</div>
-              <div style="font-size:0.72rem; opacity:0.9; font-weight:600; letter-spacing:0.4px; margin-top:0.15rem;">Otorgado a:</div>
-              <div style="padding:0.34rem 1rem; border-radius:14px; background:rgba(255,255,255,0.14); border:1.5px solid rgba(255,255,255,0.45); font-family:'Georgia', 'Times New Roman', serif; font-size:1.05rem; font-weight:700; line-height:1.25; max-width:94%; word-break:break-word;">${certData.student}</div>
-              <div style="font-size:0.8rem; font-weight:600; line-height:1.3; margin-top:0.15rem; max-width:92%; word-break:break-word;">Examen: <strong>${centerTitle}</strong></div>
-              <div style="font-size:0.76rem; font-weight:700; display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap; justify-content:center;">
-                <span>Calificación:</span>
-                <span style="background:linear-gradient(90deg,#f59e0b,#fde047); color:#451a03; padding:0.16rem 0.65rem; border-radius:999px; font-weight:900;">${certData.pct}% · Nota ${grade10}</span>
+          <div style="width:${size}px; max-width:100%; min-height:${h}px; clip-path:polygon(50% 0%, 100% 16%, 100% 84%, 50% 100%, 0% 84%, 0% 16%); background:linear-gradient(135deg, #ffffff 0%, ${t.border} 24%, #fde047 50%, ${t.border} 76%, #0f172a 100%); padding:7px; filter:drop-shadow(0 18px 28px ${t.glow}) drop-shadow(0 6px 0 rgba(15,23,42,0.35)); display:flex; align-items:center; justify-content:center; margin:0 auto;">
+            <div style="width:100%; height:100%; min-height:${h - 14}px; clip-path:polygon(50% 0%, 100% 16%, 100% 84%, 50% 100%, 0% 84%, 0% 16%); background:radial-gradient(circle at 28% 18%, rgba(255,255,255,0.28) 0%, transparent 52%), ${t.bg}; color:#ffffff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2.5rem 2.1rem; box-sizing:border-box; text-align:center; gap:0.42rem; font-family:'Georgia', 'Times New Roman', serif; text-shadow:0 2px 6px rgba(0,0,0,0.45);">
+              ${crown3D}
+              <div style="display:flex; align-items:center; gap:0.4rem; font-family:'Inter', system-ui, sans-serif; font-size:1.05rem; font-weight:950; letter-spacing:2.5px;">
+                ${mLogo3D}
+                <span>MENTIX<sup style="font-size:0.55rem; opacity:0.9;">®</sup></span>
               </div>
-              <div style="font-size:0.76rem; font-style:italic; font-weight:600; line-height:1.32; max-width:88%; margin-top:0.1rem; opacity:0.96;">${t.msg(centerTitle)}</div>
-              <div style="margin-top:0.25rem; font-size:0.68rem; font-weight:900; letter-spacing:2px; opacity:0.95;">🏆 ${t.level}</div>
+              <div style="background:linear-gradient(180deg,#fef08a 0%,#f59e0b 65%,#b45309 100%); color:#451a03; font-family:'Georgia', serif; font-size:0.72rem; font-weight:900; letter-spacing:1.6px; padding:0.28rem 1.15rem; border-radius:999px; box-shadow:0 4px 10px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.7); text-shadow:none; margin:0.1rem 0;">CERTIFICADO OFICIAL</div>
+              <div style="font-size:0.74rem; opacity:0.92; font-style:italic; margin-top:0.12rem;">Otorgado a:</div>
+              <div style="padding:0.36rem 1.05rem; border-radius:14px; background:rgba(15,23,42,0.28); border:1.5px solid rgba(255,255,255,0.55); box-shadow:inset 0 2px 6px rgba(0,0,0,0.3); font-size:1.08rem; font-weight:700; line-height:1.25; max-width:94%; word-break:break-word;">${certData.student}</div>
+              <div style="font-size:0.82rem; line-height:1.3; margin-top:0.12rem; max-width:92%; word-break:break-word;">Examen: <strong>${centerTitle}</strong></div>
+              <div style="font-size:0.78rem; display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap; justify-content:center;">
+                <span>Calificación:</span>
+                <span style="background:linear-gradient(180deg,#fef08a 0%,#f59e0b 100%); color:#451a03; padding:0.16rem 0.7rem; border-radius:999px; font-weight:900; text-shadow:none; box-shadow:0 3px 8px rgba(0,0,0,0.3);">${certData.pct}% · Nota ${grade10}</span>
+              </div>
+              <div style="font-size:0.78rem; font-style:italic; line-height:1.32; max-width:88%; margin-top:0.1rem; opacity:0.97;">${t.msg(centerTitle)}</div>
+              <div style="margin-top:0.22rem; display:flex; align-items:center; gap:0.35rem; font-family:'Inter', system-ui, sans-serif; font-size:0.72rem; font-weight:900; letter-spacing:2px; opacity:0.98;">
+                ${trophy3D}
+                <span>${t.level}</span>
+              </div>
             </div>
           </div>
         `;
