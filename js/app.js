@@ -3818,10 +3818,10 @@ class AppRouter {
     try {
       let cloudChallenges = null;
 
-      // Sincronizar códigos de proyectos creados por profesores y admins en la nube (Supabase + API, respetando eliminaciones)
+      // Sincronizar códigos de proyectos en paralelo sin bloquear la descarga inmediata de exámenes
       try {
         if (window.ProjectsView && typeof window.ProjectsView.syncCustomProjectCodesFromCloud === 'function') {
-          await window.ProjectsView.syncCustomProjectCodesFromCloud();
+          window.ProjectsView.syncCustomProjectCodesFromCloud().catch(() => {});
         }
       } catch (errCodes) {}
 
