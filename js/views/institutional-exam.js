@@ -906,10 +906,10 @@ window.InstitutionalExamView = {
         background:
           radial-gradient(circle at 82% 20%, rgba(168, 85, 247, 0.55) 0%, transparent 45%),
           radial-gradient(circle at 12% 85%, rgba(56, 189, 248, 0.25) 0%, transparent 45%),
-          linear-gradient(125deg, #16144a 0%, #2b1e78 48%, #4c1d95 100%);
+          linear-gradient(125deg, #241b6d 0%, #2b1e78 48%, #4c1d95 100%);
         border-radius: 26px;
-        min-height: 215px;
-        padding: 1.75rem 2.25rem 1.75rem 1.5rem;
+        min-height: 220px;
+        padding: 0 2.25rem 0 0;
         margin-bottom: 1.6rem;
         display: flex;
         align-items: center;
@@ -918,35 +918,40 @@ window.InstitutionalExamView = {
         color: #ffffff;
         box-shadow: 0 16px 38px rgba(30, 27, 75, 0.28);
         position: relative;
-        overflow: visible;
+        overflow: hidden;
       }
       .ieval-hero-v2-left {
         display: flex;
         align-items: center;
-        gap: 1.5rem;
+        gap: 1.35rem;
         min-width: 0;
         flex: 1;
+        align-self: stretch;
       }
       .ieval-hero-v2-avatar {
-        width: 230px;
-        height: 230px;
+        width: 240px;
+        min-height: 220px;
+        align-self: stretch;
         flex-shrink: 0;
-        margin: -28px 0 -28px -8px;
+        position: relative;
         background: transparent;
         border: none;
         padding: 0;
         box-shadow: none;
       }
+      .ieval-hero-v2-avatar::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent 58%, #271d73 100%);
+        pointer-events: none;
+      }
       .ieval-hero-v2-avatar img {
         width: 100%;
         height: 100%;
-        object-fit: contain;
+        object-fit: cover;
+        object-position: center top;
         display: block;
-        border-radius: 0;
-        background: transparent;
-        -webkit-mask-image: radial-gradient(ellipse 68% 74% at 50% 48%, #000 48%, transparent 90%);
-        mask-image: radial-gradient(ellipse 68% 74% at 50% 48%, #000 48%, transparent 90%);
-        filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.42));
       }
       .ieval-hero-v2-copy h2 {
         margin: 0.5rem 0 0.45rem;
@@ -965,14 +970,15 @@ window.InstitutionalExamView = {
       .ieval-hero-v2-pill {
         display: inline-flex;
         align-items: center;
-        gap: 0.5rem;
-        padding: 0.32rem 0.95rem 0.32rem 0.42rem;
+        padding: 0.34rem 1rem;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.16);
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        font-size: 0.95rem;
-        font-weight: 800;
-        color: #ffffff;
+        background: rgba(0, 255, 136, 0.12);
+        border: 1.5px solid rgba(0, 255, 136, 0.55);
+        font-size: 0.96rem;
+        font-weight: 900;
+        color: #00ff88;
+        text-shadow: 0 0 12px rgba(0, 255, 136, 0.7);
+        letter-spacing: 0.2px;
       }
       .ieval-hero-v2-check {
         width: 20px;
@@ -1159,7 +1165,6 @@ window.InstitutionalExamView = {
               </div>
               <div class="ieval-hero-v2-copy">
                 <div class="ieval-hero-v2-pill">
-                  <span class="ieval-hero-v2-check">✓</span>
                   <span>Tu prueba está lista</span>
                 </div>
                 <h2>¡Es tu momento de <span class="ieval-hero-v2-shine">brillar!</span></h2>
