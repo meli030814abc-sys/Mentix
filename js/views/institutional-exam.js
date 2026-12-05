@@ -1623,21 +1623,85 @@ window.InstitutionalExamView = {
 
   renderCertificatesTab(userName) {
     const hist = this.getHistory().filter(h => Number(h.pct) >= 60);
+    const getTier = (pct) => {
+      const p = Number(pct || 0);
+      if (p >= 90) {
+        return {
+          level: 'EXPERTO',
+          msg: (t) => `¡Felicidades, eres experto(a) en el tema de ${t}!`,
+          bg: 'linear-gradient(155deg, #f59e0b 0%, #b45309 55%, #78350f 100%)',
+          border: '#fde047',
+          glow: 'rgba(250, 204, 21, 0.45)',
+          pillBg: '#fef3c7',
+          pillColor: '#92400e'
+        };
+      }
+      if (p >= 75) {
+        return {
+          level: 'AVANZADO',
+          msg: (t) => `¡Excelente! Pasaste con nivel avanzado en ${t}`,
+          bg: 'linear-gradient(155deg, #2563eb 0%, #1d4ed8 52%, #1e1b4b 100%)',
+          border: '#38bdf8',
+          glow: 'rgba(56, 189, 248, 0.45)',
+          pillBg: '#dbeafe',
+          pillColor: '#1e40af'
+        };
+      }
+      return {
+        level: 'APROBADO',
+        msg: (t) => `¡Pasaste el examen de ${t}!`,
+        bg: 'linear-gradient(155deg, #10b981 0%, #059669 55%, #064e3b 100%)',
+        border: '#34d399',
+        glow: 'rgba(52, 211, 153, 0.45)',
+        pillBg: '#dcfce7',
+        pillColor: '#166534'
+      };
+    };
+
     return `
       <div class="ieval-card">
-        <h3 style="margin:0 0 1rem; font-size:1.15rem; font-weight:950;">🏅 Certificados</h3>
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.15rem;">
+          <div>
+            <h3 style="margin:0; font-size:1.25rem; font-weight:950; color:#0f172a;">🏅 Mis Certificados — ${this.esc(userName)}</h3>
+            <p style="margin:0.2rem 0 0; font-size:0.86rem; color:#64748b;">Los certificados cambian de color y nivel según tu calificación y progreso.</p>
+          </div>
+          <span style="padding:0.32rem 0.8rem; border-radius:999px; background:#ede9fe; color:#5b3fd6; font-weight:900; font-size:0.84rem;">
+            ${hist.length} ${hist.length === 1 ? 'certificado' : 'certificados'}
+          </span>
+        </div>
+
         ${hist.length === 0 ? `
-          <p style="color:#64748b; margin:0;">Aún no tienes certificados. Apruebas una evaluación con 60% o más para obtener tu certificado.</p>
+          <div style="text-align:center; padding:2rem 1rem; color:#64748b;">
+            <div style="font-size:2.4rem; margin-bottom:0.5rem;">🏅</div>
+            <p style="margin:0 0 1rem;">Aún no tienes certificados. Aprueba una evaluación con <strong>60% o más</strong> para desbloquear tu insignia hexagonal.</p>
+            <button type="button" class="ieval-btn-next" onclick="window.InstitutionalExamView.setTab('exam')">Ir a Presentar prueba</button>
+          </div>
         ` : `
-          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:1rem;">
-            ${hist.map(h => `
-              <div style="padding:1.15rem 1.2rem; border-radius:18px; background:linear-gradient(135deg, #eef2ff, #f5f3ff); border:1.5px solid #c7d2fe;">
-                <div style="font-size:1.6rem; margin-bottom:0.35rem;">🏅</div>
-                <div style="font-weight:950; color:#0f172a; font-size:1.02rem;">${this.esc(h.examTitle)}</div>
-                <div style="font-size:0.82rem; color:#475569; margin:0.2rem 0 0.55rem;">Otorgado a <strong>${this.esc(userName)}</strong> · ${new Date(h.finishedAt).toLocaleDateString()}</div>
-                <span style="padding:0.28rem 0.75rem; border-radius:999px; background:#dcfce7; color:#15803d; font-weight:900; font-size:0.82rem;">${h.pct}% · ${h.correct}/${h.total} aciertos</span>
-              </div>
-            `).join('')}
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:1.25rem;">
+            ${hist.map(h => {
+              const t = getTier(h.pct);
+              const title = this.esc(h.examTitle);
+              return `
+                <div style="padding:1.35rem 1.2rem; border-radius:22px; background:#f8fafc; border:1.5px solid #e2e8f0; display:flex; flex-direction:column; align-items:center; text-align:center; gap:0.85rem; box-shadow:0 10px 26px rgba(15,23,42,0.06);">
+                  <div style="width:196px; height:218px; clip-path:polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); background:${t.border}; padding:4px; filter:drop-shadow(0 12px 24px ${t.glow}); display:flex; align-items:center; justify-content:center;">
+                    <div style="width:100%; height:100%; clip-path:polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); background:${t.bg}; color:#ffffff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:1.1rem 1rem; box-sizing:border-box;">
+                      <div style="font-size:0.78rem; font-weight:950; letter-spacing:0.6px; display:flex; align-items:center; gap:0.28rem;">
+                        <span>MENTIX</span>
+                        <span style="display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border-radius:4px; background:#f59e0b; color:#fff; font-size:0.62rem;">✓</span>
+                      </div>
+                      <div style="font-size:0.74rem; opacity:0.88; font-weight:700; margin-bottom:0.45rem;">certified</div>
+                      <div style="width:76%; height:1px; background:rgba(255,255,255,0.45); margin-bottom:0.55rem;"></div>
+                      <div style="font-size:0.95rem; font-weight:950; line-height:1.2; max-height:3.6em; overflow:hidden; word-break:break-word;">${title}</div>
+                      <div style="width:76%; height:1px; background:rgba(255,255,255,0.45); margin:0.55rem 0 0.45rem;"></div>
+                      <div style="font-size:0.72rem; font-weight:900; letter-spacing:2.4px; opacity:0.95;">${t.level}</div>
+                    </div>
+                  </div>
+                  <div style="font-weight:900; color:#0f172a; font-size:0.96rem; line-height:1.35;">${t.msg(title)}</div>
+                  <div style="font-size:0.8rem; color:#64748b;">Otorgado a <strong>${this.esc(userName)}</strong> · ${new Date(h.finishedAt).toLocaleDateString()}</div>
+                  <span style="padding:0.3rem 0.85rem; border-radius:999px; background:${t.pillBg}; color:${t.pillColor}; font-weight:900; font-size:0.82rem;">${h.pct}% · ${h.correct}/${h.total} aciertos</span>
+                </div>
+              `;
+            }).join('')}
           </div>
         `}
       </div>
