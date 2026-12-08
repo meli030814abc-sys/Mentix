@@ -826,7 +826,9 @@ window.HomeView = {
 
     const progress = this.getStudentProgress(exam.id, currentUser);
     const numQuestions = Array.isArray(exam.questions) ? exam.questions.length : 0;
-    const timeLabel = exam.timePerQuestion === 0 ? 'Sin límite' : `${exam.timePerQuestion || 20}s / preg.`;
+    const totalMins = Number(exam.examTimeLimit || exam.totalTimeMinutes || exam.durationMinutes || exam.timeLimit || 0);
+    const perQ = Number(exam.timePerQuestion || 0);
+    const timeLabel = perQ > 0 ? `${perQ}s / preg.` : (totalMins > 0 ? `${totalMins} min` : 'Sin límite');
     const diffLabel = exam.difficulty || 'Estándar';
     const title = window.fixMojibake ? window.fixMojibake(exam.title) : (exam.title || 'Evaluación Institucional');
     const desc = window.fixMojibake ? window.fixMojibake(exam.description || 'Evaluación institucional exclusiva habilitada para tu organización.') : (exam.description || 'Evaluación institucional exclusiva habilitada para tu organización.');
@@ -1340,7 +1342,7 @@ window.HomeView = {
           <!-- Superior Derecha: Tiempo + Botón Eliminar -->
           <div style="position: absolute; top: 0.75rem; right: 0.75rem; display: flex; align-items: center; gap: 0.5rem; z-index: 4;">
             <div style="background: rgba(10, 15, 30, 0.92); border: 1.5px solid rgba(0, 245, 212, 0.4); border-radius: 9999px; padding: 0.35rem 0.75rem; display: flex; align-items: center; gap: 0.35rem; font-weight: 900; font-size: 0.85rem; color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.4);">
-              <span style="font-size: 0.9rem;">⏱️</span> <span>${challenge.timePerQuestion === 0 ? 'Sin límite' : ((challenge.timePerQuestion || 20) + 's')}</span>
+              <span style="font-size: 0.9rem;">⏱️</span> <span>${(() => { const p = Number(challenge.timePerQuestion || 0); const m = Number(challenge.examTimeLimit || challenge.totalTimeMinutes || challenge.durationMinutes || challenge.timeLimit || 0); return p > 0 ? (p + 's') : (m > 0 ? (m + ' min') : 'Sin límite'); })()}</span>
             </div>
             ${isOwner ? `
               <button 

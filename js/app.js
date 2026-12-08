@@ -78,6 +78,29 @@ class AppRouter {
       window.supabaseService.syncChallenges(window.appState.challenges);
     }
 
+    // Sincronizar todos los usuarios locales hacia public.profiles en Supabase (soporta Array u Object)
+    if (window.supabaseService && typeof window.supabaseService.saveUser === 'function') {
+      try {
+        const seenIds = new Set();
+        const pushU = (u) => {
+          if (!u || typeof u !== 'object' || u.isGuest) return;
+          const uid = String(u.id || u.username || '').trim();
+          if (!uid || seenIds.has(uid)) return;
+          seenIds.add(uid);
+          window.supabaseService.saveUser(u);
+        };
+        ['te_reto_users', 'mentix_users_registry', 'mentix_admin_users', 'te_reto_user_directory'].forEach(k => {
+          const raw = localStorage.getItem(k);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          const list = Array.isArray(parsed) ? parsed : (parsed && typeof parsed === 'object' ? Object.values(parsed) : []);
+          list.forEach(pushU);
+        });
+        const curRaw = localStorage.getItem('te_reto_user');
+        if (curRaw) pushU(JSON.parse(curRaw));
+      } catch (e) { console.warn('Sync local users:', e); }
+    }
+
     // Sincronizar token verificado, categorías, retos y accesos institucionales desde la nube
     if (localStorage.getItem('te_reto_session') === '1' && window.appState?.currentUser && !window.appState.currentUser.isGuest) {
       this.pushUserToRegistry(window.appState.currentUser).then(() => {
@@ -101,7 +124,9 @@ class AppRouter {
       this.applyBlockedOverlay(true);
     }
     this.syncCurrentUserStatusFromCloud();
-    setInterval(() => this.syncCurrentUserStatusFromCloud(), 15000);
+    setInterval(() => {
+      if (document.visibilityState === 'visible') this.syncCurrentUserStatusFromCloud();
+    }, 60000);
 
     // Manejar atajos globales
     this.setupGlobalEvents();
@@ -1255,7 +1280,67 @@ class AppRouter {
     window.LeaderboardView.render(room, isHost);
   }
 
+  saveTeacherRoomReport(room) {
+    if (!room) return;
+    try {
+      const key = 'mentix_teacher_room_reports_v1';
+      let reports = [];
+      try { reports = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { reports = []; }
+      if (!Array.isArray(reports)) reports = [];
+
+      const totalQ = Number(room.totalQuestions || room.questions?.length || window.GameView?.challenge?.questions?.length || 0);
+      const rawPlayers = Array.isArray(room.players) ? room.players : (room.players && typeof room.players === 'object' ? Object.values(room.players) : []);
+      const sorted = [...rawPlayers].sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+
+      const players = sorted.map((p, idx) => {
+        const correct = Number(p.correct || p.correctAnswers || 0);
+        const answered = Number(p.answered || p.totalAnswered || totalQ || correct);
+        const pct = totalQ > 0 ? Math.min(100, Math.round((correct / totalQ) * 100)) : (Number(p.score || 0) > 0 ? 100 : 0);
+        const progress = totalQ > 0 ? Math.min(100, Math.round((answered / totalQ) * 100)) : 100;
+        return {
+          rank: idx + 1,
+          name: p.name || 'Estudiante',
+          avatar: p.avatar || '🎓',
+          score: Number(p.score || 0),
+          correct,
+          total: totalQ,
+          pct,
+          grade10: (pct / 10).toFixed(1),
+          progress
+        };
+      });
+
+      const report = {
+        id: `${room.pin || 'sala'}_${Date.now()}`,
+        pin: String(room.pin || 'SALA'),
+        examTitle: room.challengeTitle || room.title || window.GameView?.challenge?.title || 'Evaluación en Sala',
+        hostName: room.hostName || window.appState?.currentUser?.name || 'Docente',
+        hostEmail: (window.appState?.currentUser?.email || '').toLowerCase(),
+        hostId: String(window.appState?.currentUser?.id || ''),
+        finishedAt: new Date().toISOString(),
+        totalQuestions: totalQ,
+        players
+      };
+
+      const existingIdx = reports.findIndex(r => r.pin === report.pin && r.examTitle === report.examTitle);
+      if (existingIdx >= 0) {
+        reports[existingIdx] = report;
+      } else {
+        reports.unshift(report);
+      }
+      if (reports.length > 50) reports = reports.slice(0, 50);
+      localStorage.setItem(key, JSON.stringify(reports));
+
+      if (window.supabaseService && typeof window.supabaseService.saveRoomReport === 'function') {
+        window.supabaseService.saveRoomReport(report);
+      }
+    } catch (e) {
+      console.warn('No se pudo guardar el informe de sala:', e);
+    }
+  }
+
   showPodium(room) {
+    this.saveTeacherRoomReport(room);
     this.navigate('podium');
     window.PodiumView.render(room);
   }
@@ -1808,6 +1893,29 @@ class AppRouter {
   }
 
   async findGroupByCode(code) {
+    const cleanCode = String(code || '').replace(/\D/g, '').trim();
+    if (cleanCode) {
+      const adminGroups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+      let subjMap = {};
+      try { subjMap = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}'); } catch (e) {}
+      for (const g of adminGroups) {
+        const subjs = (Array.isArray(g.subjects) && g.subjects.length) ? g.subjects : (subjMap[g.id] || []);
+        const hit = subjs.find(s => String(s.code || '').replace(/\D/g, '').trim() === cleanCode);
+        if (hit) {
+          return {
+            ...g,
+            id: hit.id,
+            name: `${g.name} — ${hit.name}`,
+            accessCode: hit.code,
+            activeExamId: hit.examId || g.activeExamId,
+            assignedExamIds: hit.examId ? [hit.examId] : g.assignedExamIds,
+            institutionDomain: hit.email || g.institutionDomain,
+            _subjectId: hit.id,
+            _subjectName: hit.name
+          };
+        }
+      }
+    }
     const clean = String(code || '').replace(/\D/g, '').trim();
     if (!clean) return null;
     let grp = (window.appState?.groups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === clean)
@@ -2133,6 +2241,11 @@ class AppRouter {
     try {
       if (window.realtimeEngine && typeof window.realtimeEngine.publishUserDirectoryEntry === 'function') {
         window.realtimeEngine.publishUserDirectoryEntry({ ...safe, isNewRegistration: !!isNewRegistration, adminUpdate: !!adminUpdate }, false);
+      }
+    } catch (e) {}
+    try {
+      if (window.supabaseService && typeof window.supabaseService.saveUser === 'function') {
+        window.supabaseService.saveUser(safe);
       }
     } catch (e) {}
     try {
@@ -3830,7 +3943,7 @@ class AppRouter {
       if (force) this._pendingForcedChallengesSync = true;
       return;
     }
-    if (!force && (nowMs - (this._lastChallengesSyncAt || 0)) < 8000) {
+    if (!force && (nowMs - (this._lastChallengesSyncAt || 0)) < 30000) {
       return;
     }
     this._challengesSyncInFlight = true;
@@ -3865,7 +3978,17 @@ class AppRouter {
         console.warn('No se pudo conectar a /api/challenges:', errApi);
       }
 
-      // 2. Fallback directo únicamente si el API no respondió (nunca si el API ya filtró y devolvió [])
+      // 2. Fuente oficial en Supabase si el API no respondió
+      if (!apiRespondedOk && !cloudChallenges && window.supabaseService && typeof window.supabaseService.getChallenges === 'function') {
+        try {
+          const supaChallenges = await window.supabaseService.getChallenges();
+          if (Array.isArray(supaChallenges) && supaChallenges.length > 0) {
+            cloudChallenges = supaChallenges;
+          }
+        } catch (e) {}
+      }
+
+      // 3. Fallback secundario únicamente si Supabase tampoco devolvió datos
       if (!apiRespondedOk && !cloudChallenges) {
         try {
           const resRawGh = await fetch(`https://raw.githubusercontent.com/meli030814abc-sys/Mentix/mentix-data/data/challenges.json?t=${Date.now()}`, { cache: 'no-store' });

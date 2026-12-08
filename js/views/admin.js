@@ -1202,7 +1202,7 @@ window.AdminView = {
                 type="button"
                 class="t3d-btn t3d-btn-primary"
                 style="padding:0.8rem 1.4rem; font-size:0.95rem; font-weight:900; border-radius:16px;"
-                onclick="window.AdminView.openAdminGroupModal(null)"
+                onclick="window.AcademicHierarchyView ? window.AcademicHierarchyView.openChoiceModal() : window.AdminView.openAdminGroupModal(null)"
               >
                 <span>➕</span>
                 <span>Configurar Dominio Institucional</span>
@@ -1225,9 +1225,11 @@ window.AdminView = {
             </button>
           </div>
         ` : `
-          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(365px, 1fr)); gap:1.25rem;">
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(520px, 1fr)); gap:1.25rem;">
             ${groups.map(grp => {
               const grpCode = this.ensureAdminGroupCode(grp);
+              const savedSubjs = (() => { try { return (JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}')[grp.id]) || []; } catch (e) { return []; } })();
+              const grpSubjects = (Array.isArray(grp.subjects) && grp.subjects.length) ? grp.subjects : savedSubjs;
               const examId = grp.activeExamId || (Array.isArray(grp.assignedExamIds) ? grp.assignedExamIds[0] : '');
               const exam = allExams.find(e => String(e.id) === String(examId));
               const isActive = grp.isActive !== false;
@@ -1236,87 +1238,123 @@ window.AdminView = {
               const completionPct = members.length > 0 ? Math.round((completedCount / members.length) * 100) : 0;
               return `
                 <div style="background:#ffffff; border-radius:22px; border:1.5px solid ${isActive ? '#c7d2fe' : '#e2e8f0'}; box-shadow:0 10px 28px rgba(15,23,42,0.06); padding:1.35rem; display:flex; flex-direction:column; gap:0.95rem; opacity:${isActive ? '1' : '0.82'};">
-                  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:0.75rem;">
-                    <div style="min-width:0;">
-                      <h3 style="margin:0 0 0.4rem; font-size:1.18rem; font-weight:900; color:#0f172a;">${esc(grp.name)}</h3>
-                      <div style="display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center;">
-                        <span style="display:inline-flex; align-items:center; gap:0.35rem; padding:0.28rem 0.75rem; border-radius:999px; background:#e0e7ff; border:1.5px solid #a5b4fc; color:#3730a3; font-size:0.82rem; font-weight:900;">
-                          📧 ${esc(grp.institutionDomain || 'Sin dominio')}
-                        </span>
-                        <span style="display:inline-flex; align-items:center; gap:0.3rem; padding:0.26rem 0.68rem; border-radius:999px; background:#ecfdf5; border:1px solid #a7f3d0; color:#047857; font-size:0.75rem; font-weight:850;">
-                          ♾️ Permanente
-                        </span>
+                  <div style="display:flex; flex-direction:column; gap:0.65rem; padding-bottom:0.65rem; border-bottom:1.5px solid #f1f5f9;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
+                      <div style="display:flex; align-items:center; gap:0.75rem; min-width:0;">
+                        ${grp.logoUrl ? `<img src="${esc(grp.logoUrl)}" alt="" style="width:26px;height:26px;border-radius:6px;object-fit:contain;flex-shrink:0;">` : `<img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Graduation%20Cap.png" alt="🏛️" style="width:26px;height:26px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 3px 5px rgba(0,0,0,0.22));">`}
+                        <h3 style="margin:0; font-family:'Georgia',serif; font-size:1.35rem; font-weight:900; color:#0f172a; line-height:1.2;">${esc(grp.name)}</h3>
                       </div>
-                      <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-top:0.6rem; padding:0.5rem 0.7rem; border-radius:14px; background:#fffbeb; border:1.5px solid #fde68a;">
-                        <span style="font-size:0.74rem; font-weight:900; color:#92400e; text-transform:uppercase; letter-spacing:0.4px;">🔑 Código de registro</span>
-                        <strong style="font-size:1.25rem; letter-spacing:3px; color:#0f172a; font-family:'Montserrat', monospace;">${esc(grpCode)}</strong>
-                        <button type="button" onclick="window.AdminView.copyAdminGroupCode('${esc(grpCode)}', this)" style="padding:0.25rem 0.65rem; border-radius:999px; border:1.5px solid #f59e0b; background:#ffffff; color:#b45309; font-size:0.74rem; font-weight:900; cursor:pointer;">📋 Copiar</button>
-                      </div>
+                      <button
+                        type="button"
+                        onclick="window.AdminView.toggleAdminGroupActive('${esc(grp.id)}')"
+                        title="Clic para activar o desactivar este acceso institucional"
+                        style="padding:0.32rem 0.85rem; border-radius:999px; font-size:0.76rem; font-weight:900; white-space:nowrap; cursor:pointer; flex-shrink:0; display:inline-flex; align-items:center; gap:0.35rem; ${isActive ? 'background:#dcfce7; color:#15803d; border:1.5px solid #86efac;' : 'background:#f1f5f9; color:#64748b; border:1.5px solid #cbd5e1;'}"
+                      >
+                        <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/${isActive ? 'Green%20Circle.png' : 'White%20Circle.png'}" style="width:14px;height:14px;object-fit:contain;">
+                        <span>${isActive ? 'Activo' : 'Desactivado'}</span>
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onclick="window.AdminView.toggleAdminGroupActive('${esc(grp.id)}')"
-                      title="Clic para activar o desactivar este acceso institucional"
-                      style="padding:0.34rem 0.8rem; border-radius:999px; font-size:0.76rem; font-weight:900; white-space:nowrap; cursor:pointer; ${isActive ? 'background:#dcfce7; color:#15803d; border:1.5px solid #86efac;' : 'background:#f1f5f9; color:#64748b; border:1.5px solid #cbd5e1;'}"
-                    >
-                      ${isActive ? '🟢 Activo' : '⚪ Desactivado'}
-                    </button>
+                    <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                      <span style="padding:0.26rem 0.75rem; border-radius:999px; background:#f3e8ff; border:1.5px solid #c084fc; color:#6b21a8; font-size:0.78rem; font-weight:900; display:inline-flex; align-items:center; gap:0.35rem;"><span style="background:rgba(255,255,255,0.88);padding:2px;border-radius:7px;display:inline-flex;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Graduation%20Cap.png" style="width:16px;height:16px;object-fit:contain;"></span> Mi Institución</span>
+                      <span style="padding:0.26rem 0.75rem; border-radius:999px; background:#ecfeff; border:1.5px solid #22d3ee; color:#0e7490; font-size:0.78rem; font-weight:900; display:inline-flex; align-items:center; gap:0.35rem;"><span style="background:rgba(255,255,255,0.88);padding:2px;border-radius:7px;display:inline-flex;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/E-Mail.png" style="width:16px;height:16px;object-fit:contain;"></span> ${esc(grp.institutionDomain || 'Sin dominio')}</span>
+                      <span style="padding:0.26rem 0.75rem; border-radius:999px; background:#dcfce7; border:1.5px solid #34d399; color:#065f46; font-size:0.78rem; font-weight:900; display:inline-flex; align-items:center; gap:0.35rem;"><span style="background:rgba(255,255,255,0.88);padding:2px;border-radius:7px;display:inline-flex;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/Check%20Mark%20Button.png" style="width:16px;height:16px;object-fit:contain;"></span> Permanente</span>
+                    </div>
                   </div>
 
-                  <!-- Cuestionario Institucional Exclusivo -->
-                  <div style="padding:0.9rem 1rem; border-radius:16px; background:linear-gradient(135deg, #f8fafc, #eff6ff); border:1.5px solid #dbeafe;">
-                    <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; letter-spacing:0.6px; color:#2563eb; margin-bottom:0.25rem;">
-                      🔒 Cuestionario Institucional Exclusivo (Único)
+                  ${(() => {
+                    const tableSubjects = [
+                      { name: grp.subjectName || 'Asignatura Principal', email: grp.institutionDomain || '', code: grpCode, examId, isActive, studentsCount: members.length },
+                      ...grpSubjects
+                    ];
+                    const activeTab = (this._grpTabs && this._grpTabs[grp.id]) || 'subjects';
+                    const page = (this._grpPages && this._grpPages[grp.id]) || 1;
+                    const perPage = 5;
+                    const totalPages = Math.max(1, Math.ceil(members.length / perPage));
+                    const safePage = Math.min(page, totalPages);
+                    const pageMembers = members.slice((safePage - 1) * perPage, safePage * perPage);
+                    return `
+                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.6rem; margin-bottom:0.85rem;">
+                      <button type="button" onclick="window.AdminView.setAdminGroupTab('${esc(grp.id)}','subjects')" style="position:relative; padding:0.6rem 0.8rem; border-radius:14px; border:${activeTab === 'subjects' ? 'none' : '1px solid #e2e8f0'}; background:${activeTab === 'subjects' ? 'linear-gradient(135deg,#7c3aed,#4f46e5)' : '#ffffff'}; color:${activeTab === 'subjects' ? '#fff' : '#1e293b'}; font-weight:900; font-size:0.82rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:0.45rem; box-shadow:${activeTab === 'subjects' ? '0 6px 16px rgba(79,70,229,0.32)' : '0 2px 6px rgba(15,23,42,0.05)'};">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                        <span>Asignaturas (${tableSubjects.length})</span>
+                        ${activeTab === 'subjects' ? '<span style="position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:6px solid #4f46e5;"></span>' : ''}
+                      </button>
+                      <button type="button" onclick="window.AdminView.setAdminGroupTab('${esc(grp.id)}','students',1)" style="position:relative; padding:0.6rem 0.8rem; border-radius:14px; border:${activeTab === 'students' ? 'none' : '1px solid #e2e8f0'}; background:${activeTab === 'students' ? 'linear-gradient(135deg,#7c3aed,#4f46e5)' : '#ffffff'}; color:${activeTab === 'students' ? '#fff' : '#1e293b'}; font-weight:900; font-size:0.82rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:0.45rem; box-shadow:${activeTab === 'students' ? '0 6px 16px rgba(79,70,229,0.32)' : '0 2px 6px rgba(15,23,42,0.05)'};">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>Estudiantes (${members.length})</span>
+                        ${activeTab === 'students' ? '<span style="position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:6px solid #4f46e5;"></span>' : ''}
+                      </button>
+                      <button type="button" onclick="window.AdminView.openAdminGroupModal('${esc(grp.id)}')" style="padding:0.6rem 0.8rem; border-radius:14px; border:1px solid #e2e8f0; background:#ffffff; color:#1e293b; font-weight:850; font-size:0.82rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:0.45rem; box-shadow:0 2px 6px rgba(15,23,42,0.05);">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        <span>Configuración</span>
+                      </button>
                     </div>
-                    ${exam ? `
-                      <div style="font-size:0.98rem; font-weight:900; color:#0f172a; margin-bottom:0.25rem;">${esc(exam.title)}</div>
-                      <div style="font-size:0.79rem; color:#475569; font-weight:650;">
-                        ♾️ Disponible en cualquier momento mientras esté activo · ${(exam.questions || []).length} preg.
-                      </div>
-                    ` : `
-                      <div style="font-size:0.86rem; color:#64748b; font-weight:650;">
-                        Sin cuestionario asociado. Pulsa <strong>Configurar</strong> para asignar uno.
-                      </div>
-                    `}
-                  </div>
-
-                  <!-- Resultados y Progreso de Usuarios Institucionales -->
-                  <div>
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.45rem;">
-                      <span style="font-size:0.74rem; font-weight:850; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">
-                        📊 Resultados (${members.length} usuario${members.length === 1 ? '' : 's'})
-                      </span>
-                      <span style="font-size:0.76rem; font-weight:900; color:${completedCount > 0 ? '#15803d' : '#64748b'};">
-                        ${completedCount} / ${members.length} completado${completedCount === 1 ? '' : 's'} (${completionPct}%)
-                      </span>
-                    </div>
-
-                    <div style="height:8px; border-radius:999px; background:#e2e8f0; overflow:hidden; margin-bottom:0.65rem;">
-                      <div style="height:100%; width:${completionPct}%; background:linear-gradient(90deg, #4f46e5, #10b981); border-radius:999px; transition:width 0.4s ease;"></div>
-                    </div>
-
-                    ${members.length === 0 ? `
-                      <div style="font-size:0.82rem; color:#94a3b8; font-style:italic;">
-                        Los usuarios con correo <strong>${esc(grp.institutionDomain || '')}</strong> aparecerán aquí automáticamente al iniciar sesión o presentar la evaluación.
-                      </div>
-                    ` : `
-                      <div style="display:flex; flex-direction:column; gap:0.4rem; max-height:145px; overflow-y:auto;">
-                        ${members.map(st => `
-                          <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; padding:0.42rem 0.65rem; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0;">
-                            <div style="display:flex; align-items:center; gap:0.45rem; min-width:0;">
-                              <span style="display:inline-flex; flex-shrink:0;">${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(st, 38) : (st.avatar || '🎓')}</span>
-                              <div style="min-width:0;">
-                                <div style="font-size:0.82rem; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(st.name || st.email)}</div>
-                                ${st.email ? `<div style="font-size:0.71rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(st.email)}</div>` : ''}
+                    ${activeTab === 'students' ? `
+                      <div style="display:flex; flex-direction:column; gap:0.45rem;">
+                        ${pageMembers.map(st => {
+                          const pct = st.completed ? 100 : Number(st.progress || 0);
+                          return `
+                          <div style="padding:0.55rem 0.75rem; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0;">
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+                              <div style="display:flex; align-items:center; gap:0.5rem;">
+                                <span>${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(st, 34) : (st.avatar || '🎓')}</span>
+                                <div><div style="font-family:'Georgia',serif;font-style:italic;font-weight:900;font-size:0.84rem;">${esc(st.name || st.email)}</div><div style="font-size:0.7rem;color:#64748b;">${esc(st.email || '')}</div></div>
                               </div>
+                              <span style="padding:0.15rem 0.5rem;border-radius:999px;font-size:0.7rem;font-weight:900;${st.completed ? 'background:#dcfce7;color:#15803d;' : 'background:#fef3c7;color:#b45309;'}">${st.completed ? `✅ ${st.accuracy || 0}%` : '⏳ Pendiente'}</span>
                             </div>
-                            <span style="padding:0.2rem 0.55rem; border-radius:999px; font-size:0.72rem; font-weight:900; white-space:nowrap; ${st.completed ? 'background:#dcfce7; color:#15803d; border:1px solid #bbf7d0;' : 'background:#fef3c7; color:#b45309; border:1px solid #fde68a;'}">
-                              ${st.completed ? `✅ ${st.score || 0} pts (${st.accuracy || 0}%)` : '⏳ Pendiente'}
-                            </span>
+                            <div style="margin-top:0.35rem;display:flex;align-items:center;gap:0.5rem;">
+                              <div style="flex:1;height:6px;border-radius:999px;background:#e2e8f0;overflow:hidden;"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#4f46e5,#10b981);"></div></div>
+                              <span style="font-size:0.7rem;font-weight:800;color:#475569;">${pct}%</span>
+                            </div>
+                          </div>`;
+                        }).join('') || '<div style="font-size:0.82rem;color:#94a3b8;padding:0.5rem;">Sin estudiantes aún.</div>'}
+                        ${totalPages > 1 ? `
+                          <div style="display:flex;align-items:center;justify-content:center;gap:0.45rem;margin-top:0.35rem;font-size:0.82rem;">
+                            ${Array.from({ length: totalPages }, (_, i) => i + 1).map(n => `<button type="button" onclick="window.AdminView.setAdminGroupTab('${esc(grp.id)}','students',${n})" style="background:none;border:none;cursor:pointer;font-weight:${n === safePage ? '950' : '700'};color:${n === safePage ? '#0f172a' : '#2563eb'};">${n}</button>`).join('')}
+                            ${safePage < totalPages ? `<button type="button" onclick="window.AdminView.setAdminGroupTab('${esc(grp.id)}','students',${safePage + 1})" style="background:none;border:none;cursor:pointer;color:#2563eb;font-weight:800;margin-left:0.4rem;">Siguiente</button>` : ''}
                           </div>
-                        `).join('')}
+                        ` : ''}
                       </div>
-                    `}
+                    ` : `
+                    <div style="border-radius:14px; border:1px solid #e2e8f0; overflow:hidden; background:#ffffff;">
+                      <div style="display:grid; grid-template-columns:1.5fr 0.9fr 1.6fr 0.8fr 0.8fr; gap:0.5rem; padding:0.5rem 0.75rem; background:#f8fafc; border-bottom:1px solid #e2e8f0; font-size:0.72rem; font-weight:900; color:#475569;">
+                        <span>Asignatura</span><span>Código</span><span>Examen / Cuestionario</span><span>Estudiantes</span><span>Estado</span>
+                      </div>
+                      ${tableSubjects.map(s => {
+                        const sEx = allExams.find(e => String(e.id) === String(s.examId));
+                        const active = s.isActive !== false;
+                        return `
+                        <div style="display:grid; grid-template-columns:1.5fr 0.9fr 1.6fr 0.8fr 0.8fr; gap:0.5rem; padding:0.55rem 0.75rem; align-items:center; border-bottom:1px solid #f1f5f9; font-size:0.78rem;">
+                          <div style="display:flex;align-items:center;gap:0.55rem;"><span style="width:34px;height:34px;border-radius:9px;background:#eff6ff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><img src="${esc(String(s.icon || '').startsWith('http') ? s.icon : 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Laptop.png')}" style="width:24px;height:24px;object-fit:contain;"></span><div><div style="font-weight:900; color:#0f172a;">${esc(s.name)}</div><div style="font-size:0.68rem; color:#64748b;">${esc(s.email || grp.institutionDomain || '')}</div></div></div>
+                          <div><button type="button" onclick="navigator.clipboard?.writeText('${esc(s.code)}')" title="Copiar código" style="padding:0.2rem 0.55rem; border-radius:999px; border:none; background:#ede9fe; color:#5b21b6; font-weight:900; font-size:0.74rem; cursor:pointer;">${esc(s.code)}</button></div>
+                          <div style="display:flex;align-items:center;gap:0.45rem;"><span style="width:30px;height:30px;border-radius:8px;background:#f5f3ff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Memo.png" style="width:20px;height:20px;object-fit:contain;"></span><div><div style="font-weight:800; color:#0f172a;">${esc(sEx ? sEx.title : 'Sin examen')}</div><div style="font-size:0.68rem; color:#64748b;">${sEx ? (sEx.questions || []).length + ' preg.' : '0 preg.'}</div></div></div>
+                          <div><button type="button" onclick="window.AdminView.openAllStudentsModal('${esc(grp.id)}')" title="Ver estudiantes y progreso" style="padding:0.2rem 0.6rem; border-radius:999px; border:1px solid #cbd5e1; background:#f8fafc; color:#334155; font-weight:850; font-size:0.74rem; cursor:pointer; display:inline-flex; align-items:center; gap:0.28rem;"><svg width="14" height="14" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="#10b981"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5" fill="#10b981"/><circle cx="16.5" cy="9" r="2.8" fill="#059669"/><path d="M14 19c0-2.2 1.8-3.8 4.2-3.8 2 0 3.3 1.2 3.8 3.8" fill="#059669"/></svg> ${s.studentsCount || 0} <span style="color:#4f46e5;">▾</span></button></div>
+                          <div><span style="padding:0.18rem 0.55rem; border-radius:999px; font-weight:900; font-size:0.72rem; display:inline-flex; align-items:center; gap:0.25rem; ${active ? 'background:#dcfce7; color:#15803d;' : 'background:#fef3c7; color:#b45309;'}">${active ? '<svg width="12" height="12" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M10 8l6 4-6 4V8z" fill="#fff"/></svg> Activo' : '<svg width="12" height="12" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f59e0b"/><path d="M12 7v5l3 2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg> Pendiente'}</span></div>
+                        </div>`;
+                      }).join('')}
+                    </div>`}
+                    `;
+                  })()}
+
+                  <button type="button" onclick="window.AdminView.addSubjectToAdminGroup('${esc(grp.id)}')" style="width:100%; padding:0.7rem; border-radius:14px; border:1.5px dashed #a5b4fc; background:#f8fafc; color:#4f46e5; font-weight:900; font-size:0.88rem; cursor:pointer;">⊕ Agregar Asignatura</button>
+
+                  <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.65rem;">
+                    <div style="padding:0.65rem 0.75rem; border-radius:14px; background:#f5f3ff; border:1px solid #ddd6fe; display:flex; align-items:center; gap:0.5rem;">
+                      <svg width="24" height="24" viewBox="0 0 24 24" style="filter:drop-shadow(0 2px 3px rgba(124,58,237,0.35));"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5v-16z" fill="#8b5cf6"/><path d="M6.5 17H20v3H6.5a1.5 1.5 0 010-3z" fill="#ede9fe"/></svg>
+                      <div><div style="font-weight:950; font-size:1.05rem; color:#0f172a;">${Math.max(1, grpSubjects.length)}</div><div style="font-size:0.72rem; color:#64748b; font-weight:700;">Asignaturas</div></div>
+                    </div>
+                    <div style="padding:0.65rem 0.75rem; border-radius:14px; background:#eff6ff; border:1px solid #bfdbfe; display:flex; align-items:center; gap:0.5rem;">
+                      <svg width="24" height="24" viewBox="0 0 24 24" style="filter:drop-shadow(0 2px 3px rgba(37,99,235,0.35));"><rect x="4" y="2" width="16" height="20" rx="3" fill="#3b82f6"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+                      <div><div style="font-weight:950; font-size:1.05rem; color:#0f172a;">${exam ? 1 : 0}</div><div style="font-size:0.72rem; color:#64748b; font-weight:700;">Exámenes</div></div>
+                    </div>
+                    <div style="padding:0.65rem 0.75rem; border-radius:14px; background:#ecfdf5; border:1px solid #bbf7d0; display:flex; align-items:center; gap:0.5rem;">
+                      <svg width="24" height="24" viewBox="0 0 24 24" style="filter:drop-shadow(0 2px 3px rgba(16,185,129,0.35));"><circle cx="9" cy="8" r="3.5" fill="#10b981"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5" fill="#10b981"/><circle cx="16.5" cy="9" r="2.8" fill="#059669"/><path d="M14 19c0-2.2 1.8-3.8 4.2-3.8 2 0 3.3 1.2 3.8 3.8" fill="#059669"/></svg>
+                      <div><div style="font-weight:950; font-size:1.05rem; color:#0f172a;">${members.length}</div><div style="font-size:0.72rem; color:#64748b; font-weight:700;">Estudiantes</div></div>
+                    </div>
+                    <div style="padding:0.65rem 0.75rem; border-radius:14px; background:#fff7ed; border:1px solid #fed7aa; display:flex; align-items:center; gap:0.5rem;">
+                      <svg width="24" height="24" viewBox="0 0 24 24" style="filter:drop-shadow(0 2px 3px rgba(245,158,11,0.35));"><rect x="3" y="12" width="4" height="9" rx="1.5" fill="#fbbf24"/><rect x="10" y="7" width="4" height="14" rx="1.5" fill="#f59e0b"/><rect x="17" y="3" width="4" height="18" rx="1.5" fill="#ea580c"/></svg>
+                      <div><div style="font-weight:950; font-size:1.05rem; color:#0f172a;">${completionPct}%</div><div style="font-size:0.72rem; color:#64748b; font-weight:700;">Activación</div></div>
+                    </div>
                   </div>
 
                   <!-- Botones -->
@@ -1346,6 +1384,14 @@ window.AdminView = {
                     >
                       <span>🗑️</span>
                     </button>
+                    <button
+                      type="button"
+                      class="t3d-btn"
+                      style="background:linear-gradient(180deg,#6366f1,#4f46e5); color:#ffffff; border:none; box-shadow:0 4px 0 #3730a3; padding:0.55rem 0.85rem; font-size:0.82rem; font-weight:900;"
+                      onclick="window.AdminView.saveAdminGroupChanges('${esc(grp.id)}')"
+                    >
+                      <span>💾 Guardar cambios</span>
+                    </button>
                   </div>
                 </div>
               `;
@@ -1354,6 +1400,182 @@ window.AdminView = {
         `}
       </div>
     `;
+  },
+
+  setAdminGroupTab(groupId, tab, page = 1) {
+    this._grpTabs = this._grpTabs || {};
+    this._grpPages = this._grpPages || {};
+    this._grpTabs[groupId] = tab;
+    this._grpPages[groupId] = page;
+    this.render();
+  },
+
+  async saveAdminGroupChanges(groupId) {
+    const groups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    const grp = groups.find(g => String(g.id) === String(groupId));
+    if (!grp) return;
+    try {
+      const map = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
+      if (Array.isArray(grp.subjects) && grp.subjects.length) map[grp.id] = grp.subjects;
+      localStorage.setItem('mentix_admin_subjects_v1', JSON.stringify(map));
+    } catch (e) {}
+    if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+    try {
+      if (window.supabaseService && window.supabaseService.client) {
+        await window.supabaseService.client.from('govdata_wizard_drafts').upsert({
+          id: `mentix_admin_group_${grp.id}`,
+          project_id: 'mentix_admin_groups_v1',
+          author: 'admin',
+          current_step: 1,
+          completed_steps: [],
+          draft_data: grp,
+          updated_at: new Date().toISOString()
+        });
+      }
+    } catch (e) {}
+    alert('✅ Cambios guardados en la base de datos.');
+  },
+
+  openAllStudentsModal(groupId) {
+    const groups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    const grp = groups.find(g => String(g.id) === String(groupId));
+    if (!grp) return;
+    document.getElementById('adm-all-st-modal')?.remove();
+    const members = Array.isArray(grp.students) ? grp.students : [];
+    const m = document.createElement('div');
+    m.id = 'adm-all-st-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:1rem;';
+    m.innerHTML = `
+      <div style="width:100%;max-width:620px;max-height:82vh;overflow-y:auto;background:#fff;color:#0f172a;border-radius:22px;padding:1.4rem;border-top:4px solid #4f46e5;box-shadow:0 24px 60px rgba(0,0,0,0.35);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+          <h3 style="margin:0;font-family:'Georgia',serif;font-style:italic;font-weight:900;">👥 Estudiantes de ${grp.name} (${members.length})</h3>
+          <button type="button" onclick="document.getElementById('adm-all-st-modal').remove()" style="width:30px;height:30px;border-radius:50%;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:900;">✕</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.5rem;">
+          ${members.map(st => {
+            const pct = st.completed ? 100 : Number(st.progress || 0);
+            const acc = Number(st.accuracy || 0);
+            return `
+            <div style="padding:0.65rem 0.85rem;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;">
+                <div style="display:flex;align-items:center;gap:0.6rem;">
+                  <span>${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(st, 40) : (st.avatar || '🎓')}</span>
+                  <div>
+                    <div style="font-family:'Georgia',serif;font-style:italic;font-weight:900;font-size:0.92rem;">${st.name || st.email}</div>
+                    <div style="font-size:0.72rem;color:#64748b;">${st.email || ''}</div>
+                  </div>
+                </div>
+                <span style="padding:0.2rem 0.6rem;border-radius:999px;font-size:0.74rem;font-weight:900;${st.completed ? 'background:#dcfce7;color:#15803d;' : 'background:#fef3c7;color:#b45309;'}">${st.completed ? `✅ ${acc}% · ${st.score || 0} pts` : '⏳ Pendiente'}</span>
+              </div>
+              <div style="margin-top:0.5rem;display:flex;align-items:center;gap:0.6rem;">
+                <div style="flex:1;height:7px;border-radius:999px;background:#e2e8f0;overflow:hidden;"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#4f46e5,#10b981);border-radius:999px;"></div></div>
+                <span style="font-size:0.72rem;font-weight:900;color:#475569;">Progreso: ${pct}%</span>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    document.body.appendChild(m);
+  },
+
+  addSubjectToAdminGroup(groupId) {
+    const groups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    const grp = groups.find(g => String(g.id) === String(groupId));
+    if (!grp) return;
+    document.getElementById('adm-subj-modal')?.remove();
+    const allExams = this.getAllExams();
+    const m = document.createElement('div');
+    m.id = 'adm-subj-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:1rem;';
+    m.innerHTML = `
+      <div style="width:100%;max-width:820px;background:#fff;color:#0f172a;border-radius:24px;padding:2.2rem;border-top:5px solid #4f46e5;box-shadow:0 24px 60px rgba(0,0,0,0.35);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.1rem;">
+          <h3 style="margin:0;font-weight:950;font-size:1.25rem;display:flex;align-items:center;gap:0.5rem;"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5v-16z" fill="#6366f1"/></svg> Agregar Asignatura en ${grp.name}</h3>
+          <button type="button" onclick="document.getElementById('adm-subj-modal').remove()" style="width:32px;height:32px;border-radius:50%;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:900;">✕</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.9rem;">
+          <div>
+            <label style="display:flex;align-items:center;gap:0.4rem;font-weight:850;font-size:0.86rem;margin-bottom:0.35rem;"><svg width="16" height="16" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3" fill="#3b82f6"/><path d="M3 6l9 7 9-7" stroke="#fff" stroke-width="2" fill="none"/></svg> Correo / Dominio Autorizado *</label>
+            <input id="adm-subj-email" type="text" value="${grp.institutionDomain || ''}" placeholder="Ej: @colegio.edu.co" style="width:100%;padding:0.75rem;border-radius:12px;border:1.5px solid #a5b4fc;box-sizing:border-box;font-size:0.95rem;">
+          </div>
+          <div>
+            <label style="display:flex;align-items:center;gap:0.4rem;font-weight:850;font-size:0.86rem;margin-bottom:0.35rem;"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5v-16z" fill="#8b5cf6"/></svg> Nombre de la Asignatura *</label>
+            <input id="adm-subj-name" type="text" placeholder="Ej: Gobierno de Datos" style="width:100%;padding:0.75rem;border-radius:12px;border:1.5px solid #cbd5e1;box-sizing:border-box;font-size:0.95rem;">
+          </div>
+          <div>
+            <label style="display:flex;align-items:center;gap:0.4rem;font-weight:850;font-size:0.86rem;margin-bottom:0.35rem;">🎨 Teclado de Íconos 3D</label>
+            <input type="hidden" id="adm-subj-icon" value="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Laptop.png">
+            <div style="max-height:175px;overflow-y:auto;padding:0.65rem;border-radius:14px;border:1.5px solid #e2e8f0;background:#f8fafc;">
+              <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:0.45rem;">
+                ${[
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Laptop.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Bar%20Chart.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Books.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Graduation%20Cap.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Microscope.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Light%20Bulb.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Memo.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Activities/Trophy.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Activities/Direct%20Hit.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Rocket.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Smilies/Smiling%20Face%20with%20Sunglasses.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/Check%20Mark%20Button.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Desktop%20Computer.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Abacus.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Telescope.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Artist%20Palette.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Gear.png',
+                  'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Smilies/Star-Struck.png'
+                ].map((url, idx) => `<button type="button" onclick="document.getElementById('adm-subj-icon').value='${url}';this.parentElement.querySelectorAll('button').forEach(b=>b.style.borderColor='#e2e8f0');this.style.borderColor='#4f46e5';" style="padding:0.45rem;border-radius:12px;border:2px solid ${idx === 0 ? '#4f46e5' : '#e2e8f0'};background:#ffffff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(15,23,42,0.06);"><img src="${url}" style="width:28px;height:28px;object-fit:contain;"></button>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div>
+            <label style="display:flex;align-items:center;gap:0.4rem;font-weight:850;font-size:0.86rem;margin-bottom:0.35rem;"><svg width="16" height="16" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3" fill="#06b6d4"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg> Examen Asignado</label>
+            <select id="adm-subj-exam" style="width:100%;padding:0.75rem;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;box-sizing:border-box;font-size:0.95rem;">
+              <option value="">-- Seleccionar examen --</option>
+              ${allExams.map(ex => `<option value="${ex.id}">${ex.title} (${(ex.questions || []).length} preg.)</option>`).join('')}
+            </select>
+          </div>
+          <label style="display:flex;align-items:center;justify-content:space-between;padding:0.8rem;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc;cursor:pointer;">
+            <span style="display:flex;align-items:center;gap:0.4rem;font-weight:850;font-size:0.88rem;"><svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#10b981"/></svg> Asignatura Activa</span>
+            <input id="adm-subj-active" type="checkbox" checked style="width:18px;height:18px;accent-color:#10b981;">
+          </label>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:1.1rem;">
+          <button type="button" onclick="document.getElementById('adm-subj-modal').remove()" style="padding:0.5rem 1rem;border-radius:999px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:700;">Cancelar</button>
+          <button type="button" onclick="window.AdminView.saveSubjectToAdminGroup('${groupId}')" style="padding:0.5rem 1.25rem;border-radius:999px;border:none;background:#4f46e5;color:#fff;cursor:pointer;font-weight:900;">💾 Guardar Asignatura</button>
+        </div>
+      </div>`;
+    document.body.appendChild(m);
+  },
+
+  saveSubjectToAdminGroup(groupId) {
+    const groups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    const grp = groups.find(g => String(g.id) === String(groupId));
+    if (!grp) return;
+    const name = document.getElementById('adm-subj-name')?.value.trim();
+    if (!name) return alert('Ingresa el nombre de la asignatura.');
+    const email = document.getElementById('adm-subj-email')?.value.trim() || grp.institutionDomain || '';
+    const examId = document.getElementById('adm-subj-exam')?.value || '';
+    const isActive = !!document.getElementById('adm-subj-active')?.checked;
+    const icon = document.getElementById('adm-subj-icon')?.value || '💻';
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    grp.subjects = Array.isArray(grp.subjects) ? grp.subjects : [];
+    const newSubj = { id: `subj_${Date.now()}`, name, email, examId, isActive, icon, code };
+    grp.subjects.push(newSubj);
+    if (window.supabaseService && typeof window.supabaseService.saveSubject === 'function') {
+      window.supabaseService.saveInstitution(grp);
+      window.supabaseService.saveSubject(newSubj, grp.id);
+    }
+    try {
+      const map = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
+      map[grp.id] = grp.subjects;
+      localStorage.setItem('mentix_admin_subjects_v1', JSON.stringify(map));
+    } catch (e) {}
+    if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+    document.getElementById('adm-subj-modal')?.remove();
+    this.render();
   },
 
   openAdminGroupModal(groupId = null) {
@@ -1399,15 +1621,11 @@ window.AdminView = {
           </div>
 
           <div>
-            <label style="display:block; font-weight:850; font-size:0.86rem; margin-bottom:0.35rem; color:#1e293b;">📝 Único Cuestionario Institucional Exclusivo</label>
-            <select id="adm-grp-exam" style="width:100%; padding:0.74rem 0.9rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.92rem; font-weight:750; color:#0f172a; background:#ffffff; box-sizing:border-box;">
-              <option value="">-- Seleccionar cuestionario exclusivo --</option>
-              ${allExams.map(ex => `<option value="${esc(ex.id)}" ${String(ex.id) === String(selectedExamId) ? 'selected' : ''}>${esc(ex.title)} (${(ex.questions || []).length} preg.)</option>`).join('')}
-            </select>
-            <div style="font-size:0.77rem; color:#047857; font-weight:700; margin-top:0.35rem;">
-              ♾️ Disponibilidad permanente: el cuestionario permanecerá disponible en todo momento mientras esté activo (sin fechas ni horarios).
-            </div>
+            <label style="display:block; font-weight:850; font-size:0.86rem; margin-bottom:0.35rem; color:#1e293b;">🏛️ Logo / Insignia de la Institución *</label>
+            <input id="adm-grp-logo" type="text" required value="${esc(group?.logoUrl || '')}" placeholder="URL del logo de la institución (obligatorio)" style="width:100%; padding:0.74rem 0.9rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.9rem; box-sizing:border-box;" />
           </div>
+
+          <input id="adm-grp-exam" type="hidden" value="${esc(selectedExamId)}" />
 
           ${allExams.length === 0 ? `
             <div style="padding:0.85rem 1rem; border-radius:14px; background:#fffbeb; border:1.5px solid #fde68a; display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
@@ -6095,6 +6313,9 @@ window.AdminView = {
     }
 
     this.logAuditEvent(`Estado de usuario cambiado: ${u.name} (${u.isBlocked ? 'Bloqueado' : 'Activo'})`, 'Usuarios');
+    if (window.supabaseService && typeof window.supabaseService.logAuditEvent === 'function') {
+      window.supabaseService.logAuditEvent(u.isBlocked ? 'USER_BLOCKED' : 'USER_UNBLOCKED', 'profiles', u.id, { name: u.name, role: u.role });
+    }
     this.showToast(`Usuario ${u.isBlocked ? 'bloqueado' : 'desbloqueado'} exitosamente`, 'success');
     this.renderActiveTab();
   },

@@ -326,6 +326,16 @@ window.GameView = {
           questionNumbers: selected.map(q => (q._originalQuestionIndex ?? 0) + 1)
         });
         localStorage.setItem(logKey, JSON.stringify(prev.slice(-40)));
+        if (window.supabaseService && typeof window.supabaseService.saveExamAttempt === 'function') {
+          window.supabaseService.saveExamAttempt({
+            id: `att_${this.challenge.id}_${effectivePlayer}_${Date.now()}`,
+            userId: effectivePlayer,
+            challengeId: this.challenge.id,
+            status: 'in_progress',
+            questionNumbers: selected.map(q => (q._originalQuestionIndex ?? 0) + 1),
+            createdAt: new Date().toISOString()
+          }).catch(() => {});
+        }
       } catch (e) {}
     }
 
@@ -701,7 +711,20 @@ window.GameView = {
         reasons: []
       };
       prev.count = Math.max(prev.count, Number(alertObj.violationsCount) || 0) || (prev.count + 1);
-      if (alertObj.action === 'ANNULLED') prev.annulled = true;
+      if (alertObj.action === 'ANNULLED') {
+        prev.annulled = true;
+        if (window.supabaseService && typeof window.supabaseService.saveExamAttempt === 'function') {
+          window.supabaseService.saveExamAttempt({
+            id: `att_annul_${this.challenge?.id || 'exam'}_${pKey}_${Date.now()}`,
+            userId: pKey,
+            challengeId: this.challenge?.id || null,
+            status: 'expired',
+            annulled: true,
+            reason: alertObj.reason || 'ANNULLED',
+            createdAt: new Date().toISOString()
+          }).catch(() => {});
+        }
+      }
       if (alertObj.action === 'SPECTATOR') prev.spectator = true;
       if (alertObj.reason) prev.reasons.unshift(alertObj.reason);
       prev.reasons = prev.reasons.slice(0, 5);

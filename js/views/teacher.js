@@ -118,7 +118,7 @@ window.TeacherView = {
   // Devuelve los grupos creados por el docente actual
   getTeacherGroups() {
     const groups = window.appState?.groups || [];
-    return groups.filter(g => g && g.type !== 'institutional_code' && this.isOwnedByCurrentTeacher(g));
+    return groups.filter(g => g && (this.isOwnedByCurrentTeacher(g) || g.createdByAdmin || g.isInstitutional || g.type === 'institutional_code'));
   },
 
   // Genera un código numérico de 6 dígitos único para el grupo
@@ -317,6 +317,243 @@ window.TeacherView = {
     }
   },
 
+  downloadRoomReportPdf(reportId) {
+    let reports = [];
+    try { reports = JSON.parse(localStorage.getItem('mentix_teacher_room_reports_v1') || '[]'); } catch (e) { reports = []; }
+    const r = (Array.isArray(reports) ? reports : []).find(x => String(x.id) === String(reportId));
+    if (!r) return;
+    const players = r.players || [];
+    const avgPct = players.length ? Math.round(players.reduce((a, p) => a + Number(p.pct || 0), 0) / players.length) : 0;
+    const passed = players.filter(p => Number(p.pct || 0) >= 60).length;
+    const win = window.open('', '_blank', 'width=920,height=720');
+    if (!win) { alert('Permite las ventanas emergentes para descargar el informe PDF.'); return; }
+    const d = new Date(r.finishedAt);
+    const dateStr = d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const timeStr = d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const brainSvg = `<svg width="34" height="30" viewBox="0 0 40 36"><defs><radialGradient id="bL" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fbcfe8"/><stop offset="50%" stop-color="#f472b6"/><stop offset="100%" stop-color="#9d174d"/></radialGradient><radialGradient id="bR" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#f5d0fe"/><stop offset="50%" stop-color="#e879f9"/><stop offset="100%" stop-color="#86198f"/></radialGradient></defs><path d="M19.5 5C14.5 5 11 8 10.5 12 6.8 12.8 4.5 15.8 4.5 19.5c0 3 1.8 5.5 4.4 6.7.5 3.2 3.3 5.3 6.6 5.3 1.6 0 3-.6 4-1.6V5z" fill="url(#bL)"/><path d="M20.5 5C25.5 5 29 8 29.5 12c3.7.8 6 3.8 6 7.5 0 3-1.8 5.5-4.4 6.7-.5 3.2-3.3 5.3-6.6 5.3-1.6 0-3-.6-4-1.6V5z" fill="url(#bR)"/></svg>`;
+    win.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Informe Académico - ${r.examTitle}</title>
+      <style>
+        * { box-sizing: border-box; }
+        @page { size: letter; margin: 12mm; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #0f172a; margin: 0; background: #ffffff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .no-print { background: #f1f5f9; padding: 10px 36px; display: flex; justify-content: flex-end; gap: 10px; border-bottom: 1px solid #cbd5e1; }
+        .no-print button { padding: 8px 16px; border-radius: 8px; border: none; background: #4f46e5; color: #fff; font-weight: 800; cursor: pointer; font-size: 13px; }
+        @media print { .no-print { display: none !important; } }
+        thead { display: table-header-group; }
+        tr, .status-row, .obs-box, .card { break-inside: avoid; page-break-inside: avoid; }
+        .top-bar { background: #0f172a; color: #ffffff; padding: 22px 36px; border-bottom: 4px solid #06b6d4; display: flex; justify-content: space-between; align-items: center; }
+        .brand-wrap { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 900; letter-spacing: 0.5px; }
+        .brand-ix { color: #22d3ee; }
+        .top-right { text-align: right; font-size: 11px; line-height: 1.45; }
+        .top-right strong { display: block; font-size: 12px; letter-spacing: 0.8px; color: #e2e8f0; }
+        .top-right span { color: #94a3b8; }
+        .wrap { padding: 28px 36px; }
+        h1 { margin: 0 0 4px; font-size: 24px; font-weight: 900; color: #0f172a; }
+        .gen { font-size: 12px; color: #64748b; margin-bottom: 20px; }
+        .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }
+        .card { padding: 14px 16px; border-radius: 6px; }
+        .c-blue { background: #eef2ff; }
+        .c-teal { background: #ecfeff; }
+        .c-purple { background: #f5f3ff; }
+        .c-red { background: #fef2f2; }
+        .lbl { font-size: 10px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 6px; }
+        .l-blue { color: #2563eb; } .l-teal { color: #0d9488; } .l-purple { color: #7c3aed; } .l-red { color: #dc2626; }
+        .val { font-size: 22px; font-weight: 900; color: #0f172a; line-height: 1.15; }
+        .sub { font-size: 11px; color: #64748b; margin-top: 4px; }
+        h2 { font-size: 15px; font-weight: 900; color: #0f172a; margin: 0 0 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 8px; }
+        th { background: #1e293b; color: #ffffff; padding: 10px 12px; text-align: left; font-weight: 800; font-size: 11.5px; }
+        td { padding: 12px; border-bottom: 1px solid #e2e8f0; }
+        .status-row { display: flex; align-items: center; background: #f8fafc; border-radius: 4px; overflow: hidden; margin-bottom: 22px; font-size: 11.5px; }
+        .status-pill { padding: 8px 16px; font-weight: 900; letter-spacing: 0.5px; }
+        .st-ok { background: #dcfce7; color: #15803d; }
+        .st-no { background: #fee2e2; color: #dc2626; }
+        .status-desc { padding: 8px 14px; color: #475569; }
+        .obs-box { background: #f1f5f9; border-left: 4px solid #2563eb; padding: 14px 16px; font-size: 12.5px; color: #1e293b; line-height: 1.55; border-radius: 0 6px 6px 0; }
+        .footer { margin-top: 34px; padding-top: 12px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; font-size: 11px; color: #64748b; }
+      </style></head><body>
+      <div class="no-print"><button type="button" onclick="window.print()">🖨️ Descargar / Guardar PDF</button></div>
+      <div class="top-bar">
+        <div class="brand-wrap">${brainSvg}<span>MENT<span class="brand-ix">IX</span></span></div>
+        <div class="top-right"><strong>INFORME ACADÉMICO</strong><span>Resultados de evaluación</span></div>
+      </div>
+      <div class="wrap">
+        <h1>${r.examTitle || 'Evaluación en Sala'}</h1>
+        <div class="gen">Generado el ${new Date().toLocaleString('es-CO')}</div>
+        <div class="grid3">
+          <div class="card c-blue"><div class="lbl l-blue">DOCENTE</div><div class="val">${r.hostName || 'Docente'}</div><div class="sub">Responsable de la evaluación</div></div>
+          <div class="card c-teal"><div class="lbl l-teal">SALA PIN</div><div class="val">${r.pin}</div><div class="sub">Código de sesión</div></div>
+          <div class="card c-purple"><div class="lbl l-purple">FECHA DEL EXAMEN</div><div class="val" style="font-size:17px;">${dateStr}</div><div class="sub">${timeStr}</div></div>
+        </div>
+        <h2>01 Resumen de resultados</h2>
+        <div class="grid3">
+          <div class="card c-blue"><div class="lbl l-blue">PARTICIPACIÓN</div><div class="val">${players.length}</div><div class="sub">${players.length === 1 ? 'Estudiante evaluado' : 'Estudiantes evaluados'}</div></div>
+          <div class="card c-red"><div class="lbl l-red">PROMEDIO GRUPAL</div><div class="val">${avgPct}%</div><div class="sub">Resultado promedio</div></div>
+          <div class="card c-blue"><div class="lbl l-blue">APROBACIÓN</div><div class="val">${passed} / ${players.length}</div><div class="sub">Umbral: 60%</div></div>
+        </div>
+        <h2>02 Desempeño individual</h2>
+        <table>
+          <thead><tr><th>Puesto</th><th>Estudiante</th><th>Aciertos</th><th>Resultado</th><th>Nota</th><th>Progreso</th></tr></thead>
+          <tbody>
+            ${players.map(p => {
+              const ok = Number(p.pct || 0) >= 60;
+              return `<tr><td><strong>#${p.rank}</strong></td><td><strong>${p.name}</strong></td><td>${p.correct}/${p.total}</td><td style="color:${ok ? '#15803d' : '#dc2626'};font-weight:800;">${p.pct}%</td><td style="color:${ok ? '#15803d' : '#dc2626'};font-weight:800;">${p.grade10}</td><td>${p.progress}%</td></tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+        ${players.map(p => {
+          const ok = Number(p.pct || 0) >= 60;
+          return `<div class="status-row"><div class="status-pill ${ok ? 'st-ok' : 'st-no'}">${ok ? 'APROBADO' : 'NO APROBADO'}</div><div class="status-desc"><strong>${p.name}:</strong> Evaluación completada al ${p.progress}% · ${p.correct} de ${p.total} aciertos</div></div>`;
+        }).join('')}
+        <h2>03 Observación académica</h2>
+        <div class="obs-box">
+          ${players.map(p => {
+            const ok = Number(p.pct || 0) >= 60;
+            return `<div style="margin-bottom:6px;"><strong>${p.name}:</strong> ${ok ? `Completó el ${p.progress}% de la evaluación con un desempeño satisfactorio de ${p.pct}% (nota ${p.grade10}).` : `Completó el ${p.progress}% de la evaluación y obtuvo un resultado de ${p.pct}% (nota ${p.grade10}). Se recomienda reforzar los temas evaluados.`}</div>`;
+          }).join('')}
+        </div>
+        <div class="footer"><span>MENTIX / Plataforma educativa</span><span>01 / 01</span></div>
+      </div>
+      </body></html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { try { win.print(); } catch (e) {} }, 200);
+  },
+
+  openRoomReportModal(reportId) {
+    let reports = [];
+    try { reports = JSON.parse(localStorage.getItem('mentix_teacher_room_reports_v1') || '[]'); } catch (e) { reports = []; }
+    const r = (Array.isArray(reports) ? reports : []).find(x => String(x.id) === String(reportId));
+    if (!r) return;
+    const old = document.getElementById('teacher-room-report-modal');
+    if (old) old.remove();
+    const renderAv = (av) => {
+      const s = String(av || '').trim();
+      const src = (s.startsWith('http') || s.startsWith('assets/') || s.startsWith('data:')) ? s : 'assets/avatars/camila.png';
+      return `<img src="${src}" alt="Avatar" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2.5px solid #06b6d4;box-shadow:0 0 12px rgba(6,182,212,0.45);">`;
+    };
+    const modal = document.createElement('div');
+    modal.id = 'teacher-room-report-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:1rem;';
+    modal.innerHTML = `
+      <div style="width:100%;max-width:720px;max-height:86vh;overflow-y:auto;background:#ffffff;color:#0f172a;border-radius:22px;padding:1.5rem;border-top:5px solid #a855f7;box-shadow:0 24px 60px rgba(0,0,0,0.35);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:1rem;flex-wrap:wrap;">
+          <div>
+            <h3 style="margin:0;font-family:'Georgia',serif;font-style:italic;font-weight:900;font-size:1.3rem;">${r.examTitle || 'Evaluación en Sala'}</h3>
+            <div style="font-size:0.8rem;color:#64748b;">Sala PIN: <strong>${r.pin}</strong> · ${(r.players || []).length} estudiantes</div>
+          </div>
+          <div style="display:flex;gap:0.5rem;align-items:center;">
+            <button type="button" onclick="window.TeacherView.downloadRoomReportPdf('${r.id}')" style="padding:0.48rem 1rem;border-radius:999px;border:none;background:linear-gradient(135deg,#ec4899,#7c3aed);color:#fff;font-weight:900;font-size:0.82rem;cursor:pointer;">📄 Ver Informe PDF ↓</button>
+            <button type="button" onclick="document.getElementById('teacher-room-report-modal').remove()" style="width:34px;height:34px;border-radius:50%;border:none;background:#f1f5f9;color:#0f172a;font-weight:900;cursor:pointer;">✕</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.55rem;">
+          ${(r.players || []).map(p => `
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.6rem;padding:0.65rem 0.85rem;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;">
+              <div style="display:flex;align-items:center;gap:0.65rem;">
+                <span style="padding:0.2rem 0.55rem;border-radius:999px;background:linear-gradient(135deg,#fde047,#f59e0b);color:#451a03;font-weight:950;font-size:0.8rem;">#${p.rank}</span>
+                ${renderAv(p.avatar)}
+                <span style="font-family:'Georgia',serif;font-style:italic;font-weight:900;font-size:0.96rem;">${p.name}</span>
+              </div>
+              <div style="display:flex;gap:0.9rem;font-weight:900;font-size:0.86rem;">
+                <span style="color:${Number(p.pct) >= 60 ? '#10b981' : '#f43f5e'};">🎯 ${p.pct}%</span>
+                <span style="color:#4f46e5;">🎓 ${p.grade10}</span>
+                <span style="color:#10b981;">✅ ${p.progress}%</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  },
+
+  renderRoomReportsSection() {
+    let reports = [];
+    try {
+      reports = JSON.parse(localStorage.getItem('mentix_teacher_room_reports_v1') || '[]');
+    } catch (e) { reports = []; }
+    if (!Array.isArray(reports)) reports = [];
+    const u = window.appState?.currentUser || {};
+    const uId = String(u.id || '');
+    const uEmail = String(u.email || '').trim().toLowerCase();
+    const uName = String(u.name || '').trim().toLowerCase();
+    reports = reports.filter(r => {
+      if (r.hostId && uId && String(r.hostId) === uId) return true;
+      if (r.hostEmail && uEmail && String(r.hostEmail).toLowerCase() === uEmail) return true;
+      if (r.hostName && uName && String(r.hostName).trim().toLowerCase() === uName) return true;
+      return false;
+    });
+
+    const svg3d = {
+      chart: `<svg width="22" height="22" viewBox="0 0 24 24" style="filter:drop-shadow(0 3px 4px rgba(0,0,0,0.35));"><rect x="3" y="12" width="4" height="9" rx="1.5" fill="#22d3ee"/><rect x="10" y="7" width="4" height="14" rx="1.5" fill="#a855f7"/><rect x="17" y="3" width="4" height="18" rx="1.5" fill="#ec4899"/></svg>`,
+      medal: `<svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:middle;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.35));"><defs><radialGradient id="m3d" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fffbeb"/><stop offset="45%" stop-color="#fde047"/><stop offset="100%" stop-color="#b45309"/></radialGradient></defs><path d="M8 2h8l-2 6h-4L8 2z" fill="#ef4444"/><circle cx="12" cy="14.5" r="7" fill="url(#m3d)" stroke="#fef08a" stroke-width="1"/></svg>`,
+      target: `<svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:middle;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.3));"><defs><radialGradient id="t3d" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fda4af"/><stop offset="50%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#9f1239"/></radialGradient></defs><circle cx="12" cy="12" r="9.5" fill="url(#t3d)"/><circle cx="12" cy="12" r="5.5" fill="#ffffff"/><circle cx="12" cy="12" r="2.5" fill="url(#t3d)"/></svg>`,
+      cap: `<svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:middle;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.3));"><defs><linearGradient id="c3d" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a5b4fc"/><stop offset="50%" stop-color="#6366f1"/><stop offset="100%" stop-color="#312e81"/></linearGradient></defs><path d="M12 3L2 8.5 12 14l10-5.5L12 3z" fill="url(#c3d)"/><path d="M6 11v5c0 2 2.7 3.8 6 3.8s6-1.8 6-3.8v-5l-6 3.3L6 11z" fill="#4338ca"/></svg>`,
+      check: `<svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:middle;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.3));"><defs><radialGradient id="k3d" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#6ee7b7"/><stop offset="50%" stop-color="#10b981"/><stop offset="100%" stop-color="#065f46"/></radialGradient></defs><circle cx="12" cy="12" r="9.5" fill="url(#k3d)"/><path d="M8 12.5l2.7 2.7L16.5 9" stroke="#ffffff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    };
+    const renderPlayerAv = (av) => {
+      const s = String(av || '').trim();
+      const src = (s.startsWith('http') || s.startsWith('assets/') || s.startsWith('data:')) ? s : 'assets/avatars/camila.png';
+      return `<img src="${src}" alt="Avatar" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #06b6d4;box-shadow:0 0 10px rgba(6,182,212,0.4);">`;
+    };
+    return `
+      <section class="t3d-section" style="margin-top:1rem;">
+        <div class="t3d-section-header" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+          <div style="display:flex; align-items:center; gap:0.6rem;">
+            <div style="width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,#06b6d4,#7c3aed); display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(124,58,237,0.3);">${svg3d.chart}</div>
+            <div>
+              <h2 style="margin:0; font-size:1.18rem; font-family:'Georgia',serif; font-style:italic; font-weight:900;">Informes de Mis Salas y <span style="color:#a855f7;">Podios</span></h2>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span style="padding:0.22rem 0.65rem; border-radius:999px; background:#f3e8ff; color:#7e22ce; font-weight:900; font-size:0.78rem;">${reports.length}</span>
+            <button type="button" onclick="window.appRouter.navigate('home')" style="padding:0.35rem 0.85rem; border-radius:999px; border:none; background:linear-gradient(135deg,#06b6d4,#7c3aed); color:#fff; font-weight:900; font-size:0.78rem; cursor:pointer;">🏠 Ir a Inicio →</button>
+          </div>
+        </div>
+        ${reports.length === 0 ? `
+          <div style="padding:1rem; border-radius:14px; border:1.5px dashed rgba(148,163,184,0.45); text-align:center; font-size:0.86rem; opacity:0.82;">
+            Aún no tienes informes de salas finalizadas.
+          </div>
+        ` : `
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:0.75rem;">
+            ${reports.map(r => {
+              const dt = new Date(r.finishedAt);
+              const top1 = (r.players || [])[0];
+              return `
+              <div style="padding:0.8rem 0.95rem; border-radius:16px; background:#ffffff; color:#0f172a; border:1.5px solid #e2e8f0; border-top:3px solid #a855f7; box-shadow:0 6px 18px rgba(124,58,237,0.1);">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
+                  <div style="min-width:0;">
+                    <div style="font-family:'Georgia',serif; font-style:italic; font-weight:900; font-size:1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.examTitle || 'Evaluación en Sala'}</div>
+                    <div style="font-size:0.72rem; color:#64748b;">PIN: <strong>${r.pin}</strong> · ${dt.toLocaleDateString('es-CO')}</div>
+                  </div>
+                  <button type="button" onclick="window.TeacherView.downloadRoomReportPdf('${r.id}')" style="padding:0.32rem 0.75rem; border-radius:999px; border:none; background:linear-gradient(135deg,#ec4899,#7c3aed); color:#fff; font-weight:900; font-size:0.74rem; cursor:pointer; white-space:nowrap;">📄 PDF ↓</button>
+                </div>
+                ${top1 ? `
+                  <div style="padding:0.45rem 0.65rem; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+                    <div style="display:flex; align-items:center; gap:0.5rem; min-width:0;">
+                      <span style="padding:0.15rem 0.45rem; border-radius:999px; background:linear-gradient(135deg,#fde047,#f59e0b); color:#451a03; font-weight:950; font-size:0.74rem;">${svg3d.medal} #1</span>
+                      ${renderPlayerAv(top1.avatar)}
+                      <span style="font-family:'Georgia',serif; font-style:italic; font-weight:900; font-size:0.88rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${top1.name}</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:0.55rem; font-weight:900; font-size:0.78rem; white-space:nowrap;">
+                      <span style="color:${Number(top1.pct) >= 60 ? '#10b981' : '#f43f5e'};">${svg3d.target} ${top1.pct}%</span>
+                      <span style="color:#4f46e5;">${svg3d.cap} ${top1.grade10}</span>
+                      <span style="color:#10b981;">${svg3d.check} ${top1.progress}%</span>
+                    </div>
+                  </div>
+                ` : ''}
+                <div style="margin-top:0.4rem; display:flex; justify-content:flex-end;">
+                  <button type="button" onclick="window.TeacherView.openRoomReportModal('${r.id}')" style="background:none; border:none; color:#4f46e5; font-weight:900; font-size:0.78rem; cursor:pointer; padding:0.1rem 0.25rem;">Ver todos los estudiantes (${(r.players || []).length}) →</button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        `}
+      </section>
+    `;
+  },
+
   render(skipCloudSync = false) {
     const container = document.getElementById('view-teacher');
     if (!container) return;
@@ -377,7 +614,7 @@ window.TeacherView = {
               />
               <span id="t3d-theme-text">${currentTheme === 'light' ? 'Modo Oscuro' : 'Modo Claro'}</span>
             </button>
-            <button class="t3d-btn t3d-btn-emerald" onclick="window.TeacherView.openNewGroupModal()">
+            <button class="t3d-btn t3d-btn-emerald" onclick="(window.AdminView && typeof window.AdminView.openAdminGroupModal === 'function') ? window.AdminView.openAdminGroupModal() : window.TeacherView.openNewGroupModal()">
               <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Plus/3D/plus_3d.png" class="t3d-ico-sm" alt="" />
               <span>Nuevo Grupo</span>
             </button>
@@ -435,8 +672,8 @@ window.TeacherView = {
           </div>
         </section>
 
-        <!-- SECCIÓN 1: MIS EXÁMENES Y EVALUACIONES (SOLO DEL DOCENTE, SIN PROYECTOS) -->
-        <section style="margin-bottom: 3.5rem;">
+        <!-- SECCIÓN 1: MIS EXÁMENES Y EVALUACIONES (OCULTA) -->
+        ${false ? `<section style="margin-bottom: 3.5rem;">
           <div class="t3d-section-header">
             <h2 class="t3d-section-title">
               <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Open%20book/3D/open_book_3d.png" class="t3d-ico-md" alt="" />
@@ -650,7 +887,9 @@ window.TeacherView = {
               </div>
             `}
           </div>
-        </section>
+        </section>` : ''}
+
+        ${this.renderRoomReportsSection()}
 
         <!-- SECCIÓN 2: CURSOS Y GRUPOS REGISTRADOS DEL DOCENTE -->
         <section>
@@ -660,7 +899,7 @@ window.TeacherView = {
               <span>Mis Cursos y Grupos</span>
               <span class="t3d-pill-meta">${myGroups.length}</span>
             </h2>
-            <button class="t3d-btn t3d-btn-emerald" onclick="window.TeacherView.openNewGroupModal()">
+            <button class="t3d-btn t3d-btn-emerald" onclick="(window.AdminView && typeof window.AdminView.openAdminGroupModal === 'function') ? window.AdminView.openAdminGroupModal() : window.TeacherView.openNewGroupModal()">
               <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Plus/3D/plus_3d.png" class="t3d-ico-sm" alt="" />
               <span>Crear Nuevo Grupo 3D</span>
             </button>
@@ -672,7 +911,7 @@ window.TeacherView = {
                 <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Graduation%20cap/3D/graduation_cap_3d.png" class="t3d-ico-lg" style="margin: 0 auto 1rem;" alt="" />
                 <h3 style="font-size: 1.3rem; font-weight: 900; margin: 0 0 0.5rem;">Aún no has creado grupos o cursos</h3>
                 <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Crea tu primer grupo: se generará un código único para que tus estudiantes se unan y podrás asignarle o cambiarle los exámenes cuando quieras.</p>
-                <button class="t3d-btn t3d-btn-emerald" onclick="window.TeacherView.openNewGroupModal()">
+                <button class="t3d-btn t3d-btn-emerald" onclick="(window.AdminView && typeof window.AdminView.openAdminGroupModal === 'function') ? window.AdminView.openAdminGroupModal() : window.TeacherView.openNewGroupModal()">
                   <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Plus/3D/plus_3d.png" class="t3d-ico-sm" alt="" />
                   <span>Crear Mi Primer Grupo</span>
                 </button>

@@ -6,11 +6,10 @@
 class SupabaseService {
   constructor() {
     const defaultUrl = 'https://ihtsinxgimbsaljpzxcl.supabase.co';
-    const defaultKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlodHNpbnhnaW1ic2FsalB6eGNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA1MjM3MDUsImV4cCI6MjEwNjA5OTcwNX0.Y9pgB4c3y2t0KPeZVdAqrGBbsnPMDabQCl1KUaUpLF4';
+    const defaultKey = 'sb_publishable_aiMFYM_SYywwY4Rcp865zw_91VjbhsZ';
 
-    this.url = (localStorage.getItem('supabase_url') || defaultUrl).trim();
-    const storedKey = (localStorage.getItem('supabase_anon_key') || '').trim();
-    this.anonKey = storedKey || defaultKey;
+    this.url = defaultUrl;
+    this.anonKey = defaultKey;
 
     // Asegurar que quede registrada la clave activa
     try {
@@ -56,6 +55,285 @@ class SupabaseService {
     this.anonKey = key.trim();
     localStorage.setItem('supabase_anon_key', this.anonKey);
     this.initClient();
+  }
+
+  async saveInstitution(inst) {
+    if (!this.client || !inst || !inst.id) return false;
+    try {
+      await this.client.from('institutions').upsert({
+        id: String(inst.id),
+        name: inst.name || 'Institución',
+        domain: inst.institutionDomain || inst.domain || '',
+        logo_url: inst.logoUrl || inst.logo_url || '',
+        period: inst.period || '2026-1',
+        color: inst.color || '#6366f1',
+        description: inst.description || '',
+        is_active: inst.isActive !== false,
+        owner_id: String(inst.ownerId || ''),
+        owner_email: String(inst.ownerEmail || '').toLowerCase()
+      });
+      return true;
+    } catch (e) { console.warn('Supabase saveInstitution:', e); return false; }
+  }
+
+  async saveSubject(subj, institutionId) {
+    if (!this.client || !subj || !subj.id) return false;
+    try {
+      await this.client.from('subjects').upsert({
+        id: String(subj.id),
+        institution_id: String(institutionId || subj.institutionId || ''),
+        name: subj.name || 'Asignatura',
+        level: subj.level || 'General',
+        email_domain: subj.email || '',
+        icon: subj.icon || '',
+        access_code: String(subj.code || ''),
+        exam_id: subj.examId || null,
+        modality: subj.modality || 'Único',
+        availability: subj.availability || 'Permanente',
+        is_active: subj.isActive !== false
+      });
+      return true;
+    } catch (e) { console.warn('Supabase saveSubject:', e); return false; }
+  }
+
+  async saveRoomReport(report) {
+    if (!this.client || !report || !report.id) return false;
+    try {
+      await this.client.from('room_reports').upsert({
+        id: String(report.id),
+        pin: String(report.pin || 'SALA'),
+        exam_title: report.examTitle || 'Evaluación en Sala',
+        host_id: String(report.hostId || ''),
+        host_email: String(report.hostEmail || '').toLowerCase(),
+        host_name: report.hostName || 'Docente',
+        total_questions: Number(report.totalQuestions || 0),
+        players: Array.isArray(report.players) ? report.players : [],
+        finished_at: report.finishedAt || new Date().toISOString()
+      });
+      return true;
+    } catch (e) { console.warn('Supabase saveRoomReport:', e); return false; }
+  }
+
+  async saveUser(user) {
+    if (!this.client || !user) return false;
+    try {
+      const id = String(user.id || user.username || '').trim();
+      if (!id) return false;
+      const displayName = user.name || user.username || id;
+      const role = user.role || 'student';
+      const payload = {
+        id,
+        name: displayName,
+        full_name: displayName,
+        username: user.username || id,
+        email: user.email || null,
+        role,
+        global_role: ['superadmin', 'admin', 'teacher', 'student'].includes(role) ? role : 'student',
+        avatar: user.avatar || '🦊',
+        xp: Number(user.xp || 0),
+        level: Number(user.level || 1),
+        level_name: user.levelName || 'Principiante',
+        institution: user.institution || 'Comunidad MENTIX',
+        status: user.isBlocked ? 'blocked' : 'active'
+      };
+      const { error } = await this.client.from('profiles').upsert(payload, { onConflict: 'id' });
+      if (error) { console.warn('Supabase saveUser (profiles):', error.message); return false; }
+      return true;
+    } catch (e) { console.warn('Supabase saveUser:', e); return false; }
+  }
+
+  async saveExamAttempt(attempt) {
+    if (!this.client || !attempt) return false;
+    try {
+      const id = String(attempt.id || `att_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
+      const payload = {
+        id,
+        user_id: attempt.userId || attempt.username || null,
+        challenge_id: attempt.challengeId || null,
+        score: typeof attempt.score === 'number' ? attempt.score : null,
+        total: typeof attempt.total === 'number' ? attempt.total : null,
+        data: attempt,
+        created_at: attempt.createdAt || new Date().toISOString()
+      };
+      const { error } = await this.client.from('exam_attempts').upsert(payload, { onConflict: 'id' });
+      if (error) { console.warn('Supabase saveExamAttempt:', error.message); return false; }
+      if (Array.isArray(attempt.answers) && attempt.answers.length > 0) {
+        for (const ans of attempt.answers) {
+          if (ans && ans.questionVersionId) {
+            await this.saveStudentAnswer(id, ans.questionVersionId, ans.selectedOptionId || null, ans.openAnswerText || null);
+          }
+        }
+        await this.gradeExamAttempt(id);
+      }
+      return true;
+    } catch (e) { console.warn('Supabase saveExamAttempt:', e); return false; }
+  }
+
+  async saveNormalizedExam(challenge) {
+    if (!this.client || !challenge || !challenge.title) return null;
+    try {
+      const instId = challenge.institutionId || 'mentix_default';
+      const authorId = challenge.authorId || 'system_legacy';
+      const { data: examRow, error: examErr } = await this.client
+        .from('exams')
+        .insert({
+          institution_id: instId,
+          created_by: authorId,
+          title: String(challenge.title),
+          description: challenge.description || '',
+          is_public: challenge.isPublic !== false
+        })
+        .select('id')
+        .single();
+      if (examErr || !examRow) { console.warn('Supabase saveNormalizedExam:', examErr?.message); return null; }
+
+      await this.client.from('exam_versions').insert({
+        exam_id: examRow.id,
+        version_number: 1,
+        time_limit_seconds: (Number(challenge.timePerQuestion) || 20) * Math.max(1, (challenge.questions || []).length),
+        is_published: true,
+        published_at: new Date().toISOString()
+      });
+
+      const bankId = '00000000-0000-0000-0000-000000000001';
+      for (const q of (challenge.questions || [])) {
+        const { data: qRow } = await this.client
+          .from('questions')
+          .insert({ bank_id: bankId, question_type: q.type || 'multiple_choice', difficulty: 'medium', created_by: authorId })
+          .select('id')
+          .single();
+        if (!qRow) continue;
+
+        const { data: qvRow } = await this.client
+          .from('question_versions')
+          .insert({ question_id: qRow.id, version_number: 1, prompt_text: q.question || q.text || '', points: Number(q.points) || 1000 })
+          .select('id')
+          .single();
+        if (!qvRow) continue;
+
+        const opts = Array.isArray(q.options) ? q.options : [];
+        let correctOptId = null;
+        for (let i = 0; i < opts.length; i++) {
+          const optText = typeof opts[i] === 'string' ? opts[i] : (opts[i]?.text || '');
+          const { data: optRow } = await this.client
+            .from('question_options')
+            .insert({ question_version_id: qvRow.id, option_order: i, option_text: optText })
+            .select('id')
+            .single();
+          if (optRow && Number(q.correctIndex) === i) correctOptId = optRow.id;
+        }
+        await this.client.from('question_answer_keys').upsert({
+          question_version_id: qvRow.id,
+          correct_option_id: correctOptId
+        }, { onConflict: 'question_version_id' });
+      }
+      return examRow.id;
+    } catch (e) { console.warn('Supabase saveNormalizedExam:', e); return null; }
+  }
+
+  async gradeExamAttempt(attemptId) {
+    if (!this.client || !attemptId) return null;
+    try {
+      const { data, error } = await this.client.rpc('grade_exam_attempt', { p_attempt_id: String(attemptId) });
+      if (error) { console.warn('Supabase gradeExamAttempt:', error.message); return null; }
+      return Array.isArray(data) ? data[0] || null : data;
+    } catch (e) { console.warn('Supabase gradeExamAttempt:', e); return null; }
+  }
+
+  async saveStudentAnswer(attemptId, questionVersionId, selectedOptionId = null, openAnswerText = null) {
+    if (!this.client || !attemptId || !questionVersionId) return false;
+    try {
+      const payload = {
+        attempt_id: String(attemptId),
+        question_version_id: String(questionVersionId),
+        selected_option_id: selectedOptionId ? String(selectedOptionId) : null,
+        open_answer_text: openAnswerText != null ? String(openAnswerText) : null,
+        answered_at: new Date().toISOString()
+      };
+      const { error } = await this.client
+        .from('student_answers')
+        .upsert(payload, { onConflict: 'attempt_id,question_version_id' });
+      if (error) { console.warn('Supabase saveStudentAnswer:', error.message); return false; }
+      return true;
+    } catch (e) { console.warn('Supabase saveStudentAnswer:', e); return false; }
+  }
+
+  async logAuditEvent(action, entityType, entityId = null, metadata = {}, institutionId = null, actorProfileId = null) {
+    if (!this.client || !action || !entityType) return false;
+    try {
+      const { error } = await this.client.from('audit_logs').insert({
+        institution_id: institutionId,
+        actor_profile_id: actorProfileId,
+        action: String(action),
+        entity_type: String(entityType),
+        entity_id: entityId ? String(entityId) : null,
+        metadata: metadata && typeof metadata === 'object' ? metadata : {}
+      });
+      if (error) { console.warn('Supabase logAuditEvent:', error.message); return false; }
+      return true;
+    } catch (e) { console.warn('Supabase logAuditEvent:', e); return false; }
+  }
+
+  async getCategories(onlyActive = false) {
+    if (!this.client) return [];
+    try {
+      let q = this.client.from('question_categories').select('*').order('display_order', { ascending: true });
+      if (onlyActive) q = q.eq('is_active', true);
+      const { data, error } = await q;
+      if (error) { console.warn('Supabase getCategories:', error.message); return []; }
+      return Array.isArray(data) ? data : [];
+    } catch (e) { console.warn('Supabase getCategories:', e); return []; }
+  }
+
+  async saveCategory(cat) {
+    if (!this.client || !cat || !cat.id) return false;
+    try {
+      const payload = {
+        id: String(cat.id),
+        name: String(cat.name || cat.id),
+        icon: cat.icon || '📚',
+        color: cat.color || '#6366f1',
+        is_active: cat.is_active !== false && cat.active !== false,
+        display_order: Number(cat.display_order ?? cat.order ?? 0),
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await this.client.from('question_categories').upsert(payload, { onConflict: 'id' });
+      if (error) { console.warn('Supabase saveCategory:', error.message); return false; }
+      return true;
+    } catch (e) { console.warn('Supabase saveCategory:', e); return false; }
+  }
+
+  async assignSubjectToGroup(groupId, subjectId) {
+    if (!this.client || !groupId || !subjectId) return false;
+    try {
+      const { error } = await this.client
+        .from('group_subjects')
+        .upsert({ group_id: String(groupId), subject_id: String(subjectId) }, { onConflict: 'group_id,subject_id' });
+      if (error) { console.warn('Supabase assignSubjectToGroup:', error.message); return false; }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async assignExamToSubject(subjectId, examId, assignedBy = null) {
+    if (!this.client || !subjectId || !examId) return false;
+    try {
+      const { error } = await this.client
+        .from('subject_exams')
+        .upsert({ subject_id: String(subjectId), exam_id: String(examId), assigned_by: assignedBy }, { onConflict: 'subject_id,exam_id' });
+      if (error) { console.warn('Supabase assignExamToSubject:', error.message); return false; }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async recoverPasswordByEmail(email) {
+    if (!this.client || !email) return { ok: false, message: 'Correo inválido' };
+    try {
+      const { error } = await this.client.auth.resetPasswordForEmail(String(email).trim(), {
+        redirectTo: window.location.origin + '/#auth'
+      });
+      if (error) return { ok: false, message: error.message };
+      return { ok: true };
+    } catch (e) { return { ok: false, message: e.message }; }
   }
 
   async testConnection() {
@@ -188,6 +466,11 @@ class SupabaseService {
         updated_at: new Date().toISOString()
       };
       await this.client.from('challenges').upsert(row);
+
+      // Persistir también en la estructura normalizada (exams, questions, question_versions, question_options, question_answer_keys)
+      if (!isGov && typeof this.saveNormalizedExam === 'function') {
+        this.saveNormalizedExam(c).catch(() => {});
+      }
 
       // Si es un proyecto de Asistente Inteligente / GovData, respaldar también en govdata_projects
       if (isGov && typeof this.saveGovDataProject === 'function') {
