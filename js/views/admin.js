@@ -1557,16 +1557,26 @@ window.AdminView = {
     const name = document.getElementById('adm-subj-name')?.value.trim();
     if (!name) return alert('Ingresa el nombre de la asignatura.');
     const email = document.getElementById('adm-subj-email')?.value.trim() || grp.institutionDomain || '';
-    const examId = document.getElementById('adm-subj-exam')?.value || '';
+    const examSel = document.getElementById('adm-subj-exam');
+    const examIds = examSel && examSel.multiple
+      ? Array.from(examSel.selectedOptions).map(o => o.value).filter(Boolean)
+      : (examSel?.value ? [examSel.value] : []);
+    const examId = examIds[0] || '';
     const isActive = !!document.getElementById('adm-subj-active')?.checked;
     const icon = document.getElementById('adm-subj-icon')?.value || '💻';
     const code = String(Math.floor(100000 + Math.random() * 900000));
     grp.subjects = Array.isArray(grp.subjects) ? grp.subjects : [];
-    const newSubj = { id: `subj_${Date.now()}`, name, email, examId, isActive, icon, code };
+    const newSubj = { id: `subj_${Date.now()}`, name, email, examId, examIds, isActive, icon, code };
     grp.subjects.push(newSubj);
     if (window.supabaseService && typeof window.supabaseService.saveSubject === 'function') {
       window.supabaseService.saveInstitution(grp);
       window.supabaseService.saveSubject(newSubj, grp.id);
+      if (typeof window.supabaseService.assignSubjectToGroup === 'function') {
+        window.supabaseService.assignSubjectToGroup(grp.id, newSubj.id);
+      }
+      if (typeof window.supabaseService.assignExamToSubject === 'function') {
+        examIds.forEach(exId => window.supabaseService.assignExamToSubject(newSubj.id, exId));
+      }
     }
     try {
       const map = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
