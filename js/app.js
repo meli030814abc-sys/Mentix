@@ -3959,33 +3959,36 @@ class AppRouter {
         }
       } catch (errCodes) {}
 
-      // 1. Consultar API global de retos en Vercel sin caché (con token verificado para filtrado en backend)
       let apiRespondedOk = false;
-      try {
-        const apiBase = this.getApiBase();
-        const res = await fetch(`${apiBase}/api/challenges?t=${Date.now()}&fresh=1`, {
-          cache: 'no-store',
-          headers: this.getAuthHeaders()
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (Array.isArray(json)) {
-            cloudChallenges = json;
-            apiRespondedOk = true;
-          }
-        }
-      } catch (errApi) {
-        console.warn('No se pudo conectar a /api/challenges:', errApi);
-      }
-
-      // 2. Fuente oficial en Supabase si el API no respondió
-      if (!apiRespondedOk && !cloudChallenges && window.supabaseService && typeof window.supabaseService.getChallenges === 'function') {
+      // 1. Fuente oficial de verdad: consultar Supabase directamente primero
+      if (window.supabaseService && typeof window.supabaseService.getChallenges === 'function') {
         try {
           const supaChallenges = await window.supabaseService.getChallenges();
           if (Array.isArray(supaChallenges) && supaChallenges.length > 0) {
             cloudChallenges = supaChallenges;
+            apiRespondedOk = true;
           }
         } catch (e) {}
+      }
+
+      // 2. Consultar API global de retos en Vercel únicamente si Supabase no devolvió datos
+      if (!cloudChallenges) {
+        try {
+          const apiBase = this.getApiBase();
+          const res = await fetch(`${apiBase}/api/challenges?t=${Date.now()}&fresh=1`, {
+            cache: 'no-store',
+            headers: this.getAuthHeaders()
+          });
+          if (res.ok) {
+            const json = await res.json();
+            if (Array.isArray(json)) {
+              cloudChallenges = json;
+              apiRespondedOk = true;
+            }
+          }
+        } catch (errApi) {
+          console.warn('No se pudo conectar a /api/challenges:', errApi);
+        }
       }
 
       // 3. Fallback secundario únicamente si Supabase tampoco devolvió datos
