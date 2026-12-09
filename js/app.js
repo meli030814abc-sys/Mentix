@@ -576,13 +576,8 @@ class AppRouter {
     // Controlar visibilidad del navbar principal (ocultar en lobby-join, game, leaderboard y podium para diseño inmersivo con fondo Mentix completo)
     const navEl = document.getElementById('main-navbar');
     if (navEl) {
-      const isProjectsView = (viewName === 'projects');
-      if (viewName === 'lobby-join' || viewName === 'group-register' || viewName === 'game' || viewName === 'leaderboard' || viewName === 'podium' || viewName === 'slides-poll' || isProjectsView) {
-        navEl.style.display = 'none';
-      } else {
-        navEl.style.display = '';
-        this.updateNavbar();
-      }
+      navEl.style.display = '';
+      this.updateNavbar();
     }
 
     switch (viewName) {
