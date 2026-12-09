@@ -576,7 +576,7 @@ class AppRouter {
     // Controlar visibilidad del navbar principal (ocultar en lobby-join, game, leaderboard y podium para diseño inmersivo con fondo Mentix completo)
     const navEl = document.getElementById('main-navbar');
     if (navEl) {
-      navEl.style.display = '';
+      navEl.style.display = 'flex';
       this.updateNavbar();
     }
 
