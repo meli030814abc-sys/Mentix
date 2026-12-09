@@ -336,6 +336,27 @@ class SupabaseService {
     } catch (e) { return { ok: false, message: e.message }; }
   }
 
+  async getChallenges() {
+    if (!this.client) return [];
+    try {
+      const { data, error } = await this.client
+        .from('challenges')
+        .select('*')
+        .eq('is_public', true)
+        .order('created_at', { ascending: false });
+      if (error) { console.warn('Supabase getChallenges:', error.message); return []; }
+      return (Array.isArray(data) ? data : []).map(r => ({
+        ...r,
+        categoryName: r.category_name || r.categoryName || 'General',
+        authorAvatar: r.author_avatar || r.authorAvatar || '👨‍🏫',
+        timePerQuestion: r.time_per_question ?? r.timePerQuestion ?? 20,
+        pointsStandard: r.points_standard ?? r.pointsStandard ?? 1000,
+        isPublic: r.is_public !== false,
+        questions: Array.isArray(r.questions) ? r.questions : []
+      }));
+    } catch (e) { console.warn('Supabase getChallenges:', e); return []; }
+  }
+
   async testConnection() {
     if (!this.client) {
       this.isConnected = false;
