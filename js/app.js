@@ -3538,7 +3538,7 @@ class AppRouter {
   getApiBase() {
     const h = (window.location.hostname || '').toLowerCase();
     if (h.endsWith('vercel.app') || h.endsWith('netlify.app')) return '';
-    return 'https://mentix-beta.vercel.app';
+    return 'https://mentix-alpha.vercel.app';
   }
 
   resolveMentixAssetUrl(url) {
