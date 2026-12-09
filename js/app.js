@@ -194,7 +194,7 @@ class AppRouter {
       if (window.ProjectsView) {
         window.ProjectsView.viewMode = 'list';
         const navEl = document.getElementById('main-navbar');
-        if (navEl) navEl.style.display = 'none';
+        if (navEl) navEl.style.display = 'flex';
         document.body.classList.add('projects-pure-white-theme');
         window.ProjectsView.render();
       }
@@ -254,7 +254,7 @@ class AppRouter {
             } else {
               window.ProjectsView.viewMode = 'list';
               const navEl = document.getElementById('main-navbar');
-              if (navEl) navEl.style.display = 'none';
+              if (navEl) navEl.style.display = 'flex';
               document.body.classList.add('projects-pure-white-theme');
               window.ProjectsView.render();
             }
