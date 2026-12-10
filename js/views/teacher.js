@@ -927,6 +927,9 @@ window.TeacherView = {
                 </button>
               </div>
             ` : myGroups.map(grp => {
+              if (window.AdminView && typeof window.AdminView.renderInstitutionCard === 'function') {
+                return window.AdminView.renderInstitutionCard(grp);
+              }
               const students = (grp.students || []).slice().sort((a, b) => (b.points || 0) - (a.points || 0));
               const accessCode = grp.accessCode || 'Sin código';
               const assignedExams = this.getGroupAssignedExams(grp);
