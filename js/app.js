@@ -576,7 +576,7 @@ class AppRouter {
     // Controlar visibilidad del navbar principal (ocultar en lobby-join, game, leaderboard y podium para diseño inmersivo con fondo Mentix completo)
     const navEl = document.getElementById('main-navbar');
     if (navEl) {
-      navEl.style.display = 'flex';
+      navEl.style.display = (viewName === 'group-register') ? 'none' : 'flex';
       this.updateNavbar();
     }
 
@@ -1014,6 +1014,11 @@ class AppRouter {
     this.currentView = 'game';
     document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
     const nav = document.getElementById('main-navbar');
+    if (nav) {
+      nav.style.display = 'flex';
+      nav.style.visibility = 'visible';
+      nav.style.opacity = '1';
+    }
     if (nav) nav.style.display = 'flex';
     document.body.classList.remove('projects-pure-white-theme');
 
@@ -1991,7 +1996,18 @@ class AppRouter {
       if (clean.length < 4) return this.groupWizSetError('⚠️ Escribe el código de grupo que te dio tu profesor.');
       const btn = document.getElementById('gw-next-btn');
       if (btn) { btn.disabled = true; btn.textContent = 'Buscando grupo...'; }
-      const grp = await this.findGroupByCode(clean);
+      let grp = await this.findGroupByCode(clean);
+      if (!grp) {
+        try {
+          const adm = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+          const map = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
+          for (const g of adm) {
+            const subjs = (Array.isArray(g.subjects) && g.subjects.length) ? g.subjects : (Array.isArray(map[g.id]) ? map[g.id] : []);
+            const hit = subjs.find(s => String(s.code || '').replace(/\D/g, '') === clean);
+            if (hit) { grp = { ...g, matchedSubject: hit, institutionDomain: hit.email || g.institutionDomain }; break; }
+          }
+        } catch (e) {}
+      }
       if (btn) { btn.disabled = false; btn.textContent = 'Siguiente →'; }
       if (!grp) return this.groupWizSetError('⚠️ No encontramos ningún grupo con ese código. Verifica con tu profesor.');
       w.group = grp;
@@ -2518,8 +2534,37 @@ class AppRouter {
           }
         } catch (e) {}
       }
+      if (window.supabaseService && typeof window.supabaseService.getInstitutions === 'function') {
+        try {
+          const supaInsts = await window.supabaseService.getInstitutions();
+          if (Array.isArray(supaInsts) && supaInsts.length > 0 && Array.isArray(window.appState?.adminGroups)) {
+            window.appState.adminGroups.forEach(g => {
+              const match = supaInsts.find(si => String(si.id) === String(g.id));
+              if (match && match.logo_url) g.logoUrl = match.logo_url;
+            });
+          }
+        } catch (e) {}
+      }
       if (Array.isArray(adminGroupsList)) {
+        const prevMap = {};
+        (Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : []).forEach(pg => {
+          if (pg && pg.id && pg.logoUrl) prevMap[String(pg.id)] = pg.logoUrl;
+        });
+        adminGroupsList.forEach(g => {
+          if (g && g.id && !g.logoUrl && prevMap[String(g.id)]) g.logoUrl = prevMap[String(g.id)];
+        });
         window.appState.adminGroups = adminGroupsList;
+        if (window.supabaseService && typeof window.supabaseService.getInstitutions === 'function') {
+          try {
+            const supaInsts = await window.supabaseService.getInstitutions();
+            if (Array.isArray(supaInsts)) {
+              window.appState.adminGroups.forEach(g => {
+                const match = supaInsts.find(si => String(si.id) === String(g.id));
+                if (match && match.logo_url) g.logoUrl = match.logo_url;
+              });
+            }
+          } catch (e) {}
+        }
         if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
         if (this.currentView === 'home' && window.HomeView && typeof window.HomeView.render === 'function') {
           window.HomeView.render();

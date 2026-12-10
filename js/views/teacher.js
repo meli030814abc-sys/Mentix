@@ -118,7 +118,17 @@ window.TeacherView = {
   // Devuelve los grupos creados por el docente actual
   getTeacherGroups() {
     const groups = window.appState?.groups || [];
-    return groups.filter(g => g && (this.isOwnedByCurrentTeacher(g) || g.createdByAdmin || g.isInstitutional || g.type === 'institutional_code'));
+    const own = groups.filter(g => g && (this.isOwnedByCurrentTeacher(g) || g.createdByAdmin || g.isInstitutional || g.type === 'institutional_code'));
+    const adminGroups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    const seen = new Set(own.map(g => String(g.id)));
+    const merged = [...own];
+    adminGroups.forEach(ag => {
+      if (ag && !seen.has(String(ag.id))) {
+        seen.add(String(ag.id));
+        merged.push(ag);
+      }
+    });
+    return merged;
   },
 
   // Genera un código numérico de 6 dígitos único para el grupo

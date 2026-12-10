@@ -72,8 +72,64 @@ class SupabaseService {
         owner_id: String(inst.ownerId || ''),
         owner_email: String(inst.ownerEmail || '').toLowerCase()
       });
+      const logo = inst.logoUrl || inst.logo_url || '';
+      if (logo) {
+        try {
+          await this.client.from('institution_logos').insert({
+            institution_id: String(inst.id),
+            logo_url: logo,
+            is_current: true
+          });
+        } catch (e) {}
+      }
       return true;
     } catch (e) { console.warn('Supabase saveInstitution:', e); return false; }
+  }
+
+  async getInstitutions() {
+    if (!this.client) return [];
+    try {
+      const { data, error } = await this.client.from('institutions').select('*');
+      if (error) return [];
+      return Array.isArray(data) ? data : [];
+    } catch (e) { return []; }
+  }
+
+  async findGroupOrSubjectByCode(code) {
+    if (!this.client || !code) return null;
+    const clean = String(code).trim();
+    try {
+      const { data: subj } = await this.client
+        .from('subjects')
+        .select('*')
+        .eq('access_code', clean)
+        .limit(1)
+        .maybeSingle();
+      if (subj) {
+        const { data: inst } = await this.client
+          .from('institutions')
+          .select('*')
+          .eq('id', subj.institution_id)
+          .limit(1)
+          .maybeSingle();
+        return {
+          id: inst?.id || subj.institution_id,
+          name: inst?.name || subj.name,
+          institutionDomain: inst?.domain || '',
+          matchedSubject: subj
+        };
+      }
+      const { data: instByCode } = await this.client
+        .from('institutions')
+        .select('*')
+        .eq('code', clean)
+        .limit(1)
+        .maybeSingle();
+      if (instByCode) {
+        return { id: instByCode.id, name: instByCode.name, institutionDomain: instByCode.domain || '' };
+      }
+      return null;
+    } catch (e) { return null; }
   }
 
   async saveSubject(subj, institutionId) {
@@ -334,6 +390,50 @@ class SupabaseService {
       if (error) return { ok: false, message: error.message };
       return { ok: true };
     } catch (e) { return { ok: false, message: e.message }; }
+  }
+
+  async findProfileByEmail(email) {
+    if (!this.client || !email) return null;
+    try {
+      const { data, error } = await this.client
+        .from('profiles')
+        .select('id, name, full_name, username, email, avatar, role')
+        .ilike('email', String(email).trim())
+        .limit(1)
+        .maybeSingle();
+      if (error || !data) return null;
+      return data;
+    } catch (e) { return null; }
+  }
+
+  async sendSubjectInvitation(inv) {
+    if (!this.client || !inv || !inv.studentEmail || !inv.subjectId) return false;
+    try {
+      const { error } = await this.client.from('subject_invitations').upsert({
+        institution_id: String(inv.institutionId || 'mentix_default'),
+        group_id: String(inv.groupId || ''),
+        subject_id: String(inv.subjectId),
+        subject_name: String(inv.subjectName || 'Asignatura'),
+        student_profile_id: inv.studentProfileId || null,
+        student_email: String(inv.studentEmail).trim().toLowerCase(),
+        status: 'pending'
+      }, { onConflict: 'subject_id,student_email' });
+      if (error) { console.warn('Supabase sendSubjectInvitation:', error.message); return false; }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async getStudentInvitations(email) {
+    if (!this.client || !email) return [];
+    try {
+      const { data, error } = await this.client
+        .from('subject_invitations')
+        .select('*')
+        .ilike('student_email', String(email).trim())
+        .order('created_at', { ascending: false });
+      if (error) return [];
+      return Array.isArray(data) ? data : [];
+    } catch (e) { return []; }
   }
 
   async getChallenges() {
