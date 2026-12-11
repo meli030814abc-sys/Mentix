@@ -1022,9 +1022,12 @@ class AppRouter {
     if (nav) nav.style.display = 'flex';
     document.body.classList.remove('projects-pure-white-theme');
 
+    const curU = window.appState?.currentUser;
+    const curRole = String(curU?.role || '').toLowerCase().trim();
+    const isStu = !!curU && !['teacher', 'docente', 'profesor', 'admin', 'administrador'].includes(curRole) && curU.isAdmin !== true;
     const container = document.getElementById('view-game');
-    if (!container) {
-      this.navigate('home', {}, false);
+    if (!container || isStu) {
+      this.navigate('home', {}, true);
       return;
     }
     container.classList.add('active');
@@ -1879,6 +1882,9 @@ class AppRouter {
         }
         u.groupId = grp.id;
         u.groupCode = code;
+        if (window.supabaseService && typeof window.supabaseService.enrollStudentInSubject === 'function') {
+          window.supabaseService.enrollStudentInSubject(grp.subjectId || grp.id, u);
+        }
         if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
       }
     }
@@ -2007,6 +2013,9 @@ class AppRouter {
             if (hit) { grp = { ...g, matchedSubject: hit, institutionDomain: hit.email || g.institutionDomain }; break; }
           }
         } catch (e) {}
+      }
+      if (!grp && window.supabaseService && typeof window.supabaseService.findGroupOrSubjectByCode === 'function') {
+        grp = await window.supabaseService.findGroupOrSubjectByCode(clean);
       }
       if (btn) { btn.disabled = false; btn.textContent = 'Siguiente →'; }
       if (!grp) return this.groupWizSetError('⚠️ No encontramos ningún grupo con ese código. Verifica con tu profesor.');
@@ -2547,11 +2556,14 @@ class AppRouter {
       }
       if (Array.isArray(adminGroupsList)) {
         const prevMap = {};
+        const prevIconMap = {};
         (Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : []).forEach(pg => {
           if (pg && pg.id && pg.logoUrl) prevMap[String(pg.id)] = pg.logoUrl;
+          if (pg && pg.id && pg.iconUrl) prevIconMap[String(pg.id)] = pg.iconUrl;
         });
         adminGroupsList.forEach(g => {
           if (g && g.id && !g.logoUrl && prevMap[String(g.id)]) g.logoUrl = prevMap[String(g.id)];
+          if (g && g.id && !g.iconUrl && prevIconMap[String(g.id)]) g.iconUrl = prevIconMap[String(g.id)];
         });
         window.appState.adminGroups = adminGroupsList;
         if (window.supabaseService && typeof window.supabaseService.getInstitutions === 'function') {
@@ -2561,6 +2573,7 @@ class AppRouter {
               window.appState.adminGroups.forEach(g => {
                 const match = supaInsts.find(si => String(si.id) === String(g.id));
                 if (match && match.logo_url) g.logoUrl = match.logo_url;
+                if (match && match.icon_url) g.iconUrl = match.icon_url;
               });
             }
           } catch (e) {}
@@ -2635,7 +2648,26 @@ class AppRouter {
       return [];
     }
     const adminGroups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
-    return adminGroups.filter(grp => grp && grp.isActive !== false && this.matchInstitutionalDomain(u.email, grp.institutionDomain));
+    const uGroupId = String(u.groupId || '').trim();
+    const uGroupCode = String(u.groupCode || '').toUpperCase().trim();
+    const uId = String(u.id || '').trim();
+    const uEmail = String(u.email || '').toLowerCase().trim();
+
+    // Filtrar estrictamente por la asignatura/grupo del estudiante (no por toda la institución)
+    if (uGroupId || uGroupCode) {
+      return adminGroups.filter(grp => {
+        if (!grp || grp.isActive === false) return false;
+        const gId = String(grp.id || '').trim();
+        const gCode = String(grp.accessCode || grp.code || '').toUpperCase().trim();
+        return (uGroupId && gId === uGroupId) || (uGroupCode && gCode === uGroupCode);
+      });
+    }
+
+    return adminGroups.filter(grp => {
+      if (!grp || grp.isActive === false) return false;
+      const students = Array.isArray(grp.students) ? grp.students : [];
+      return students.some(s => s && ((uId && String(s.id || '').trim() === uId) || (uEmail && String(s.email || '').toLowerCase().trim() === uEmail)));
+    });
   }
 
   isChallengeInstitutionalExclusive(c) {
@@ -3016,6 +3048,21 @@ class AppRouter {
     }
   }
 
+  async handleRecoverPassword() {
+    const prefill = (document.getElementById('login-email')?.value || '').trim();
+    const email = (prompt('📧 Ingresa tu correo registrado para enviarte el enlace de recuperación:', prefill) || '').trim().toLowerCase();
+    if (!email) return;
+    if (!window.supabaseService || typeof window.supabaseService.recoverPasswordByEmail !== 'function') {
+      return alert('❌ Sin conexión con Supabase para recuperar contraseña.');
+    }
+    const res = await window.supabaseService.recoverPasswordByEmail(email);
+    if (res && res.ok) {
+      alert(`✅ Se envió un enlace de recuperación a ${email}. Revisa tu bandeja de entrada o spam.`);
+    } else {
+      alert(`⚠️ No se pudo enviar el correo: ${res?.message || 'verifica que el correo esté registrado.'}`);
+    }
+  }
+
   async handleLogin(e) {
     e.preventDefault();
     const id = document.getElementById('login-email').value.trim().toLowerCase();
@@ -3024,6 +3071,30 @@ class AppRouter {
     let user = window.appState.users.find(u =>
       (u.email && u.email.toLowerCase() === id) || (u.username && u.username.toLowerCase() === id)
     );
+    if (!user && window.supabaseService?.client) {
+      try {
+        const { data: prof } = await window.supabaseService.client
+          .from('profiles')
+          .select('*')
+          .or(`email.ilike.${id},username.ilike.${id}`)
+          .limit(1)
+          .maybeSingle();
+        if (prof) {
+          user = {
+            id: prof.id,
+            name: prof.full_name || prof.name || prof.username || 'Usuario',
+            username: prof.username || prof.email,
+            email: prof.email,
+            role: prof.role || 'student',
+            avatar: prof.avatar || '🦊',
+            passwordHash: prof.password_hash || prof.passwordHash || '',
+            isBlocked: !!prof.is_blocked
+          };
+          if (!Array.isArray(window.appState.users)) window.appState.users = [];
+          window.appState.users.push(user);
+        }
+      } catch (err) {}
+    }
     // Verificar en la nube si esta cuenta fue eliminada definitivamente por el Administrador
     if (user) {
       try {
@@ -3243,6 +3314,9 @@ class AppRouter {
       }
       newUser.groupId = matchedGroup.id;
       newUser.groupCode = matchedGroup.accessCode;
+      if (window.supabaseService && typeof window.supabaseService.enrollStudentInSubject === 'function') {
+        window.supabaseService.enrollStudentInSubject(matchedGroup.subjectId || matchedGroup.id, newUser);
+      }
       try {
         localStorage.setItem('mentix_student_group_code', matchedGroup.accessCode);
         if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);

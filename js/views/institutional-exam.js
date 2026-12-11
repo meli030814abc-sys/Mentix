@@ -99,9 +99,11 @@ window.InstitutionalExamView = {
   start(challenge, options = {}) {
     this.stopTimer();
     this.fromGroup = !!(options && options.fromGroup);
-    this.availableExams = (Array.isArray(options.availableExams) && options.availableExams.length)
+    this.isLoadingExams = !!(options && options.isLoading);
+    const isPlaceholder = !challenge || String(challenge.id || '').startsWith('pending_') || challenge.id === 'student_portal';
+    this.availableExams = Array.isArray(options.availableExams)
       ? options.availableExams
-      : (challenge ? [challenge] : []);
+      : (!isPlaceholder ? [challenge] : []);
     this.setupExam(challenge);
     this.activeTab = 'exam';
     // Flujo: lista de exámenes disponibles → pantalla "¿Estás listo?" → examen en curso
@@ -110,6 +112,11 @@ window.InstitutionalExamView = {
     // Ocultar navbar global para experiencia limpia tipo portal de evaluación
     const nav = document.getElementById('main-navbar');
     if (nav) nav.style.display = 'none';
+    const vg = document.getElementById('view-game');
+    if (vg) {
+      document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
+      vg.classList.add('active');
+    }
 
     this.injectStyles();
     if (this.phase === 'exam') this.startTimer();
@@ -255,13 +262,18 @@ window.InstitutionalExamView = {
       const desc = ex.description || ex.shortDescription || 'Evalúa tus conocimientos con esta prueba institucional. Lee las instrucciones y presenta tu examen cuando estés listo(a).';
       const cover = ex.banner || ex.mainImage || ex.image || 'assets/projects_ui/card_data_gov.png';
       const canStart = qCount > 0;
+      const examHist = this.getHistory().filter(h => String(h.examId) === String(ex.id));
+      const maxAttempts = Math.max(1, Number(ex.maxAttempts || ex.max_attempts || 1));
+      const attemptsUsed = examHist.length;
+      const isCompleted = attemptsUsed >= maxAttempts;
+      const lastAttempt = examHist[0] || null;
       return `
         <div class="ieval-exam-card">
           <div class="ieval-exam-cover">
             <img src="${esc(cover)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/projects_ui/card_data_gov.png';" />
           </div>
           <div class="ieval-exam-body">
-            <span class="ieval-exam-badge">🎓 Examen institucional</span>
+            <span class="ieval-exam-badge">🎓 Examen institucional${lastAttempt ? ` · Nota: ${lastAttempt.pct}%` : ''}</span>
             <h3 class="ieval-exam-title">${esc(title)}</h3>
             <p class="ieval-exam-desc">${esc(desc)}</p>
             <div class="ieval-exam-meta">
@@ -277,32 +289,66 @@ window.InstitutionalExamView = {
                 ${this.metaIcon('cal')}
                 <div><span>Disponible hasta</span><strong>${esc(this.formatAvailableUntil(ex))}</strong></div>
               </div>
+              <div class="ieval-exam-meta-item">
+                ${this.metaIcon('doc')}
+                <div><span>Intentos</span><strong>${attemptsUsed} / ${maxAttempts}</strong></div>
+              </div>
             </div>
           </div>
           <div class="ieval-exam-action">
-            <button type="button" class="ieval-present-btn" ${canStart ? '' : 'disabled'} onclick="window.InstitutionalExamView.selectExamToPresent(${idx})">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z"/></svg>
-              <span>${canStart ? 'Presentar<br/>examen' : 'Próximamente'}</span>
-            </button>
+            ${isCompleted ? `
+              <button type="button" class="ieval-present-btn" style="background:linear-gradient(135deg,#059669,#0d9488);" onclick="window.InstitutionalExamView.setTab('results')">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Consultar<br/>evaluación</span>
+              </button>
+            ` : `
+              <button type="button" class="ieval-present-btn" ${canStart ? '' : 'disabled'} onclick="window.InstitutionalExamView.selectExamToPresent(${idx})">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z"/></svg>
+                <span>${canStart ? 'Presentar<br/>examen' : 'Próximamente'}</span>
+              </button>
+            `}
           </div>
         </div>
       `;
     }).join('');
 
+    const subjectNames = [...new Set(exams.map(e => e && e._groupName).filter(Boolean))];
+    if (subjectNames.length === 0 && this.challenge && this.challenge._groupName) {
+      subjectNames.push(this.challenge._groupName);
+    }
+    const neonGrads = [
+      'linear-gradient(90deg, #7c3aed 0%, #2563eb 55%, #06b6d4 100%)',
+      'linear-gradient(90deg, #059669 0%, #0d9488 55%, #10b981 100%)',
+      'linear-gradient(90deg, #db2777 0%, #e11d48 55%, #f97316 100%)',
+      'linear-gradient(90deg, #d97706 0%, #ea580c 55%, #f59e0b 100%)'
+    ];
+    const subjectTitleHtml = subjectNames.map((name, idx) => {
+      const safe = String(name).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+      const grad = neonGrads[idx % neonGrads.length];
+      return `<span style="background:${grad}; -webkit-background-clip:text; -webkit-text-fill-color:transparent;">${safe}</span>`;
+    }).join('<span style="color:#64748b; -webkit-text-fill-color:#64748b;">, </span>');
     return `
-      <div class="ieval-list-head">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#5b3fd6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="16" height="17" rx="2.4"/><path d="M9 4.5V3.2h6v1.3"/><path d="m8.6 13.4 2.4 2.4 4.6-4.9"/></svg>
-        <h2>Exámenes disponibles</h2>
-        <span class="ieval-count-pill">${exams.length}</span>
+      <div class="ieval-list-head" style="align-items:baseline; flex-wrap:wrap; gap:10px;">
+        <svg style="align-self:center;" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#5b3fd6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="16" height="17" rx="2.4"/><path d="M9 4.5V3.2h6v1.3"/><path d="m8.6 13.4 2.4 2.4 4.6-4.9"/></svg>
+        ${subjectNames.length > 0
+          ? `<h2 style="font-size:2.05rem; font-weight:900; letter-spacing:-0.02em; margin:0; line-height:1.15; filter:drop-shadow(0 2px 10px rgba(124,58,237,0.18));">${subjectTitleHtml}</h2><span style="font-size:1.05rem; font-weight:600; color:#475569;">· Exámenes disponibles</span>`
+          : `<h2 style="margin:0;">Exámenes disponibles</h2>`}
+        <span class="ieval-count-pill" style="align-self:center;">${exams.length}</span>
       </div>
       <div class="ieval-list-divider"></div>
-      ${exams.length === 0 ? `
+      ${exams.length === 0 ? (this.isLoadingExams ? `
+        <div class="ieval-card" style="text-align:center; padding:2.5rem 1.5rem;">
+          <div style="font-size:2.2rem; margin-bottom:0.6rem;">⏳</div>
+          <h3 style="margin:0 0 0.4rem;">Cargando tus exámenes...</h3>
+          <p style="color:#64748b; margin:0;">Consultando tu asignatura en la base de datos.</p>
+        </div>
+      ` : `
         <div class="ieval-card" style="text-align:center; padding:2.5rem 1.5rem;">
           <div style="font-size:2.4rem; margin-bottom:0.6rem;">📭</div>
           <h3 style="margin:0 0 0.4rem;">No tienes exámenes disponibles por ahora</h3>
           <p style="color:#64748b; margin:0;">Cuando tu administrador o docente habilite un examen aparecerá aquí.</p>
         </div>
-      ` : `<div class="ieval-exam-list">${cards}</div>`}
+      `) : `<div class="ieval-exam-list">${cards}</div>`}
     `;
   },
 
@@ -1218,6 +1264,9 @@ window.InstitutionalExamView = {
           <button type="button" class="ieval-nav-btn ${this.activeTab === 'certificates' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('certificates')">
             ${this.navIcon('award')}<span>Certificados</span>
           </button>
+          <button type="button" class="ieval-nav-btn ${this.activeTab === 'invitations' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('invitations')">
+            ${this.navIcon('mail')}<span>Invitaciones</span>
+          </button>
           <button type="button" class="ieval-nav-btn ${this.activeTab === 'help' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('help')">
             ${this.navIcon('help')}<span>Ayuda</span>
           </button>
@@ -1280,7 +1329,7 @@ window.InstitutionalExamView = {
           <div class="ieval-hero-v2">
             <div class="ieval-hero-v2-left">
               <div class="ieval-hero-v2-avatar">
-                <img src="assets/evalpro_hero_char.jpg?v=2" alt="Estudiante" />
+                <img src="assets/student_portal_banner_group.jpg" alt="Estudiantes" style="object-fit:cover;object-position:left center;" />
               </div>
               <div class="ieval-hero-v2-copy">
                 <div class="ieval-hero-v2-pill">
@@ -1310,6 +1359,7 @@ window.InstitutionalExamView = {
           ${this.activeTab === 'results' ? this.renderResultsTab(examTitle) : ''}
           ${this.activeTab === 'history' ? this.renderHistoryTab() : ''}
           ${this.activeTab === 'certificates' ? this.renderCertificatesTab(userName) : ''}
+          ${this.activeTab === 'invitations' ? this.renderInvitationsTab() : ''}
           ${this.activeTab === 'help' ? this.renderHelpTab(examTitle, total) : ''}
         </main>
       </div>
@@ -1608,6 +1658,102 @@ window.InstitutionalExamView = {
     `;
   },
 
+  renderInvitationsTab() {
+    setTimeout(() => this.loadPendingInvitations(), 0);
+    return `
+      <div class="ieval-card" style="max-width:760px; margin:0 auto;">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:1.25rem;">
+          <div style="width:46px; height:46px; border-radius:14px; background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            ${this.navIcon('mail')}
+          </div>
+          <div>
+            <h2 style="margin:0; font-size:1.35rem; font-weight:800; color:#0f172a;">Invitaciones a asignaturas</h2>
+            <p style="margin:2px 0 0; color:#64748b; font-size:0.92rem;">Acepta o rechaza las invitaciones enviadas por tus docentes.</p>
+          </div>
+        </div>
+        <div id="ieval-invitations-list">
+          <div style="padding:1.5rem; text-align:center; color:#64748b;">⏳ Cargando invitaciones...</div>
+        </div>
+      </div>
+    `;
+  },
+
+  async loadPendingInvitations() {
+    const listEl = document.getElementById('ieval-invitations-list');
+    if (!listEl) return;
+    const u = window.appState?.currentUser || {};
+    const email = String(u.email || '').toLowerCase().trim();
+    if (!email || !window.supabaseService?.client) {
+      listEl.innerHTML = `<div style="padding:1.5rem; text-align:center; color:#64748b;">📭 No tienes invitaciones pendientes por ahora.</div>`;
+      return;
+    }
+    try {
+      const { data: invites, error } = await window.supabaseService.client
+        .from('subject_invitations')
+        .select('*')
+        .eq('student_email', email)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
+      if (error || !Array.isArray(invites) || invites.length === 0) {
+        listEl.innerHTML = `<div style="padding:1.5rem; text-align:center; color:#64748b;">📭 No tienes invitaciones pendientes por ahora.</div>`;
+        return;
+      }
+      const subjIds = [...new Set(invites.map(i => String(i.subject_id || '')).filter(Boolean))];
+      let subjMap = {};
+      if (subjIds.length > 0) {
+        const { data: subjs } = await window.supabaseService.client
+          .from('subjects')
+          .select('id, name, level, access_code')
+          .in('id', subjIds);
+        if (Array.isArray(subjs)) subjs.forEach(s => { subjMap[String(s.id)] = s; });
+      }
+      listEl.innerHTML = invites.map(inv => {
+        const subj = subjMap[String(inv.subject_id)] || {};
+        const sName = String(subj.name || inv.subject_name || 'Nueva Asignatura').replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+        const sLevel = String(subj.level || 'Asignatura').replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; padding:1rem 1.25rem; border:1.5px solid #e2e8f0; border-radius:16px; margin-bottom:0.85rem; background:#f8fafc;">
+            <div>
+              <div style="font-size:1.1rem; font-weight:800; color:#0f172a;">${sName}</div>
+              <div style="font-size:0.85rem; color:#64748b; margin-top:2px;">${sLevel} · Invitación pendiente</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" onclick="window.InstitutionalExamView.respondInvitation('${inv.id}', '${inv.subject_id}', true)" style="padding:0.6rem 1.2rem; border-radius:10px; border:none; background:linear-gradient(135deg,#6366f1,#7c3aed); color:#fff; font-weight:700; cursor:pointer;">Unirse</button>
+              <button type="button" onclick="window.InstitutionalExamView.respondInvitation('${inv.id}', '${inv.subject_id}', false)" style="padding:0.6rem 1.1rem; border-radius:10px; border:1.5px solid #cbd5e1; background:#fff; color:#475569; font-weight:700; cursor:pointer;">Rechazar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } catch (e) {
+      listEl.innerHTML = `<div style="padding:1.5rem; text-align:center; color:#64748b;">📭 No tienes invitaciones pendientes por ahora.</div>`;
+    }
+  },
+
+  async respondInvitation(inviteId, subjectId, accept) {
+    if (!window.supabaseService?.client) return;
+    const u = window.appState?.currentUser || {};
+    try {
+      await window.supabaseService.client
+        .from('subject_invitations')
+        .update({ status: accept ? 'accepted' : 'rejected' })
+        .eq('id', inviteId);
+      if (accept) {
+        if (typeof window.supabaseService.enrollStudentInSubject === 'function') {
+          await window.supabaseService.enrollStudentInSubject(subjectId, u);
+        }
+        const res = await window.supabaseService.getAssignedExamsForStudentSubject('', subjectId, u.email || '');
+        u.groupId = subjectId;
+        if (res?.subject?.access_code) u.groupCode = res.subject.access_code;
+        if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+        const examsList = Array.isArray(res?.exams) ? res.exams : [];
+        const fallbackObj = examsList[0] || { id: 'pending_empty', title: res?.subject?.name || 'Asignatura', _groupName: res?.subject?.name || 'Asignatura', questions: [] };
+        this.start(fallbackObj, { fromGroup: true, availableExams: examsList, isLoading: false });
+      } else {
+        this.loadPendingInvitations();
+      }
+    } catch (e) {}
+  },
+
   navIcon(name) {
     const common = 'width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ieval-nav-ico" aria-hidden="true"';
     switch (name) {
@@ -1615,6 +1761,7 @@ window.InstitutionalExamView = {
       case 'chart': return `<svg ${common}><path d="M3.5 20.5h17"/><rect x="4.5" y="12" width="3" height="6.5" rx="0.6"/><rect x="10.5" y="8" width="3" height="10.5" rx="0.6"/><rect x="16.5" y="4" width="3" height="14.5" rx="0.6"/></svg>`;
       case 'clock': return `<svg ${common}><circle cx="12" cy="12" r="9.5"/><path d="M12 6.8V12l3.6 2.2"/></svg>`;
       case 'award': return `<svg ${common}><circle cx="12" cy="9.2" r="5.7"/><path d="m8.7 13.8-1.5 7 4.8-2.6 4.8 2.6-1.5-7"/><path d="m10 9.3 1.4 1.4 2.7-2.9"/></svg>`;
+      case 'mail': return `<svg ${common}><rect x="2.5" y="4.5" width="19" height="15" rx="2.8"/><path d="m21 7-9 5.8L3 7"/></svg>`;
       case 'help': return `<svg ${common}><circle cx="12" cy="12" r="9.5"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1-1.3 2"/><circle cx="12" cy="16.9" r="0.6" fill="currentColor"/></svg>`;
       case 'logout': return `<svg ${common}><path d="M9.5 20.5H5.2a1.7 1.7 0 0 1-1.7-1.7V5.2a1.7 1.7 0 0 1 1.7-1.7h4.3"/><path d="m16 16.6 4.6-4.6L16 7.4"/><path d="M20.6 12H9.5"/></svg>`;
       default: return '';
@@ -1653,12 +1800,12 @@ window.InstitutionalExamView = {
       return TIERS.find(t => p >= t.min && p <= t.max) || TIERS[TIERS.length - 1];
     };
 
-    const hexBadge = (t, centerTitle, size = 350, certData = null) => {
+    const hexBadge = (t, centerTitle, size = 400, certData = null) => {
       const h = Math.round(size * 1.15);
       if (certData) {
         const grade10 = (Number(certData.pct || 0) / 10).toFixed(1);
         const crown3D = `<svg width="44" height="32" viewBox="0 0 48 34" style="filter:drop-shadow(0 5px 6px rgba(0,0,0,0.5));"><defs><linearGradient id="cg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="35%" stop-color="#fde047"/><stop offset="75%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient><radialGradient id="cgGem" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1d4ed8"/></radialGradient></defs><path d="M5 25L2 8l12 9 10-13 10 13 12-9-3 17H5z" fill="url(#cg1)" stroke="#fef9c3" stroke-width="1.4" stroke-linejoin="round"/><rect x="5" y="25" width="38" height="5" rx="2.5" fill="url(#cg1)" stroke="#fef08a" stroke-width="1"/><circle cx="24" cy="17" r="2.6" fill="url(#cgGem)"/><circle cx="13" cy="20" r="2" fill="url(#cgGem)"/><circle cx="35" cy="20" r="2" fill="url(#cgGem)"/></svg>`;
-        const brain3D = `<svg width="36" height="32" viewBox="0 0 40 36" style="filter:drop-shadow(0 5px 6px rgba(0,0,0,0.5));"><defs><radialGradient id="brL" cx="32%" cy="28%" r="70%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="40%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient><radialGradient id="brR" cx="32%" cy="28%" r="70%"><stop offset="0%" stop-color="#fae8ff"/><stop offset="40%" stop-color="#c084fc"/><stop offset="100%" stop-color="#701a75"/></radialGradient></defs><path d="M19.5 5C14.5 5 11 8 10.5 12 6.8 12.8 4.5 15.8 4.5 19.5c0 3 1.8 5.5 4.4 6.7.5 3.2 3.3 5.3 6.6 5.3 1.6 0 3-.6 4-1.6V5z" fill="url(#brL)" stroke="#e0f2fe" stroke-width="1.2"/><path d="M20.5 5C25.5 5 29 8 29.5 12c3.7.8 6 3.8 6 7.5 0 3-1.8 5.5-4.4 6.7-.5 3.2-3.3 5.3-6.6 5.3-1.6 0-3-.6-4-1.6V5z" fill="url(#brR)" stroke="#fae8ff" stroke-width="1.2"/><path d="M12.5 14.5c2 .6 3.2 2 3.2 3.8M11 21.5c1.8-.4 3.2.5 3.8 2M27.5 14.5c-2 .6-3.2 2-3.2 3.8M29 21.5c-1.8-.4-3.2.5-3.8 2" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.85"/></svg>`;
+        const brain3D = `<svg width="46" height="40" viewBox="0 0 40 36" style="filter:drop-shadow(0 5px 8px rgba(0,0,0,0.55));"><defs><radialGradient id="brL" cx="32%" cy="28%" r="70%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="40%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient><radialGradient id="brR" cx="32%" cy="28%" r="70%"><stop offset="0%" stop-color="#fae8ff"/><stop offset="40%" stop-color="#c084fc"/><stop offset="100%" stop-color="#701a75"/></radialGradient></defs><path d="M19.5 5C14.5 5 11 8 10.5 12 6.8 12.8 4.5 15.8 4.5 19.5c0 3 1.8 5.5 4.4 6.7.5 3.2 3.3 5.3 6.6 5.3 1.6 0 3-.6 4-1.6V5z" fill="url(#brL)" stroke="#e0f2fe" stroke-width="1.2"/><path d="M20.5 5C25.5 5 29 8 29.5 12c3.7.8 6 3.8 6 7.5 0 3-1.8 5.5-4.4 6.7-.5 3.2-3.3 5.3-6.6 5.3-1.6 0-3-.6-4-1.6V5z" fill="url(#brR)" stroke="#fae8ff" stroke-width="1.2"/><path d="M12.5 14.5c2 .6 3.2 2 3.2 3.8M11 21.5c1.8-.4 3.2.5 3.8 2M27.5 14.5c-2 .6-3.2 2-3.2 3.8M29 21.5c-1.8-.4-3.2.5-3.8 2" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.85"/></svg>`;
         const trophy3D = `<svg width="26" height="26" viewBox="0 0 28 28" style="filter:drop-shadow(0 4px 5px rgba(0,0,0,0.5));"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="35%" stop-color="#fde047"/><stop offset="75%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#78350f"/></linearGradient></defs><path d="M7 4h14v6a7 7 0 01-14 0V4z" fill="url(#tg)" stroke="#fef9c3" stroke-width="1"/><path d="M3 6h4v4a4 4 0 01-4-4zm18 0h4a4 4 0 01-4 4V6z" fill="none" stroke="url(#tg)" stroke-width="2.2"/><rect x="12.5" y="16.5" width="3" height="4.5" fill="url(#tg)"/><rect x="8.5" y="21" width="11" height="3" rx="1.2" fill="url(#tg)" stroke="#fef08a" stroke-width="0.8"/></svg>`;
         return `
           <div style="position:relative; width:${size}px; max-width:100%; min-height:${h}px; margin:0 auto; filter:drop-shadow(0 18px 28px ${t.glow}) drop-shadow(0 6px 0 rgba(15,23,42,0.35));">
@@ -1676,22 +1823,19 @@ window.InstitutionalExamView = {
             </svg>
             <div style="position:relative; z-index:1; width:100%; height:100%; min-height:${h}px; clip-path:polygon(50% 1.5%, 98.5% 17.5%, 98.5% 82.5%, 50% 98.5%, 1.5% 82.5%, 1.5% 17.5%); background:radial-gradient(circle at 28% 18%, rgba(255,255,255,0.28) 0%, transparent 52%), ${t.bg}; color:#ffffff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2.6rem 2.2rem; box-sizing:border-box; text-align:center; gap:0.42rem; font-family:'Georgia', 'Times New Roman', serif; text-shadow:0 2px 6px rgba(0,0,0,0.45);">
               ${crown3D}
-              <div style="display:flex; align-items:center; gap:0.45rem; font-family:'Inter', system-ui, sans-serif; font-size:1.05rem; font-weight:950; letter-spacing:2.5px;">
+              <div style="display:flex; align-items:center; gap:0.55rem; font-family:'Inter', system-ui, sans-serif; font-size:1.3rem; font-weight:950; letter-spacing:3px;">
                 ${brain3D}
-                <span>MENTIX<sup style="font-size:0.55rem; opacity:0.9;">®</sup></span>
+                <span>MENTIX<sup style="font-size:0.62rem; opacity:0.9;">®</sup></span>
               </div>
-              <div style="background:linear-gradient(180deg,#fef08a 0%,#f59e0b 65%,#b45309 100%); color:#451a03; font-family:'Georgia', serif; font-size:0.72rem; font-weight:900; letter-spacing:1.6px; padding:0.28rem 1.15rem; border-radius:999px; box-shadow:0 4px 10px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.7); text-shadow:none; margin:0.1rem 0;">CERTIFICADO OFICIAL</div>
-              <div style="font-size:0.74rem; opacity:0.92; font-style:italic; margin-top:0.12rem;">Otorgado a:</div>
-              <div style="padding:0.36rem 1.05rem; border-radius:14px; background:rgba(15,23,42,0.28); border:1.5px solid rgba(255,255,255,0.55); box-shadow:inset 0 2px 6px rgba(0,0,0,0.3); font-size:1.08rem; font-weight:700; line-height:1.25; max-width:94%; word-break:break-word;">${certData.student}</div>
-              <div style="font-size:0.82rem; line-height:1.3; margin-top:0.12rem; max-width:92%; word-break:break-word;">Examen: <strong>${centerTitle}</strong></div>
-              <div style="font-size:0.78rem; display:inline-flex; align-items:center; justify-content:center; gap:0.45rem; white-space:nowrap;">
-                <span>Calificación:</span>
-                <span style="background:linear-gradient(180deg,#fef08a 0%,#f59e0b 100%); color:#451a03; padding:0.18rem 0.72rem; border-radius:999px; font-family:'Inter', system-ui, sans-serif; font-weight:900; font-variant-numeric:tabular-nums; line-height:1.2; text-shadow:none; box-shadow:0 3px 8px rgba(0,0,0,0.3);">${certData.pct}% · Nota ${grade10}</span>
+              <div style="background:linear-gradient(180deg,#fef08a 0%,#f59e0b 65%,#b45309 100%); color:#451a03; font-family:'Georgia', serif; font-size:0.72rem; font-weight:900; letter-spacing:1.6px; padding:0.28rem 1.15rem; border-radius:999px; box-shadow:0 4px 10px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.7); text-shadow:none; margin:0.1rem 0;">INSIGNIA OFICIAL</div>
+              <div style="font-size:0.86rem; line-height:1.3; margin-top:0.2rem; max-width:92%; word-break:break-word;">Asignatura: <strong>${centerTitle}</strong></div>
+              <div style="font-size:0.78rem; display:inline-flex; align-items:center; justify-content:center; gap:0.45rem; white-space:nowrap; margin-top:0.15rem;">
+                <span>Aprobación:</span>
+                <span style="background:linear-gradient(180deg,#fef08a 0%,#f59e0b 100%); color:#451a03; padding:0.18rem 0.72rem; border-radius:999px; font-family:'Inter', system-ui, sans-serif; font-weight:900; font-variant-numeric:tabular-nums; line-height:1.2; text-shadow:none; box-shadow:0 3px 8px rgba(0,0,0,0.3);">${certData.pct}% · ${Number(certData.pct) >= 60 ? 'APROBADO' : 'EN PROGRESO'}</span>
               </div>
-              <div style="font-size:0.75rem; font-style:italic; line-height:1.35; max-width:88%; margin-top:0.1rem; opacity:0.97;">${t.msg(centerTitle)}</div>
-              <div style="margin-top:0.22rem; display:flex; align-items:center; gap:0.35rem; font-family:'Inter', system-ui, sans-serif; font-size:0.72rem; font-weight:900; letter-spacing:2px; opacity:0.98;">
+              <div style="margin-top:0.35rem; display:flex; align-items:center; gap:0.35rem; font-family:'Inter', system-ui, sans-serif; font-size:0.78rem; font-weight:900; letter-spacing:2px; opacity:0.98;">
                 ${trophy3D}
-                <span>${t.level}</span>
+                <span>NIVEL: ${t.level}</span>
               </div>
             </div>
           </div>
@@ -1732,14 +1876,44 @@ window.InstitutionalExamView = {
             <button type="button" class="ieval-btn-next" onclick="window.InstitutionalExamView.setTab('exam')">Ir a Presentar prueba</button>
           </div>
         ` : `
-          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:1.5rem;">
+          <div style="display:flex; flex-direction:column; gap:2rem;">
             ${earned.map(h => {
               const t = getTier(h.pct);
               const title = this.esc(h.examTitle);
               const student = this.esc(userName);
+              const grade10 = (Number(h.pct || 0) / 10).toFixed(1);
               return `
-                <div style="padding:0.5rem; display:flex; align-items:center; justify-content:center; background:transparent;">
-                  ${hexBadge(t, title, 340, { student, pct: h.pct })}
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:1.75rem; padding:0.5rem 0;">
+                  <div style="flex:0 0 auto; display:flex; align-items:center; justify-content:center;">
+                    ${hexBadge(t, title, 340, { student, pct: h.pct })}
+                  </div>
+                  <div style="flex:1 1 460px; max-width:680px; background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 52%,#eef2ff 100%); border:2px solid #c7d2fe; border-radius:24px; padding:1.5rem 1.75rem; box-shadow:0 18px 40px rgba(79,70,229,0.16); display:flex; flex-wrap:wrap; align-items:center; gap:1.5rem; position:relative; overflow:hidden;">
+                    <div style="flex:0 0 auto; display:flex; flex-direction:column; align-items:center;">
+                      <div style="width:170px; height:195px; clip-path:polygon(50% 0%, 98% 22%, 98% 78%, 50% 100%, 2% 78%, 2% 22%); background:linear-gradient(135deg,#fde047,#f59e0b,#38bdf8,#a855f7); padding:4px; filter:drop-shadow(0 12px 22px rgba(99,102,241,0.35));">
+                        <div style="width:100%; height:100%; clip-path:polygon(50% 0%, 98% 22%, 98% 78%, 50% 100%, 2% 78%, 2% 22%); background:${t.bg}; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0.75rem;">
+                          <div style="font-size:0.72rem; font-weight:950; letter-spacing:2px; margin-bottom:0.25rem;">MENTIX®</div>
+                          <div style="background:linear-gradient(180deg,#fef08a,#f59e0b); color:#451a03; font-size:0.82rem; font-weight:950; padding:0.2rem 0.85rem; border-radius:999px; letter-spacing:1px; box-shadow:0 3px 8px rgba(0,0,0,0.3);">${t.level}</div>
+                          <div style="font-size:1.75rem; font-weight:950; margin-top:0.3rem; line-height:1;">${h.pct}%</div>
+                          <div style="font-size:0.85rem; color:#fde047; margin-top:0.2rem;">★ ★ ★</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div style="flex:1 1 250px; min-width:0;">
+                      <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.45rem;">
+                        <span style="font-size:1.2rem; font-weight:950; color:#1e1b4b; letter-spacing:-0.02em;">Mentix®</span>
+                      </div>
+                      <div style="display:inline-block; background:linear-gradient(90deg,#312e81,#4338ca); color:#fff; font-size:0.82rem; font-weight:900; letter-spacing:1.2px; padding:0.35rem 1rem; border-radius:999px; border:1.5px solid #fbbf24; margin-bottom:0.85rem;">CERTIFICADO OFICIAL - MENTIX</div>
+                      <div style="display:flex; flex-direction:column; gap:0.42rem; font-size:0.95rem; color:#1e293b;">
+                        <div>🏅 <strong>Otorgado a:</strong> <span style="color:#4f46e5; font-weight:900; font-size:1.15rem;">${student}</span></div>
+                        <div>🎓 <strong>Examen:</strong> <span style="font-weight:800;">${title}</span></div>
+                        <div>📈 <strong>Calificación:</strong> <span style="background:#ede9fe; color:#5b21b6; padding:0.15rem 0.65rem; border-radius:999px; font-weight:900;">${h.pct}% (Nota ${grade10})</span></div>
+                      </div>
+                      <div style="margin-top:0.75rem; padding:0.65rem 0.9rem; border-radius:14px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.2); font-size:0.88rem; font-weight:700; color:#312e81; display:flex; align-items:center; gap:0.6rem;">
+                        <span style="font-size:1.3rem;">🏆</span>
+                        <span>${t.msg(title)}</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               `;
             }).join('')}

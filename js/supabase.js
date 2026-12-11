@@ -65,6 +65,7 @@ class SupabaseService {
         name: inst.name || 'Institución',
         domain: inst.institutionDomain || inst.domain || '',
         logo_url: inst.logoUrl || inst.logo_url || '',
+        icon_url: inst.iconUrl || inst.icon_url || '',
         period: inst.period || '2026-1',
         color: inst.color || '#6366f1',
         description: inst.description || '',
@@ -190,7 +191,8 @@ class SupabaseService {
         level: Number(user.level || 1),
         level_name: user.levelName || 'Principiante',
         institution: user.institution || 'Comunidad MENTIX',
-        status: user.isBlocked ? 'blocked' : 'active'
+        status: user.isBlocked ? 'blocked' : 'active',
+        ...(user.passwordHash ? { password_hash: user.passwordHash } : {})
       };
       const { error } = await this.client.from('profiles').upsert(payload, { onConflict: 'id' });
       if (error) { console.warn('Supabase saveUser (profiles):', error.message); return false; }
@@ -379,6 +381,178 @@ class SupabaseService {
       if (error) { console.warn('Supabase assignExamToSubject:', error.message); return false; }
       return true;
     } catch (e) { return false; }
+  }
+
+  async syncSubjectExams(subjectId, examIds = [], assignedBy = null, opts = {}) {
+    if (!this.client || !subjectId) return false;
+    try {
+      const sid = String(subjectId);
+      const keepIds = (Array.isArray(examIds) ? examIds : []).map(String).filter(Boolean);
+      const { data: existing } = await this.client
+        .from('subject_exams')
+        .select('exam_id')
+        .eq('subject_id', sid);
+      const toDelete = (Array.isArray(existing) ? existing : [])
+        .map(r => String(r.exam_id))
+        .filter(id => id && !keepIds.includes(id));
+      if (toDelete.length > 0) {
+        await this.client
+          .from('subject_exams')
+          .delete()
+          .eq('subject_id', sid)
+          .in('exam_id', toDelete);
+      }
+      if (keepIds.length > 0) {
+        const rows = keepIds.map((exId, idx) => ({
+          subject_id: sid,
+          exam_id: exId,
+          is_published: true,
+          display_order: idx,
+          assigned_by: assignedBy,
+          ends_at: opts.endsAt || null,
+          max_attempts: Math.max(1, Number(opts.maxAttempts || 1))
+        }));
+        await this.client
+          .from('subject_exams')
+          .upsert(rows, { onConflict: 'subject_id,exam_id' });
+      }
+      await this.client
+        .from('subjects')
+        .update({ exam_id: keepIds[0] || null, active_exam_id: keepIds[0] || null, assigned_exam_ids: keepIds })
+        .eq('id', sid);
+      return true;
+    } catch (e) {
+      console.warn('Supabase syncSubjectExams:', e.message);
+      return false;
+    }
+  }
+
+  async enrollStudentInSubject(subjectId, user) {
+    if (!this.client || !subjectId || !user || !user.email) return false;
+    try {
+      const email = String(user.email).toLowerCase().trim();
+      const { data: subj } = await this.client
+        .from('subjects')
+        .select('email_domain')
+        .eq('id', String(subjectId))
+        .maybeSingle();
+      let reqDom = String(subj?.email_domain || '').trim().toLowerCase();
+      if (reqDom && !reqDom.startsWith('@')) reqDom = '@' + reqDom;
+      if (reqDom && !email.endsWith(reqDom)) {
+        console.warn('Supabase enrollStudentInSubject: dominio no permitido', email, reqDom);
+        return false;
+      }
+      const { error } = await this.client
+        .from('subject_enrollments')
+        .upsert({
+          subject_id: String(subjectId),
+          student_id: String(user.id || ''),
+          student_email: email,
+          student_name: String(user.name || user.username || '')
+        }, { onConflict: 'subject_id,student_email' });
+      if (error) { console.warn('Supabase enrollStudentInSubject:', error.message); return false; }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async getAssignedExamsForStudentSubject(groupCode, groupId, userEmail = '') {
+    if (!this.client || (!groupCode && !groupId && !userEmail)) return null;
+    try {
+      const subjectIds = new Set();
+      const subjectMap = {};
+
+      if (groupId && !String(groupId).startsWith('adm_grp_')) {
+        const { data } = await this.client.from('subjects').select('*').eq('id', String(groupId)).maybeSingle();
+        if (data && data.is_active !== false) {
+          subjectIds.add(String(data.id));
+          subjectMap[String(data.id)] = data;
+        }
+      }
+      if (groupCode) {
+        const code = String(groupCode).trim();
+        const { data } = await this.client.from('subjects').select('*').or(`access_code.eq.${code},code.eq.${code}`).limit(1).maybeSingle();
+        if (data && data.is_active !== false) {
+          subjectIds.add(String(data.id));
+          subjectMap[String(data.id)] = data;
+        }
+      }
+      if (userEmail) {
+        const { data: enrRows } = await this.client
+          .from('subject_enrollments')
+          .select('subject_id')
+          .eq('student_email', String(userEmail).toLowerCase().trim());
+        const enrIds = (Array.isArray(enrRows) ? enrRows : []).map(r => String(r.subject_id || '')).filter(id => id && !subjectMap[id]);
+        if (enrIds.length > 0) {
+          const { data: enrSubjs } = await this.client.from('subjects').select('*').in('id', enrIds);
+          (Array.isArray(enrSubjs) ? enrSubjs : []).forEach(s => {
+            if (s && s.is_active !== false) {
+              subjectIds.add(String(s.id));
+              subjectMap[String(s.id)] = s;
+            }
+          });
+        }
+      }
+
+      const allSubjIds = Array.from(subjectIds);
+      if (allSubjIds.length === 0) return { subject: null, exams: [] };
+
+      const primarySubject = subjectMap[allSubjIds[0]];
+      const { data: seRows } = await this.client
+        .from('subject_exams')
+        .select('subject_id, exam_id, ends_at, max_attempts')
+        .in('subject_id', allSubjIds);
+
+      const examPairs = [];
+      const seenSubjWithRows = new Set();
+      (Array.isArray(seRows) ? seRows : []).forEach(r => {
+        if (r && r.exam_id) {
+          seenSubjWithRows.add(String(r.subject_id));
+          examPairs.push({ subjectId: String(r.subject_id), examId: String(r.exam_id), ends_at: r.ends_at || null, max_attempts: r.max_attempts || 1 });
+        }
+      });
+
+      allSubjIds.forEach(sid => {
+        if (seenSubjWithRows.has(sid)) return;
+        const s = subjectMap[sid];
+        if (!s) return;
+        if (Array.isArray(s.assigned_exam_ids)) {
+          s.assigned_exam_ids.forEach(id => { if (id) examPairs.push({ subjectId: sid, examId: String(id) }); });
+        } else {
+          if (s.exam_id) examPairs.push({ subjectId: sid, examId: String(s.exam_id) });
+          else if (s.active_exam_id) examPairs.push({ subjectId: sid, examId: String(s.active_exam_id) });
+        }
+      });
+
+      const uniqueExamIds = [...new Set(examPairs.map(p => p.examId))];
+      if (uniqueExamIds.length === 0) return { subject: primarySubject, exams: [] };
+
+      const { data: chRows } = await this.client
+        .from('challenges')
+        .select('*')
+        .in('id', uniqueExamIds);
+      const chMap = {};
+      (Array.isArray(chRows) ? chRows : []).forEach(c => { if (c && c.id) chMap[String(c.id)] = c; });
+
+      const exams = examPairs.map(p => {
+        const c = chMap[p.examId];
+        const s = subjectMap[p.subjectId] || primarySubject;
+        if (!c) return null;
+        return {
+          ...c,
+          expiresAt: p.ends_at || c.expiresAt || null,
+          max_attempts: p.max_attempts || 1,
+          _groupName: s?.name || 'Tu Asignatura',
+          _institutionDomain: s?.email_domain || s?.institution_domain || '',
+          _isInstitutionalAdmin: true,
+          _isGroupAssigned: true
+        };
+      }).filter(Boolean);
+
+      return { subject: primarySubject, exams };
+    } catch (e) {
+      console.warn('Supabase getAssignedExamsForStudentSubject:', e.message);
+      return null;
+    }
   }
 
   async recoverPasswordByEmail(email) {

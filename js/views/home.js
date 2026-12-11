@@ -132,10 +132,10 @@ window.HomeView = {
 
   render() {
     const container = document.getElementById('view-home');
-    if (!container) return;
+    if (!container || !window.appState) return;
 
     // En MENTIX, los Retos son exclusivamente Quizzes con modos de juego (nunca Diapositivas slides_poll)
-    let quizChallenges = (window.appState.challenges || []).filter(c => {
+    let quizChallenges = (window.appState?.challenges || []).filter(c => {
       if (!c) return false;
       if (c.category === 'slides_poll' || c.projectType === 'slides_poll' || String(c.id || '').startsWith('slides_')) return false;
       if (Array.isArray(c.questions) && c.questions.some(q => q && q.type === 'slides_poll_deck')) return false;
@@ -247,21 +247,97 @@ window.HomeView = {
     if (navHome) navHome.classList.add('is-active');
 
     // 🏛️ VISTA DEDICADA PARA USUARIOS DE GRUPO / INSTITUCIONALES
-    // Reemplaza la pantalla de MENTIX por la interfaz EvalPro (InstitutionalExamView).
-    const isGroupStudent = isInstitutionalStudent || (isStudent && !!(currentUser && (currentUser.groupCode || currentUser.groupId)));
-    if (isGroupStudent) {
+    // Reemplaza la pantalla de MENTIX por la interfaz EvalPro (InstitutionalExamView) para todo estudiante autenticado (no Invitado).
+    const isGroupStudent = isInstitutionalStudent || (isStudent && !!(currentUser && !currentUser.isGuest && (currentUser.groupCode || currentUser.groupId)));
+    const shouldOpenStudentPortal = !!currentUser && !currentUser.isGuest && isStudent;
+    if (shouldOpenStudentPortal) {
       const grp0 = matchedAdminGroups[0]
         || (window.appState?.groups || []).find(g => g && (String(g.id) === String(currentUser.groupId) || String(g.accessCode) === String(currentUser.groupCode)))
         || {};
       let assignedExam = assignedGroupExams[0] || null;
-      const targetExamId = grp0.activeExamId || grp0.examId || (Array.isArray(grp0.assignedExamIds) ? grp0.assignedExamIds[0] : '') || (Array.isArray(grp0.examIds) ? grp0.examIds[0] : '');
-      if (!assignedExam && targetExamId && window.appRouter && typeof window.appRouter.resolveChallenge === 'function') {
+      const targetExamId = isGroupStudent
+        ? (grp0.activeExamId || grp0.examId || (Array.isArray(grp0.assignedExamIds) ? grp0.assignedExamIds[0] : '') || (Array.isArray(grp0.examIds) ? grp0.examIds[0] : ''))
+        : '';
+      if (isGroupStudent && !assignedExam && targetExamId && window.appRouter && typeof window.appRouter.resolveChallenge === 'function') {
         const resolved = window.appRouter.resolveChallenge(targetExamId);
         if (resolved) {
           assignedExam = { ...resolved, _groupName: grp0.name || 'Tu Grupo', _institutionDomain: grp0.institutionDomain || '', _isInstitutionalAdmin: true, _isGroupAssigned: true };
         }
       }
-      if (!assignedExam && !this._instAutoSyncTried && window.appRouter && typeof window.appRouter.syncAdminGroupsWithCloud === 'function') {
+      const effectiveCode = currentUser.groupCode || grp0.accessCode || grp0.code || '';
+      const effectiveGroupId = currentUser.groupId || grp0.id || '';
+      const effectiveEmail = currentUser.email || '';
+      const supaSyncKey = `${effectiveCode}|${effectiveGroupId}|${effectiveEmail}`;
+      const useDirectSupa = !!(window.supabaseService && typeof window.supabaseService.getAssignedExamsForStudentSubject === 'function' && (effectiveCode || effectiveGroupId || effectiveEmail));
+      let cachedSupaExams = null;
+      if (useDirectSupa) {
+        try {
+          const rawC = sessionStorage.getItem('mentix_portal_cache_' + supaSyncKey);
+          if (rawC) {
+            const parsedC = JSON.parse(rawC);
+            if (Array.isArray(parsedC) && parsedC.length > 0) cachedSupaExams = parsedC;
+          }
+        } catch (e) {}
+      }
+      const refreshStudentExamsFromSupa = () => {
+        if (!useDirectSupa) return;
+        window.supabaseService.getAssignedExamsForStudentSubject(effectiveCode, effectiveGroupId, effectiveEmail)
+          .then(dbRes => {
+            if (!dbRes) return;
+            if (window.InstitutionalExamView && typeof window.InstitutionalExamView.start === 'function') {
+              const examsList = (dbRes && Array.isArray(dbRes.exams)) ? dbRes.exams : [];
+              try { sessionStorage.setItem('mentix_portal_cache_' + supaSyncKey, JSON.stringify(examsList)); } catch (e) {}
+              const subjName = dbRes?.subject?.name || grp0.name || 'Tu Asignatura';
+              const fallbackObj = examsList[0] || { id: 'pending_empty', title: subjName, _groupName: subjName, questions: [] };
+              const curIds = (window.InstitutionalExamView.availableExams || []).map(x => String(x?.id || '')).join(',');
+              const nextIds = examsList.map(x => String(x?.id || '')).join(',');
+              if (curIds !== nextIds) {
+                if (window.appRouter && window.appRouter.currentView !== 'game') window.appRouter.navigate('game', {}, false);
+                if (window.InstitutionalExamView.phase === 'list' && window.InstitutionalExamView.activeTab === 'exam') {
+                  window.InstitutionalExamView.start(fallbackObj, { fromGroup: true, availableExams: examsList, isLoading: false });
+                }
+              }
+            }
+          })
+          .catch(() => {
+            if (!cachedSupaExams && window.InstitutionalExamView && typeof window.InstitutionalExamView.start === 'function') {
+              if (window.appRouter && window.appRouter.currentView !== 'game') window.appRouter.navigate('game', {}, false);
+              window.InstitutionalExamView.start({ id: 'pending_empty', title: grp0.name || 'Tu Asignatura', _groupName: grp0.name || 'Tu Asignatura', questions: [] }, { fromGroup: true, availableExams: [], isLoading: false });
+            }
+          });
+      };
+      if (useDirectSupa) {
+        refreshStudentExamsFromSupa();
+        if (this._lastSupaSyncKey !== supaSyncKey) {
+          this._lastSupaSyncKey = supaSyncKey;
+          if (!this._supaPortalListenersBound) {
+            this._supaPortalListenersBound = true;
+            window.addEventListener('focus', () => {
+              if (window.InstitutionalExamView && window.InstitutionalExamView.phase === 'list' && window.appRouter?.currentView === 'game') {
+                refreshStudentExamsFromSupa();
+              }
+            });
+            setInterval(() => {
+              if (document.visibilityState === 'visible' && window.InstitutionalExamView && window.InstitutionalExamView.phase === 'list' && window.appRouter?.currentView === 'game') {
+                refreshStudentExamsFromSupa();
+              }
+            }, 4000);
+            try {
+              if (window.supabaseService.client && typeof window.supabaseService.client.channel === 'function') {
+                window.supabaseService.client
+                  .channel('mentix-subject-exams-live')
+                  .on('postgres_changes', { event: '*', schema: 'public', table: 'subject_exams' }, () => {
+                    if (window.InstitutionalExamView && window.InstitutionalExamView.phase === 'list') {
+                      refreshStudentExamsFromSupa();
+                    }
+                  })
+                  .subscribe();
+              }
+            } catch (e) {}
+          }
+        }
+      }
+      if (!useDirectSupa && !assignedExam && !this._instAutoSyncTried && window.appRouter && typeof window.appRouter.syncAdminGroupsWithCloud === 'function') {
         this._instAutoSyncTried = true;
         const examIdToCheck = targetExamId;
         window.appRouter.syncAdminGroupsWithCloud()
@@ -302,21 +378,41 @@ window.HomeView = {
             }
           })
           .then(() => this.upgradePendingGroupEval(targetExamId, grp0))
+          .then(async () => {
+            if (window.InstitutionalExamView && typeof window.InstitutionalExamView.start === 'function' && window.appRouter) {
+              let freshExams = [];
+              if (window.supabaseService && typeof window.supabaseService.getAssignedExamsForStudentSubject === 'function' && (currentUser.groupCode || currentUser.groupId)) {
+                const dbRes = await window.supabaseService.getAssignedExamsForStudentSubject(currentUser.groupCode, currentUser.groupId);
+                if (dbRes && Array.isArray(dbRes.exams)) {
+                  freshExams = dbRes.exams;
+                }
+              }
+              if (freshExams.length === 0 && typeof window.appRouter.getScheduledExamsForUser === 'function') {
+                const freshScheduled = window.appRouter.getScheduledExamsForUser(currentUser);
+                freshExams = freshScheduled.map(item => item.exam).filter(Boolean);
+              }
+              if (freshExams.length > 0) {
+                window.InstitutionalExamView.start(freshExams[0], { fromGroup: true, availableExams: freshExams });
+              }
+            }
+          })
           .catch(() => {});
       } else if (assignedExam) {
         this._instAutoSyncTried = false;
       }
       if (window.InstitutionalExamView && typeof window.InstitutionalExamView.start === 'function') {
         const examToOpen = assignedExam || {
-          id: 'pending_' + (grp0.id || 'inst'),
-          title: (grp0.name || 'Evaluación de Grupo'),
-          _groupName: grp0.name || 'Tu Grupo',
+          id: isGroupStudent ? ('pending_' + (grp0.id || 'inst')) : 'student_portal',
+          title: isGroupStudent ? (grp0.name || 'Evaluación de Grupo') : 'Portal del Estudiante',
+          _groupName: isGroupStudent ? (grp0.name || 'Tu Grupo') : 'Portal del Estudiante',
           _institutionDomain: grp0.institutionDomain || '',
           questions: []
         };
+        const examsForPortal = (cachedSupaExams && cachedSupaExams.length > 0) ? cachedSupaExams : assignedGroupExams;
+        const firstPortalExam = examsForPortal[0] || examToOpen;
         setTimeout(() => {
           if (window.appRouter && window.appRouter.currentView !== 'game') window.appRouter.navigate('game', {}, false);
-          window.InstitutionalExamView.start(examToOpen, { fromGroup: true, availableExams: assignedGroupExams });
+          window.InstitutionalExamView.start(firstPortalExam, { fromGroup: isGroupStudent, availableExams: examsForPortal, isLoading: false });
         }, 0);
         return;
       }

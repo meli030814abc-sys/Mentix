@@ -1295,6 +1295,61 @@ window.AdminView = {
     alert('✅ Cambios guardados en la base de datos.');
   },
 
+  renderPremiumRegistrationCode(code = '') {
+    const clean = String(code ?? '').replace(/'/g, '');
+    return `
+      <div class="mentix-reg-code-card">
+        <svg class="mentix-reg-key" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="8" cy="14" r="5" fill="#F59E0B" stroke="#B45309" stroke-width="1.6"/>
+          <circle cx="7.2" cy="13.2" r="1.6" fill="#FEF3C7"/>
+          <path d="M12.2 11.2L19.5 4l2 2-1.5 1.5 1.2 1.2-1.6 1.6-1.2-1.2-3.4 3.4" stroke="#B45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="mentix-reg-meta">
+          <span class="mentix-reg-label">CÓDIGO DE REGISTRO</span>
+          <span class="mentix-reg-num">${clean}</span>
+        </div>
+        <button type="button" class="mentix-reg-copy" title="Copiar código" onclick="navigator.clipboard?.writeText('${clean}');const b=this,o=b.innerHTML;b.classList.add('is-copied');b.innerHTML='<svg width=15 height=15 viewBox=\\'0 0 24 24\\' fill=\\'none\\' stroke=\\'currentColor\\' stroke-width=\\'2.6\\' stroke-linecap=\\'round\\' stroke-linejoin=\\'round\\'><polyline points=\\'20 6 9 17 4 12\\'/></svg>';setTimeout(()=>{b.classList.remove('is-copied');b.innerHTML=o;},1400);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+      </div>
+    `;
+  },
+
+  renderPremiumNavigationTabs(tabs = []) {
+    return `
+      <div class="premium-nav-tabs" role="tablist">
+        ${tabs.map(t => `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${t.active ? 'true' : 'false'}"
+            class="premium-nav-tab ${t.active ? 'is-active' : ''}"
+            onclick="${t.onClick}"
+          >
+            ${t.icon}
+            <span>${t.label}</span>
+            <span class="premium-nav-arrow" aria-hidden="true"></span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+  },
+
+  renderPremiumStatCard({ label, value, icon, variant = 'violet', loading = false, onClick = '' } = {}) {
+    const safeVariant = ['violet', 'blue', 'emerald', 'amber'].includes(variant) ? variant : 'violet';
+    const clickAttr = onClick ? `onclick="${onClick}" role="button" tabindex="0"` : '';
+    const clickCls = onClick ? 'is-clickable' : '';
+    return `
+      <div class="premium-stat-card premium-stat-${safeVariant} ${clickCls}" ${clickAttr}>
+        <div class="premium-stat-icon" aria-hidden="true">${icon || ''}</div>
+        <div class="premium-stat-meta">
+          <div class="premium-stat-value">${loading ? '—' : value}</div>
+          <div class="premium-stat-label">${label || ''}</div>
+        </div>
+      </div>
+    `;
+  },
+
   renderInstitutionCard(grp) {
     if (!grp) return '';
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -1309,45 +1364,74 @@ window.AdminView = {
     const completedCount = members.filter(m => m && m.completed).length;
     const completionPct = members.length > 0 ? Math.round((completedCount / members.length) * 100) : 0;
     return `
-      <div style="font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif; background:#ffffff; border-radius:22px; border:1.5px solid ${isActive ? '#c7d2fe' : '#e2e8f0'}; box-shadow:0 10px 28px rgba(15,23,42,0.06); padding:1.35rem; display:flex; flex-direction:column; gap:0.95rem; opacity:${isActive ? '1' : '0.82'};">
+      <div style="font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif; background:#DCE3F2; border-radius:22px; border:1.5px solid ${isActive ? '#c7d2fe' : '#e2e8f0'}; box-shadow:0 10px 28px rgba(15,23,42,0.06); padding:1.35rem; display:flex; flex-direction:column; gap:0.95rem; opacity:${isActive ? '1' : '0.82'};">
         <div style="display:flex; flex-direction:column; gap:0.55rem; padding:1rem 1.15rem; border-radius:18px; background:linear-gradient(135deg, #f8faff 0%, #ffffff 55%, #eef6ff 100%); border:1.5px solid #dbeafe; box-shadow:0 4px 14px rgba(37,99,235,0.06);">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:0.85rem;">
             <div style="display:flex; align-items:center; gap:0.75rem; min-width:0;">
-              <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Graduation%20Cap.png" alt="🏛️" style="width:44px;height:44px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.18));">
+              <img src="${esc(grp.iconUrl || 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Graduation%20Cap.png')}" alt="🏛️" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Graduation%20Cap.png';" title="Clic para cambiar por un logo" onclick="const u=prompt('Pega la URL del logo junto al título (vacío = birrete):', '${esc(grp.iconUrl || '')}');if(u!==null){const g=(window.appState?.adminGroups||[]).find(x=>String(x.id)==='${esc(grp.id)}');if(g){g.iconUrl=u.trim();if(typeof saveGlobalState==='function')saveGlobalState(window.appState);if(window.supabaseService&&typeof window.supabaseService.saveInstitution==='function')window.supabaseService.saveInstitution(g);window.AdminView.renderActiveTab();}}" style="height:76px;width:auto;max-width:110px;object-fit:contain;background:transparent;mix-blend-mode:multiply;border-radius:12px;cursor:pointer;flex-shrink:0;">
               <h3 style="margin:0; font-family:'Inter','Segoe UI',system-ui,sans-serif; font-size:2.15rem; font-weight:900; color:#0f294a; line-height:1.1; letter-spacing:-0.02em;">${esc(grp.name)}</h3>
             </div>
-            ${(grp.logoUrl || grp.logo) ? `<img src="${esc(grp.logoUrl || grp.logo)}" alt="Logo" style="height:135px;width:auto;max-width:300px;margin-left:1rem;object-fit:cover;border-radius:16px;-webkit-mask-image:radial-gradient(ellipse at center, #000 48%, transparent 100%);mask-image:radial-gradient(ellipse at center, #000 48%, transparent 100%);flex-shrink:0;">` : ''}
-            <button type="button" onclick="window.AdminView.toggleAdminGroupActive('${esc(grp.id)}')" title="Clic para activar o desactivar este acceso institucional" style="padding:0.32rem 0.85rem; border-radius:999px; font-size:0.76rem; font-weight:900; white-space:nowrap; cursor:pointer; flex-shrink:0; display:inline-flex; align-items:center; gap:0.35rem; ${isActive ? 'background:#dcfce7; color:#15803d; border:1.5px solid #86efac;' : 'background:#f1f5f9; color:#64748b; border:1.5px solid #cbd5e1;'}">
-              <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/${isActive ? 'Green%20Circle.png' : 'White%20Circle.png'}" style="width:14px;height:14px;object-fit:contain;">
-              <span>${isActive ? 'Activo' : 'Desactivado'}</span>
-            </button>
+            ${(grp.logoUrl || grp.logo) ? `<img src="${esc(grp.logoUrl || grp.logo)}" alt="Logo" style="height:185px;width:auto;max-width:400px;margin-left:1.5rem;object-fit:contain;border-radius:16px;-webkit-mask-image:radial-gradient(ellipse at center, #000 55%, transparent 100%);mask-image:radial-gradient(ellipse at center, #000 55%, transparent 100%);flex-shrink:0;">` : ''}
           </div>
-          <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <div style="order:-1; position:relative; z-index:2; margin-bottom:0.25rem; display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; width:100%;">
             <span style="padding:0.26rem 0.75rem; border-radius:999px; background:#f3e8ff; border:1.5px solid #c084fc; color:#6b21a8; font-size:0.78rem; font-weight:900; display:inline-flex; align-items:center; gap:0.35rem;"><span style="background:rgba(255,255,255,0.88);padding:2px;border-radius:7px;display:inline-flex;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Graduation%20Cap.png" style="width:16px;height:16px;object-fit:contain;"></span> Mi Institución</span>
             <span style="padding:0.26rem 0.75rem; border-radius:999px; background:#ecfeff; border:1.5px solid #22d3ee; color:#0e7490; font-size:0.78rem; font-weight:900; display:inline-flex; align-items:center; gap:0.35rem;"><span style="background:rgba(255,255,255,0.88);padding:2px;border-radius:7px;display:inline-flex;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/E-Mail.png" style="width:16px;height:16px;object-fit:contain;"></span> ${esc(grp.institutionDomain || 'Sin dominio')}</span>
             <span style="padding:0.26rem 0.75rem; border-radius:999px; background:#dcfce7; border:1.5px solid #34d399; color:#065f46; font-size:0.78rem; font-weight:900; display:inline-flex; align-items:center; gap:0.35rem;"><span style="background:rgba(255,255,255,0.88);padding:2px;border-radius:7px;display:inline-flex;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/Check%20Mark%20Button.png" style="width:16px;height:16px;object-fit:contain;"></span> Permanente</span>
+            <button type="button" onclick="window.AdminView.toggleAdminGroupActive('${esc(grp.id)}')" title="Clic para activar o desactivar este acceso institucional" style="margin-left:auto; padding:0.32rem 0.85rem; border-radius:999px; font-size:0.76rem; font-weight:900; white-space:nowrap; cursor:pointer; flex-shrink:0; display:inline-flex; align-items:center; gap:0.35rem; ${isActive ? 'background:#dcfce7; color:#15803d; border:1.5px solid #86efac;' : 'background:#f1f5f9; color:#64748b; border:1.5px solid #cbd5e1;'}">
+              <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/${isActive ? 'Green%20Circle.png' : 'White%20Circle.png'}" style="width:14px;height:14px;object-fit:contain;">
+              <span>${isActive ? 'Activo' : 'Desactivado'}</span>
+            </button>
           </div>
         </div>
         ${(() => {
           const tableSubjects = [{ name: grp.subjectName || 'Asignatura Principal', email: grp.institutionDomain || '', code: grpCode, examId, isActive, studentsCount: members.length }, ...grpSubjects];
           const activeTab = (this._grpTabs && this._grpTabs[grp.id]) || 'subjects';
           const page = (this._grpPages && this._grpPages[grp.id]) || 1;
+          const totalEnrolledCount = tableSubjects.reduce((sum, s) => {
+            const supaSt = window._supaSubjectEnrollmentsMap?.[String(s.id)];
+            return sum + (Array.isArray(supaSt) ? supaSt.length : (Array.isArray(s.students) ? s.students.length : (s.studentsCount || 0)));
+          }, 0);
+          const mergedMembersMap = new Map();
+          members.forEach(m => {
+            if (!m) return;
+            const k = String(m.email || m.id || m.name || '').toLowerCase().trim();
+            if (k && !mergedMembersMap.has(k)) mergedMembersMap.set(k, m);
+          });
+          tableSubjects.forEach(s => {
+            const supaSt = window._supaSubjectEnrollmentsMap?.[String(s.id)];
+            (Array.isArray(supaSt) ? supaSt : []).forEach(m => {
+              if (!m) return;
+              const k = String(m.email || m.id || m.name || '').toLowerCase().trim();
+              if (k && !mergedMembersMap.has(k)) mergedMembersMap.set(k, m);
+            });
+          });
+          const allTabMembers = Array.from(mergedMembersMap.values());
+          const displayMembersCount = allTabMembers.length;
           const perPage = 5;
-          const totalPages = Math.max(1, Math.ceil(members.length / perPage));
+          const totalPages = Math.max(1, Math.ceil(allTabMembers.length / perPage));
           const safePage = Math.min(page, totalPages);
-          const pageMembers = members.slice((safePage - 1) * perPage, safePage * perPage);
+          const pageMembers = allTabMembers.slice((safePage - 1) * perPage, safePage * perPage);
           return `
-          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.6rem; margin-bottom:0.85rem;">
-            <button type="button" onclick="window.AdminView.setAdminGroupTab('${esc(grp.id)}','subjects')" style="position:relative; padding:0.6rem 0.8rem; border-radius:14px; border:${activeTab === 'subjects' ? 'none' : '1px solid #e2e8f0'}; background:${activeTab === 'subjects' ? 'linear-gradient(135deg,#7c3aed,#4f46e5)' : '#ffffff'}; color:${activeTab === 'subjects' ? '#fff' : '#1e293b'}; font-weight:900; font-size:0.82rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:0.45rem; box-shadow:${activeTab === 'subjects' ? '0 6px 16px rgba(79,70,229,0.32)' : '0 2px 6px rgba(15,23,42,0.05)'};">
-              <span>Asignaturas (${tableSubjects.length})</span>
-            </button>
-            <button type="button" onclick="window.AdminView.setAdminGroupTab('${esc(grp.id)}','students',1)" style="position:relative; padding:0.6rem 0.8rem; border-radius:14px; border:${activeTab === 'students' ? 'none' : '1px solid #e2e8f0'}; background:${activeTab === 'students' ? 'linear-gradient(135deg,#7c3aed,#4f46e5)' : '#ffffff'}; color:${activeTab === 'students' ? '#fff' : '#1e293b'}; font-weight:900; font-size:0.82rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:0.45rem; box-shadow:${activeTab === 'students' ? '0 6px 16px rgba(79,70,229,0.32)' : '0 2px 6px rgba(15,23,42,0.05)'};">
-              <span>Estudiantes (${members.length})</span>
-            </button>
-            <button type="button" onclick="window.AdminView.openAdminGroupModal('${esc(grp.id)}')" style="padding:0.6rem 0.8rem; border-radius:14px; border:1px solid #e2e8f0; background:#ffffff; color:#1e293b; font-weight:850; font-size:0.82rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:0.45rem; box-shadow:0 2px 6px rgba(15,23,42,0.05);">
-              <span>Configuración</span>
-            </button>
-          </div>
+          ${this.renderPremiumNavigationTabs([
+            {
+              label: `Asignaturas (${tableSubjects.length})`,
+              active: activeTab === 'subjects',
+              onClick: `window.AdminView.setAdminGroupTab('${esc(grp.id)}','subjects')`,
+              icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`
+            },
+            {
+              label: `Estudiantes (${displayMembersCount})`,
+              active: activeTab === 'students',
+              onClick: `window.AdminView.setAdminGroupTab('${esc(grp.id)}','students',1)`,
+              icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`
+            },
+            {
+              label: 'Configuración',
+              active: false,
+              onClick: `window.AdminView.openAdminGroupModal('${esc(grp.id)}')`,
+              icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`
+            }
+          ])}
           ${activeTab === 'students' ? `
             <div style="display:flex; flex-direction:column; gap:0.45rem;">
               ${pageMembers.map(st => {
@@ -1356,33 +1440,109 @@ window.AdminView = {
               }).join('') || '<div style="font-size:0.82rem;color:#94a3b8;padding:0.5rem;">Sin estudiantes aún.</div>'}
             </div>
           ` : `
-          <div style="border-radius:16px; border:1.5px solid #bfdbfe; overflow:hidden; background:#ffffff; box-shadow:0 4px 14px rgba(37,99,235,0.06);">
-            <div style="display:grid; grid-template-columns:1.5fr 0.9fr 1.6fr 0.8fr 0.8fr; gap:0.65rem; padding:0.75rem 1rem; background:linear-gradient(90deg, #eff6ff, #dbeafe); border-bottom:1.5px solid #bfdbfe; font-size:0.84rem; font-weight:900; color:#1e3a8a;">
-              <span>Asignatura</span><span>Código</span><span>Examen / Cuestionario</span><span>Estudiantes</span><span>Estado</span>
+          <div class="mentix-subj-wrap">
+            <div class="mentix-subj-header">
+              <span class="mentix-subj-th"><span class="mentix-th-ico ico-violet"><svg viewBox="0 0 24 24" fill="none"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v16H4.5A2.5 2.5 0 0 0 2 21V5.5Z" fill="#6D28D9"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H13v16h6.5a2.5 2.5 0 0 1 2.5 2V5.5Z" fill="#A78BFA"/></svg></span> Asignatura</span>
+              <span class="mentix-subj-th"><span class="mentix-th-ico ico-blue"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="3.5" fill="#2563EB"/><circle cx="8.5" cy="12" r="2.2" fill="#BAE6FD"/><path d="M13 10.5h5M13 13.5h3.5" stroke="#BAE6FD" stroke-width="2" stroke-linecap="round"/></svg></span> Código</span>
+              <span class="mentix-subj-th"><span class="mentix-th-ico ico-indigo"><svg viewBox="0 0 24 24" fill="none"><path d="M6 2.5h8.5L19.5 7.5V20a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V4A1.5 1.5 0 0 1 6 2.5Z" fill="#4338CA"/><path d="M14.5 2.5V7.5h5" fill="#A5B4FC"/><path d="M8 12h8M8 15.5h5.5" stroke="#E0E7FF" stroke-width="2" stroke-linecap="round"/></svg></span> Examen / Cuestionario</span>
+              <span class="mentix-subj-th"><span class="mentix-th-ico ico-emerald"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.5" fill="#059669"/><path d="M2.5 19.5c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5" fill="#059669"/><circle cx="16.8" cy="9.2" r="2.6" fill="#34D399"/><path d="M14.8 19.5c0-2.1 1.6-3.7 3.9-3.7 1.9 0 3 1.2 3.3 3.7" fill="#34D399"/></svg></span> Estudiantes</span>
+              <span class="mentix-subj-th"><span class="mentix-th-ico ico-amber"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#FED7AA" stroke="#EA580C" stroke-width="2"/><path d="M7.5 12.5h2.6l1.7-3.8 2.2 6.6 1.7-2.8h2.3" stroke="#EA580C" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Estado</span>
             </div>
-            ${tableSubjects.map(s => {
-              const sEx = allExams.find(e => String(e.id) === String(s.examId));
-              const active = s.isActive !== false;
-              return `
-              <div style="display:grid; grid-template-columns:1.5fr 0.9fr 1.6fr 0.8fr 0.8fr; gap:0.65rem; padding:0.85rem 1rem; align-items:center; border-bottom:1px solid #eff6ff; font-size:0.9rem;">
-                <div style="display:flex;align-items:center;gap:0.55rem;"><span style="width:34px;height:34px;border-radius:9px;background:#eff6ff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><img src="${esc(String(s.icon || '').startsWith('http') ? s.icon : 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Laptop.png')}" style="width:24px;height:24px;object-fit:contain;"></span><div><div style="font-weight:900; color:#0f172a;">${esc(s.name)}</div><div style="font-size:0.68rem; color:#64748b;">${esc(s.email || grp.institutionDomain || '')}</div></div></div>
-                <div><button type="button" onclick="navigator.clipboard?.writeText('${esc(s.code)}')" title="Copiar código" style="padding:0.2rem 0.55rem; border-radius:999px; border:none; background:#ede9fe; color:#5b21b6; font-weight:900; font-size:0.74rem; cursor:pointer;">${esc(s.code)}</button></div>
-                <div style="display:flex;align-items:center;gap:0.45rem;"><span style="width:30px;height:30px;border-radius:8px;background:#f5f3ff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Memo.png" style="width:20px;height:20px;object-fit:contain;"></span><div><div style="font-weight:800; color:#0f172a;">${esc(sEx ? sEx.title : 'Sin examen')}</div><div style="font-size:0.68rem; color:#64748b;">${Array.isArray(s.examIds) && s.examIds.length > 1 ? `<strong style="color:#4f46e5;">${s.examIds.length} pruebas</strong> · ` : ''}${sEx ? (sEx.questions || []).length + ' preg.' : '0 preg.'}</div></div></div>
-                <div><button type="button" onclick="window.AdminView.openAllStudentsModal('${esc(grp.id)}', '${esc(s.id)}')" title="Ver estudiantes de esta asignatura" style="padding:0.2rem 0.6rem; border-radius:999px; border:1px solid #cbd5e1; background:#f8fafc; color:#334155; font-weight:850; font-size:0.74rem; cursor:pointer; display:inline-flex; align-items:center; gap:0.28rem;">👥 ${Array.isArray(s.students) ? s.students.length : (s.studentsCount || 0)} ▾</button></div>
-                <div><span style="padding:0.18rem 0.55rem; border-radius:999px; font-weight:900; font-size:0.72rem; display:inline-flex; align-items:center; gap:0.25rem; ${active ? 'background:#dcfce7; color:#15803d;' : 'background:#fef3c7; color:#b45309;'}">${active ? '▶ Activo' : '⏳ Pendiente'}</span> <button type="button" onclick="window.AdminView.addSubjectToAdminGroup('${esc(grp.id)}', '${esc(s.id)}')" title="Editar asignatura y exámenes" style="margin-left:0.25rem; padding:0.18rem 0.45rem; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#4f46e5; font-weight:800; font-size:0.7rem; cursor:pointer;">✏️</button></div>
-              </div>`;
-            }).join('')}
+            <div class="mentix-subj-list">
+              ${(() => {
+                if (!this._subjEnrollSyncing && window.supabaseService?.client && Date.now() - (this._lastSubjEnrollSync || 0) > 8000) {
+                  this._subjEnrollSyncing = true;
+                  this._lastSubjEnrollSync = Date.now();
+                  window.supabaseService.client
+                    .from('subject_enrollments')
+                    .select('subject_id, student_id, student_email, student_name, enrolled_at')
+                    .then(({ data }) => {
+                      this._subjEnrollSyncing = false;
+                      if (Array.isArray(data)) {
+                        const map = {};
+                        data.forEach(r => {
+                          const sid = String(r.subject_id || '');
+                          if (!sid) return;
+                          if (!map[sid]) map[sid] = [];
+                          map[sid].push({ id: r.student_id || r.student_email, email: r.student_email, name: r.student_name || r.student_email, joinedAt: r.enrolled_at });
+                        });
+                        window._supaSubjectEnrollmentsMap = map;
+                        let changed = false;
+                        (window.appState?.adminGroups || []).forEach(g => {
+                          (g.subjects || []).forEach(sub => {
+                            const list = map[String(sub.id)] || [];
+                            if ((sub.studentsCount || 0) !== list.length) {
+                              sub.students = list;
+                              sub.studentsCount = list.length;
+                              changed = true;
+                            }
+                          });
+                        });
+                        if (changed && window.appRouter?.currentView === 'admin') this.render();
+                      }
+                    })
+                    .catch(() => { this._subjEnrollSyncing = false; });
+                }
+                return '';
+              })()}
+              ${tableSubjects.map(s => {
+                const sEx = allExams.find(e => String(e.id) === String(s.examId));
+                const active = s.isActive !== false;
+                const supaSt = window._supaSubjectEnrollmentsMap?.[String(s.id)];
+                const stCount = Array.isArray(supaSt) ? supaSt.length : (Array.isArray(s.students) ? s.students.length : (s.studentsCount || 0));
+                return `
+                <div class="mentix-subj-row">
+                  <div style="display:flex;align-items:center;gap:0.6rem;min-width:0;padding-right:0.5rem;">
+                    <span style="width:34px;height:34px;border-radius:10px;background:#f5f3ff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><img src="${esc(String(s.icon || '').startsWith('http') ? s.icon : 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Laptop.png')}" style="width:22px;height:22px;object-fit:contain;"></span>
+                    <div style="min-width:0;"><div class="mentix-subj-name">${esc(s.name)}</div>${(() => {
+                      const lv = s.level || s.academicLevel || 'Pregrado';
+                      const pal = lv.includes('Maestr') ? 'background:#FCE7F3;color:#EC4899;' : lv.includes('Especial') ? 'background:#E6FFF3;color:#00C875;' : lv.includes('Posgrado') ? 'background:#F3E8FF;color:#7C3AED;' : lv.includes('Continua') ? 'background:#FEF3C7;color:#D97706;' : 'background:#E0F7FA;color:#0284C7;';
+                      return `<span style="display:inline-block;margin-top:2px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:800;${pal}">${esc(lv)}</span>`;
+                    })()}</div>
+                  </div>
+                  <div>${this.renderPremiumRegistrationCode(s.code)}</div>
+                  <div style="min-width:0;">
+                    ${(() => {
+                      const ids = Array.isArray(s.examIds) && s.examIds.length ? s.examIds : (s.examId ? [s.examId] : []);
+                      const exList = ids.map(id => allExams.find(e => String(e.id) === String(id))).filter(Boolean);
+                      if (exList.length === 0) return `<span style="font-size:13px;font-weight:600;color:#000000;">Sin exámenes asignados</span>`;
+                      const listId = `exlist_${grp.id}_${s.id || s.code}`.replace(/[^a-zA-Z0-9_]/g, '_');
+                      const renderExRow = (ex, hidden = false) => {
+                        const rawMod = String(ex.modality || ex.mode || (ex.randomQuestions ? 'Aleatoria' : 'Única')).toLowerCase();
+                        const modLabel = rawMod.includes('aleat') || rawMod.includes('rand') ? 'Aleatoria' : (rawMod.includes('mix') ? 'Mixta' : 'Única');
+                        const modCls = modLabel === 'Aleatoria' ? 'mod-rand' : (modLabel === 'Mixta' ? 'mod-mix' : 'mod-uniq');
+                        const rawTitle = String(ex.title || '');
+                        const shortTitle = rawTitle.length > 15 ? rawTitle.slice(0, 15) + '...' : rawTitle;
+                        return `<div class="mentix-exam-row ${hidden ? `${listId}-extra` : ''}" style="${hidden ? 'display:none;' : ''}">
+                          <span class="mentix-exam-title-wrap"><span class="mentix-exam-dot"></span><span class="mentix-exam-name" title="${esc(rawTitle)}">${esc(shortTitle)}</span></span>
+                          <span class="mentix-exam-count">${(ex.questions || []).length} preg.</span>
+                          <span class="mentix-exam-mod ${modCls}">${modLabel}</span>
+                        </div>`;
+                      };
+                      const extraCount = Math.max(0, exList.length - 3);
+                      return `<div class="mentix-exam-list">
+                        ${exList.slice(0, 3).map(ex => renderExRow(ex, false)).join('')}
+                        ${exList.slice(3).map(ex => renderExRow(ex, true)).join('')}
+                        ${extraCount > 0 ? `<button type="button" class="mentix-exam-toggle" onclick="const els=document.querySelectorAll('.${listId}-extra');const open=els[0]?.style.display==='none';els.forEach(e=>e.style.display=open?'grid':'none');this.textContent=open?'Ver menos':'+${extraCount} exámenes adicionales';">+${extraCount} exámenes adicionales</button>` : ''}
+                      </div>`;
+                    })()}
+                  </div>
+                  <div><button type="button" class="mentix-subj-students-btn" onclick="window.AdminView.openAllStudentsModal('${esc(grp.id)}', '${esc(s.id)}')" title="Ver estudiantes de esta asignatura"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> ${stCount} <span style="color:#6366f1;">▾</span></button></div>
+                  <div style="display:flex;align-items:center;gap:0.35rem;"><span class="mentix-subj-status ${active ? 'is-active' : 'is-pending'}">${active ? 'Activo' : 'Pendiente'}</span><button type="button" onclick="window.AdminView.addSubjectToAdminGroup('${esc(grp.id)}', '${esc(s.id)}')" title="Editar asignatura y exámenes" style="width:26px;height:26px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:#475569;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-weight:900;font-size:15px;line-height:1;">⋮</button></div>
+                </div>`;
+              }).join('')}
+            </div>
           </div>`}
           `;
         })()}
-        <button type="button" onclick="window.AdminView.addSubjectToAdminGroup('${esc(grp.id)}')" style="width:100%; padding:0.7rem; border-radius:14px; border:1.5px dashed #a5b4fc; background:#f8fafc; color:#4f46e5; font-weight:900; font-size:0.88rem; cursor:pointer;">⊕ Agregar Asignatura</button>
-        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.65rem;">
-          <div style="padding:0.65rem 0.75rem; border-radius:14px; background:#f5f3ff; border:1px solid #ddd6fe; display:flex; align-items:center; gap:0.5rem;"><div><div style="font-weight:950; font-size:1.05rem; color:#0f172a;">${Math.max(1, grpSubjects.length)}</div><div style="font-size:0.72rem; color:#64748b; font-weight:700;">Asignaturas</div></div></div>
-          <div style="padding:0.65rem 0.75rem; border-radius:14px; background:#eff6ff; border:1px solid #bfdbfe; display:flex; align-items:center; gap:0.5rem;"><div><div style="font-weight:950; font-size:1.05rem; color:#0f172a;">${exam ? 1 : 0}</div><div style="font-size:0.72rem; color:#64748b; font-weight:700;">Exámenes</div></div></div>
-          <div style="padding:0.65rem 0.75rem; border-radius:14px; background:#ecfdf5; border:1px solid #bbf7d0; display:flex; align-items:center; gap:0.5rem;"><div><div style="font-weight:950; font-size:1.05rem; color:#0f172a;">${members.length}</div><div style="font-size:0.72rem; color:#64748b; font-weight:700;">Estudiantes</div></div></div>
-          <div style="padding:0.65rem 0.75rem; border-radius:14px; background:#fff7ed; border:1px solid #fed7aa; display:flex; align-items:center; gap:0.5rem;"><div><div style="font-weight:950; font-size:1.05rem; color:#0f172a;">${completionPct}%</div><div style="font-size:0.72rem; color:#64748b; font-weight:700;">Activación</div></div></div>
+        <button type="button" onclick="window.AdminView.addSubjectToAdminGroup('${esc(grp.id)}')" style="width:100%; padding:0.85rem 1rem; border-radius:14px; border:1.5px dashed #4f46e5; background:#faf9ff; color:#000000; font-weight:800; font-size:1.12rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:0.55rem;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="6"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Agregar Asignatura</span></button>
+        <div class="premium-stat-grid">
+          ${this.renderPremiumStatCard({ label: 'Asignaturas', value: Math.max(1, grpSubjects.length), variant: 'violet', icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z" fill="rgba(255,255,255,0.92)"/><path d="M6.5 16.5H20v3.5H6.5a1.75 1.75 0 0 1 0-3.5Z" fill="rgba(255,255,255,0.55)"/></svg>' })}
+          ${this.renderPremiumStatCard({ label: 'Exámenes', value: exam ? 1 : 0, variant: 'blue', icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="4" y="2.5" width="16" height="19" rx="3.5" fill="rgba(255,255,255,0.92)"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5" stroke="#1d4ed8" stroke-width="2.1" stroke-linecap="round"/></svg>' })}
+          ${this.renderPremiumStatCard({ label: 'Estudiantes', value: (() => { const s = new Set(); members.forEach(m => { if (m) s.add(String(m.email || m.id || m.name || '').toLowerCase().trim()); }); grpSubjects.forEach(sub => { (window._supaSubjectEnrollmentsMap?.[String(sub.id)] || []).forEach(m => { if (m) s.add(String(m.email || m.id || m.name || '').toLowerCase().trim()); }); }); s.delete(''); return s.size; })(), variant: 'emerald', icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.4" fill="rgba(255,255,255,0.95)"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5" fill="rgba(255,255,255,0.95)"/><circle cx="16.5" cy="9" r="2.7" fill="rgba(255,255,255,0.65)"/><path d="M14.5 19c0-2.1 1.6-3.6 3.8-3.6 1.8 0 2.9 1.1 3.4 3.6" fill="rgba(255,255,255,0.65)"/></svg>', onClick: `window.AdminView.openAllStudentsModal('${esc(grp.id)}')` })}
+          ${this.renderPremiumStatCard({ label: 'Activación', value: `${completionPct}%`, variant: 'amber', icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="3" y="12" width="4.2" height="9" rx="1.6" fill="rgba(255,255,255,0.65)"/><rect x="9.9" y="7.5" width="4.2" height="13.5" rx="1.6" fill="rgba(255,255,255,0.85)"/><rect x="16.8" y="3" width="4.2" height="18" rx="1.6" fill="rgba(255,255,255,0.98)"/></svg>' })}
         </div>
-        <div style="display:flex; gap:0.55rem; margin-top:auto; padding-top:0.65rem; border-top:1px solid #f1f5f9;">
+        <div style="display:flex; flex-wrap:wrap; gap:0.55rem; margin-top:auto; padding-top:0.65rem; border-top:1px solid #f1f5f9;">
           <button type="button" class="t3d-btn t3d-btn-amber" style="flex:1; justify-content:center; padding:0.55rem 0.8rem; font-size:0.84rem;" onclick="window.AdminView.openAdminGroupModal('${esc(grp.id)}')"><span>✏️</span><span>Configurar</span></button>
           <button type="button" class="t3d-btn" style="background:${isActive ? '#f1f5f9' : 'linear-gradient(180deg,#34d399,#059669)'}; color:${isActive ? '#334155' : '#ffffff'}; border:1px solid ${isActive ? '#cbd5e1' : 'transparent'}; padding:0.55rem 0.8rem; font-size:0.82rem; font-weight:850;" onclick="window.AdminView.toggleAdminGroupActive('${esc(grp.id)}')">${isActive ? '⏸️ Pausar' : '▶️ Activar'}</button>
           <button type="button" class="t3d-btn" style="background:linear-gradient(180deg,#f87171,#dc2626); color:#ffffff; border:none; box-shadow:0 4px 0 #991b1b; padding:0.55rem 0.8rem; font-size:0.84rem;" onclick="window.AdminView.deleteAdminGroup('${esc(grp.id)}')"><span>🗑️</span></button>
@@ -1401,8 +1561,9 @@ window.AdminView = {
     const savedSubjs = (() => { try { return (JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}')[grp.id]) || []; } catch (e) { return []; } })();
     const subjPool = (Array.isArray(grp.subjects) && grp.subjects.length) ? grp.subjects : savedSubjs;
     const subj = subjectId ? subjPool.find(s => String(s.id) === String(subjectId) || String(s.code) === String(subjectId) || String(s.name) === String(subjectId)) : null;
+    const supaMembers = subjectId ? window._supaSubjectEnrollmentsMap?.[String(subjectId)] : null;
     const members = subjectId
-      ? (subj && Array.isArray(subj.students) ? subj.students : allMembers.filter(m => m && String(m.subjectId || '') === String(subjectId)))
+      ? (Array.isArray(supaMembers) ? supaMembers : [])
       : allMembers;
     const m = document.createElement('div');
     m.id = 'adm-all-st-modal';
@@ -1450,7 +1611,9 @@ window.AdminView = {
     const groups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
     const grp = groups.find(g => String(g.id) === String(groupId));
     if (!grp) return;
-    const reqDomain = String(grp.institutionDomain || '').trim().toLowerCase();
+    const sObjForDom = (Array.isArray(grp.subjects) ? grp.subjects : []).find(x => String(x.id) === String(subjectId));
+    let reqDomain = String(sObjForDom?.email || grp.institutionDomain || '').trim().toLowerCase();
+    if (reqDomain && !reqDomain.startsWith('@')) reqDomain = '@' + reqDomain;
     if (reqDomain && !email.endsWith(reqDomain)) {
       return alert(`❌ Error: El correo debe pertenecer al dominio institucional (${reqDomain}).`);
     }
@@ -1530,6 +1693,12 @@ window.AdminView = {
             <input id="adm-subj-name" type="text" value="${editSubj ? (editSubj.name || '').replace(/"/g, '&quot;') : ''}" placeholder="Ej: Gobierno de Datos" style="width:100%;padding:0.75rem;border-radius:12px;border:1.5px solid #cbd5e1;box-sizing:border-box;font-size:0.95rem;">
           </div>
           <div>
+            <label style="display:flex;align-items:center;gap:0.4rem;font-weight:850;font-size:0.86rem;margin-bottom:0.35rem;">🎓 Nivel Académico</label>
+            <select id="adm-subj-level" style="width:100%;padding:0.75rem;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;box-sizing:border-box;font-size:0.95rem;">
+              ${['Pregrado', 'Posgrado', 'Especialización', 'Maestría', 'Educación Continua'].map(lv => `<option value="${lv}" ${(editSubj && (editSubj.level === lv || editSubj.academicLevel === lv)) ? 'selected' : ''}>${lv}</option>`).join('')}
+            </select>
+          </div>
+          <div>
             <label style="display:flex;align-items:center;gap:0.4rem;font-weight:850;font-size:0.86rem;margin-bottom:0.35rem;">🎨 Teclado de Íconos 3D</label>
             <input type="hidden" id="adm-subj-icon" value="${editSubj && editSubj.icon ? editSubj.icon : 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Laptop.png'}">
             <div style="max-height:175px;overflow-y:auto;padding:0.65rem;border-radius:14px;border:1.5px solid #e2e8f0;background:#f8fafc;">
@@ -1566,6 +1735,16 @@ window.AdminView = {
               }).join('')}
             </div>
           </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+            <div>
+              <label style="display:block;font-weight:850;font-size:0.84rem;margin-bottom:0.3rem;">📅 Disponible hasta (opcional)</label>
+              <input id="adm-subj-ends-at" type="datetime-local" value="${editSubj?.endsAt ? String(editSubj.endsAt).slice(0, 16) : ''}" style="width:100%;padding:0.55rem 0.7rem;border-radius:10px;border:1.5px solid #cbd5e1;font-size:0.84rem;box-sizing:border-box;">
+            </div>
+            <div>
+              <label style="display:block;font-weight:850;font-size:0.84rem;margin-bottom:0.3rem;">🔁 Intentos permitidos</label>
+              <input id="adm-subj-max-attempts" type="number" min="1" max="10" value="${Math.max(1, Number(editSubj?.maxAttempts || 1))}" style="width:100%;padding:0.55rem 0.7rem;border-radius:10px;border:1.5px solid #cbd5e1;font-size:0.84rem;box-sizing:border-box;">
+            </div>
+          </div>
           <label style="display:flex;align-items:center;justify-content:space-between;padding:0.8rem;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc;cursor:pointer;">
             <span style="display:flex;align-items:center;gap:0.4rem;font-weight:850;font-size:0.88rem;"><svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#10b981"/></svg> Asignatura Activa</span>
             <input id="adm-subj-active" type="checkbox" ${!editSubj || editSubj.isActive !== false ? 'checked' : ''} style="width:18px;height:18px;accent-color:#10b981;">
@@ -1586,10 +1765,14 @@ window.AdminView = {
     const name = document.getElementById('adm-subj-name')?.value.trim();
     if (!name) return alert('Ingresa el nombre de la asignatura.');
     const email = document.getElementById('adm-subj-email')?.value.trim() || grp.institutionDomain || '';
+    const level = document.getElementById('adm-subj-level')?.value || 'Pregrado';
     const examIds = Array.from(document.querySelectorAll('.adm-subj-exam-chk:checked')).map(c => c.value).filter(Boolean);
     const examId = examIds[0] || '';
     const isActive = !!document.getElementById('adm-subj-active')?.checked;
     const icon = document.getElementById('adm-subj-icon')?.value || '💻';
+    const endsAtRaw = document.getElementById('adm-subj-ends-at')?.value || '';
+    const endsAt = endsAtRaw ? new Date(endsAtRaw).toISOString() : null;
+    const maxAttempts = Math.max(1, parseInt(document.getElementById('adm-subj-max-attempts')?.value || '1', 10) || 1);
     grp.subjects = Array.isArray(grp.subjects) ? grp.subjects : [];
     if (grp.subjects.length === 0) {
       try {
@@ -1602,8 +1785,8 @@ window.AdminView = {
     const existing = subjectId ? grp.subjects.find(x => String(x.id) === String(subjectId)) : null;
     const code = existing?.code || String(Math.floor(100000 + Math.random() * 900000));
     const newSubj = existing
-      ? Object.assign(existing, { name, email, examId, examIds, isActive, icon })
-      : { id: `subj_${Date.now()}`, name, email, examId, examIds, isActive, icon, code };
+      ? Object.assign(existing, { name, email, level, examId, examIds, isActive, icon, endsAt, maxAttempts })
+      : { id: `subj_${Date.now()}`, name, email, level, examId, examIds, isActive, icon, code, endsAt, maxAttempts };
     if (!existing) grp.subjects.push(newSubj);
     if (window.supabaseService && typeof window.supabaseService.saveSubject === 'function') {
       window.supabaseService.saveInstitution(grp);
@@ -1611,7 +1794,9 @@ window.AdminView = {
       if (typeof window.supabaseService.assignSubjectToGroup === 'function') {
         window.supabaseService.assignSubjectToGroup(grp.id, newSubj.id);
       }
-      if (typeof window.supabaseService.assignExamToSubject === 'function') {
+      if (typeof window.supabaseService.syncSubjectExams === 'function') {
+        window.supabaseService.syncSubjectExams(newSubj.id, examIds, null, { endsAt, maxAttempts });
+      } else if (typeof window.supabaseService.assignExamToSubject === 'function') {
         examIds.forEach(exId => window.supabaseService.assignExamToSubject(newSubj.id, exId));
       }
     }
@@ -1671,8 +1856,12 @@ window.AdminView = {
           </div>
 
           <div>
-            <label style="display:block; font-weight:850; font-size:0.86rem; margin-bottom:0.35rem; color:#1e293b;">🏛️ Logo / Insignia de la Institución *</label>
-            <input id="adm-grp-logo" type="text" required value="${esc(group?.logoUrl || '')}" placeholder="URL del logo de la institución (obligatorio)" style="width:100%; padding:0.74rem 0.9rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.9rem; box-sizing:border-box;" />
+            <label style="display:block; font-weight:850; font-size:0.86rem; margin-bottom:0.35rem; color:#1e293b;">🏛️ Imagen / Sede de la Institución *</label>
+            <input id="adm-grp-logo" type="text" required value="${esc(group?.logoUrl || '')}" placeholder="URL de la imagen o sede de la institución (obligatorio)" style="width:100%; padding:0.74rem 0.9rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.9rem; box-sizing:border-box;" />
+          </div>
+          <div>
+            <label style="display:block; font-weight:850; font-size:0.86rem; margin-bottom:0.35rem; color:#1e293b;">🎓 Logo / Insignia (reemplaza el birrete)</label>
+            <input id="adm-grp-icon-url" type="text" value="${esc(group?.iconUrl || '')}" placeholder="URL del logo pequeño junto al título (opcional)" style="width:100%; padding:0.74rem 0.9rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.9rem; box-sizing:border-box;" />
           </div>
 
           <input id="adm-grp-exam" type="hidden" value="${esc(selectedExamId)}" />
@@ -1728,6 +1917,7 @@ window.AdminView = {
     const examId = document.getElementById('adm-grp-exam')?.value || '';
     const isActive = document.getElementById('adm-grp-active')?.checked !== false;
     const logoUrl = (document.getElementById('adm-grp-logo')?.value || '').trim();
+    const iconUrl = (document.getElementById('adm-grp-icon-url')?.value || '').trim();
 
     if (!Array.isArray(window.appState.adminGroups)) window.appState.adminGroups = [];
     let groupObj = existingId ? window.appState.adminGroups.find(g => String(g.id) === String(existingId)) : null;
@@ -1736,6 +1926,7 @@ window.AdminView = {
       groupObj.name = name;
       groupObj.institutionDomain = domain;
       groupObj.logoUrl = logoUrl;
+      groupObj.iconUrl = iconUrl;
       groupObj.activeExamId = examId || null;
       groupObj.assignedExamIds = examId ? [examId] : [];
       groupObj.isActive = isActive;
