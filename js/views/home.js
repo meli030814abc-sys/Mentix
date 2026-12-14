@@ -247,9 +247,9 @@ window.HomeView = {
     if (navHome) navHome.classList.add('is-active');
 
     // 🏛️ VISTA DEDICADA PARA USUARIOS DE GRUPO / INSTITUCIONALES
-    // Reemplaza la pantalla de MENTIX por la interfaz EvalPro (InstitutionalExamView) para todo estudiante autenticado (no Invitado).
-    const isGroupStudent = isInstitutionalStudent || (isStudent && !!(currentUser && !currentUser.isGuest && (currentUser.groupCode || currentUser.groupId)));
-    const shouldOpenStudentPortal = !!currentUser && !currentUser.isGuest && isStudent;
+    // Reemplaza la pantalla de MENTIX por la interfaz EvalPro (InstitutionalExamView) SOLO para estudiantes con grupo/asignatura.
+    const isGroupStudent = isInstitutionalStudent || (isStudent && !!(currentUser && !currentUser.isGuest && (currentUser.groupCode || currentUser.groupId))) || !!(currentUser && currentUser._enteredViaGroupPortal);
+    const shouldOpenStudentPortal = !!currentUser && !currentUser.isGuest && isGroupStudent;
     if (shouldOpenStudentPortal) {
       const grp0 = matchedAdminGroups[0]
         || (window.appState?.groups || []).find(g => g && (String(g.id) === String(currentUser.groupId) || String(g.accessCode) === String(currentUser.groupCode)))
@@ -321,7 +321,7 @@ window.HomeView = {
               if (document.visibilityState === 'visible' && window.InstitutionalExamView && window.InstitutionalExamView.phase === 'list' && window.appRouter?.currentView === 'game') {
                 refreshStudentExamsFromSupa();
               }
-            }, 4000);
+            }, 30000);
             try {
               if (window.supabaseService.client && typeof window.supabaseService.client.channel === 'function') {
                 window.supabaseService.client
@@ -417,6 +417,27 @@ window.HomeView = {
         return;
       }
       return this.renderInstitutionalHome(container, currentUser, grp0, assignedExam);
+    }
+    if (!!currentUser && !currentUser.isGuest && isStudent && currentUser.email && window.supabaseService && typeof window.supabaseService.getAssignedExamsForStudentSubject === 'function' && this._checkedEnrollPortalEmail !== currentUser.email) {
+      if (!window.supabaseService.client) {
+        setTimeout(() => { if (window.appRouter?.currentView === 'home') this.render(); }, 450);
+      } else {
+        this._checkedEnrollPortalEmail = currentUser.email;
+        window.supabaseService.getAssignedExamsForStudentSubject('', '', currentUser.email)
+          .then(dbRes => {
+            if (dbRes && dbRes.subject && window.InstitutionalExamView && typeof window.InstitutionalExamView.start === 'function') {
+              currentUser.groupId = dbRes.subject.id;
+              if (dbRes.subject.access_code) currentUser.groupCode = dbRes.subject.access_code;
+              if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+              const examsList = Array.isArray(dbRes.exams) ? dbRes.exams : [];
+              const subjName = dbRes.subject.name || 'Tu Asignatura';
+              const fallbackObj = examsList[0] || { id: 'pending_empty', title: subjName, _groupName: subjName, questions: [] };
+              if (window.appRouter && window.appRouter.currentView !== 'game') window.appRouter.navigate('game', {}, false);
+              window.InstitutionalExamView.start(fallbackObj, { fromGroup: true, availableExams: examsList, isLoading: false });
+            }
+          })
+          .catch(() => {});
+      }
     }
 
     container.innerHTML = `
@@ -887,36 +908,9 @@ window.HomeView = {
     const userName = currentUser?.name || 'Estudiante';
 
     if (!exam) {
-      container.innerHTML = `
-        <div style="max-width: 820px; margin: 2.5rem auto 4rem; padding: 0 1.25rem;">
-          <div style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border-radius: 28px; border: 2px solid #e0e7ff; padding: 2.8rem 2rem; text-align: center; box-shadow: 0 20px 50px rgba(79, 70, 229, 0.1);">
-            <div style="width: 76px; height: 76px; margin: 0 auto 1.1rem; border-radius: 22px; background: linear-gradient(135deg, #4f46e5, #0ea5e9); display: flex; align-items: center; justify-content: center; font-size: 2.3rem; color: #fff; box-shadow: 0 10px 24px rgba(79,70,229,0.3);">
-              🏛️
-            </div>
-            <div style="display:inline-flex; align-items:center; gap:0.5rem; flex-wrap:wrap; justify-content:center; margin-bottom:0.85rem;">
-              <span style="padding:0.3rem 0.85rem; border-radius:999px; background:#eef2ff; color:#3730a3; font-weight:900; font-size:0.82rem; border:1px solid #c7d2fe;">
-                🏛️ ${esc(groupName)}
-              </span>
-              <span style="padding:0.3rem 0.85rem; border-radius:999px; background:#dcfce7; color:#15803d; font-weight:900; font-size:0.82rem; border:1px solid #bbf7d0;">
-                ✅ ${esc(userEmail)}
-              </span>
-            </div>
-            <h1 style="margin: 0 0 0.5rem; font-size: 1.65rem; font-weight: 950; color: #0f172a;">
-              Bienvenido, ${esc(userName)}
-            </h1>
-            <p style="margin: 0 auto 1.6rem; max-width: 520px; font-size: 0.96rem; color: #475569; line-height: 1.6;">
-              Tu acceso institucional para <strong>${esc(groupName)}</strong> (${esc(domain)}) está activo. Tu evaluación institucional aparecerá aquí tan pronto sea habilitada por el administrador.
-            </p>
-            <button
-              type="button"
-              onclick="window.appRouter.syncAdminGroupsWithCloud().then(() => window.appRouter.syncChallengesWithCloud(true))"
-              style="padding: 0.8rem 1.6rem; border-radius: 999px; border: none; background: linear-gradient(135deg, #4f46e5, #0ea5e9); color: #ffffff; font-weight: 900; font-size: 0.92rem; cursor: pointer; box-shadow: 0 8px 20px rgba(79,70,229,0.28);"
-            >
-              🔄 Verificar disponibilidad
-            </button>
-          </div>
-        </div>
-      `;
+      if (window.InstitutionalExamView && typeof window.InstitutionalExamView.start === 'function') {
+        window.InstitutionalExamView.start({ id: 'pending_empty', title: groupName, questions: [] }, { fromGroup: true, availableExams: [] });
+      }
       return;
     }
 

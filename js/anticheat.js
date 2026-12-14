@@ -376,6 +376,16 @@ window.AntiCheatEngine = {
   annulExam(alertObj) {
     this.isAnnulled = true;
     this.armed = false;
+    try {
+      const cu = window.appState?.currentUser;
+      const ak = `mentix_annulled_exams_${cu?.id || cu?.email || 'anon'}`;
+      const arr = JSON.parse(localStorage.getItem(ak) || '[]');
+      const cid = String(this.challenge?.id || '') + '__' + String(this.challenge?._groupName || '');
+      if (this.challenge?.id && !arr.includes(cid)) { arr.push(cid); localStorage.setItem(ak, JSON.stringify(arr)); }
+    } catch (e) {}
+    if (this.context && typeof this.context.onAnnul === 'function') {
+      try { this.context.onAnnul(alertObj); } catch (e) {}
+    }
 
     // Detener el reloj y bloquear respuestas en GameView
     if (window.GameView) {
@@ -428,6 +438,16 @@ window.AntiCheatEngine = {
     this.isSpectator = true;
     this.isAnnulled = true;
     this.armed = false;
+    try {
+      const cu = window.appState?.currentUser;
+      const ak = `mentix_annulled_exams_${cu?.id || cu?.email || 'anon'}`;
+      const arr = JSON.parse(localStorage.getItem(ak) || '[]');
+      const cid = String(this.challenge?.id || '') + '__' + String(this.challenge?._groupName || '');
+      if (this.challenge?.id && !arr.includes(cid)) { arr.push(cid); localStorage.setItem(ak, JSON.stringify(arr)); }
+    } catch (e) {}
+    if (this.context && typeof this.context.onAnnul === 'function') {
+      try { this.context.onAnnul(alertObj); } catch (e) {}
+    }
     this.removeOverlay('mentix-ac-annulled');
     this.removeOverlay('mentix-ac-warn');
     this.removeOverlay('mentix-ac-gate');

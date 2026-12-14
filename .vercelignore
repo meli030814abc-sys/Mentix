@@ -1,0 +1,9 @@
+scratch/
+.git/
+*.mp4
+*.mov
+*.avi
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

@@ -463,11 +463,12 @@ class AppRouter {
     window.addEventListener('beforeunload', handleHostTabExit);
 
     setInterval(() => {
-      if (document.visibilityState === 'visible' && (this.currentView === 'home' || this.currentView === 'projects' || this.currentView === 'admin')) {
+      // Evitar consumo excesivo en Vercel: solo sincronizar en segundo plano cada 3 minutos si no hay Realtime directo
+      if (document.visibilityState === 'visible' && !window.supabaseService?.isConnected && (this.currentView === 'home' || this.currentView === 'projects' || this.currentView === 'admin')) {
         this.syncChallengesWithCloud();
         this.syncAdminGroupsWithCloud();
       }
-    }, 15000);
+    }, 180000);
   }
 
   isGuest() {
@@ -1859,17 +1860,17 @@ class AppRouter {
     // Vincular usuario al grupo con el código ingresado si ya inició sesión
     const u = window.appState && window.appState.currentUser;
     if (u && !u.isGuest) {
+      u.groupCode = code;
+      u._enteredViaGroupPortal = true;
       let grp = (window.appState?.groups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === code)
         || (window.appState?.adminGroups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === code);
-      if (!grp) {
+      if (!grp && window.supabaseService && typeof window.supabaseService.getAssignedExamsForStudentSubject === 'function') {
         try {
-          const res = await fetch(`${this.getApiBase()}/api/challenges?groupCode=${encodeURIComponent(code)}&t=${Date.now()}`);
-          if (res.ok) {
-            const j = await res.json();
-            if (j && j.group) {
-              grp = j.group;
-              if (!Array.isArray(window.appState.groups)) window.appState.groups = [];
-              window.appState.groups.unshift(grp);
+          const dbRes = await window.supabaseService.getAssignedExamsForStudentSubject(code, '', u.email || '');
+          if (dbRes && dbRes.subject) {
+            u.groupId = dbRes.subject.id;
+            if (typeof window.supabaseService.enrollStudentInSubject === 'function') {
+              await window.supabaseService.enrollStudentInSubject(dbRes.subject.id, u);
             }
           }
         } catch (err) {}
@@ -1881,11 +1882,13 @@ class AppRouter {
           grp.students.push({ id: 'stu_' + Date.now(), userId: u.id, name: u.name, email: u.email, joinedAt: new Date().toISOString() });
         }
         u.groupId = grp.id;
-        u.groupCode = code;
         if (window.supabaseService && typeof window.supabaseService.enrollStudentInSubject === 'function') {
           window.supabaseService.enrollStudentInSubject(grp.subjectId || grp.id, u);
         }
-        if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+      }
+      if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+      if (window.HomeView && typeof window.HomeView.render === 'function') {
+        window.HomeView.render();
       }
     }
   }
@@ -3341,6 +3344,20 @@ class AppRouter {
       } catch(e) {}
     }
 
+    if (groupCode && !newUser.groupCode) {
+      newUser.groupCode = groupCode;
+      if (window.supabaseService && typeof window.supabaseService.getAssignedExamsForStudentSubject === 'function') {
+        try {
+          const dbRes = await window.supabaseService.getAssignedExamsForStudentSubject(groupCode, '', newUser.email);
+          if (dbRes && dbRes.subject) {
+            newUser.groupId = dbRes.subject.id;
+            if (typeof window.supabaseService.enrollStudentInSubject === 'function') {
+              await window.supabaseService.enrollStudentInSubject(dbRes.subject.id, newUser);
+            }
+          }
+        } catch (e) {}
+      }
+    }
     window.appState.users.push(newUser);
     // Esperar a que la cuenta y su contraseña cifrada se guarden en la nube para poder iniciar sesión en otros dispositivos
     await this.pushUserToRegistry(newUser, false, true);
