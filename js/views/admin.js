@@ -8321,4 +8321,4 @@ setInterval(function() {
       window.AdminView.renderActiveTab();
     });
   } catch (e) {}
-}, 8000);
+}, 120000);

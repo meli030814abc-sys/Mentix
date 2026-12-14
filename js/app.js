@@ -75,30 +75,25 @@ class AppRouter {
 
     if (window.supabaseService) {
       window.supabaseService.updateStatusBadge();
-      window.supabaseService.syncChallenges(window.appState.challenges);
+      if (!sessionStorage.getItem('mentix_supa_boot_challenges_synced')) {
+        sessionStorage.setItem('mentix_supa_boot_challenges_synced', '1');
+        window.supabaseService.syncChallenges(window.appState.challenges);
+      }
     }
 
-    // Sincronizar todos los usuarios locales hacia public.profiles en Supabase (soporta Array u Object)
+    // Sincronizar únicamente el usuario actual una vez por sesión (evita decenas de upserts en cada recarga)
     if (window.supabaseService && typeof window.supabaseService.saveUser === 'function') {
       try {
-        const seenIds = new Set();
-        const pushU = (u) => {
-          if (!u || typeof u !== 'object' || u.isGuest) return;
-          const uid = String(u.id || u.username || '').trim();
-          if (!uid || seenIds.has(uid)) return;
-          seenIds.add(uid);
-          window.supabaseService.saveUser(u);
-        };
-        ['te_reto_users', 'mentix_users_registry', 'mentix_admin_users', 'te_reto_user_directory'].forEach(k => {
-          const raw = localStorage.getItem(k);
-          if (!raw) return;
-          const parsed = JSON.parse(raw);
-          const list = Array.isArray(parsed) ? parsed : (parsed && typeof parsed === 'object' ? Object.values(parsed) : []);
-          list.forEach(pushU);
-        });
         const curRaw = localStorage.getItem('te_reto_user');
-        if (curRaw) pushU(JSON.parse(curRaw));
-      } catch (e) { console.warn('Sync local users:', e); }
+        if (curRaw) {
+          const curU = JSON.parse(curRaw);
+          const uid = String(curU?.id || curU?.username || '').trim();
+          if (uid && !curU.isGuest && !sessionStorage.getItem('mentix_supa_user_synced_' + uid)) {
+            sessionStorage.setItem('mentix_supa_user_synced_' + uid, '1');
+            window.supabaseService.saveUser(curU);
+          }
+        }
+      } catch (e) { console.warn('Sync local user:', e); }
     }
 
     // Sincronizar token verificado, categorías, retos y accesos institucionales desde la nube
@@ -126,7 +121,7 @@ class AppRouter {
     this.syncCurrentUserStatusFromCloud();
     setInterval(() => {
       if (document.visibilityState === 'visible') this.syncCurrentUserStatusFromCloud();
-    }, 60000);
+    }, 300000);
 
     // Manejar atajos globales
     this.setupGlobalEvents();
@@ -426,27 +421,27 @@ class AppRouter {
       this.restoreInitialRoute(true);
     });
 
-    // Sincronización global automática: cuando el usuario regresa a la pestaña, vuelve a enfocar la ventana o periódicamente cada 15 segundos
+    // Sincronización global automática con cooldown de 5 minutos para no saturar Log Ingestion ni Egress en Supabase
+    const runThrottledSync = (force = false) => {
+      const now = Date.now();
+      if (!force && (now - (this._lastFocusSyncAt || 0) < 300000)) return;
+      this._lastFocusSyncAt = now;
+      this.syncChallengesWithCloud();
+      this.syncAdminGroupsWithCloud();
+      this.syncCategoriesWithCloud();
+      if (window.ProjectsView && typeof window.ProjectsView.syncHeroBannerFromCloud === 'function') {
+        window.ProjectsView.syncHeroBannerFromCloud().catch(() => {});
+      }
+    };
+
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
-        this.syncChallengesWithCloud(true);
-        this.syncAdminGroupsWithCloud();
-        this.syncCategoriesWithCloud();
-        if (window.ProjectsView && typeof window.ProjectsView.syncHeroBannerFromCloud === 'function') {
-          window.ProjectsView.syncHeroBannerFromCloud().catch(() => {});
-        }
+        runThrottledSync(false);
       }
     });
 
     window.addEventListener('focus', () => {
-      const now = Date.now();
-      if (now - (this._lastFocusSyncAt || 0) < 10000) return;
-      this._lastFocusSyncAt = now;
-      this.syncChallengesWithCloud();
-      this.syncAdminGroupsWithCloud();
-      if (window.ProjectsView && typeof window.ProjectsView.syncHeroBannerFromCloud === 'function') {
-        window.ProjectsView.syncHeroBannerFromCloud().catch(() => {});
-      }
+      runThrottledSync(false);
     });
 
     // Si el anfitrion cierra la pestana o recarga, cerrar la sala inmediatamente para todos los jugadores

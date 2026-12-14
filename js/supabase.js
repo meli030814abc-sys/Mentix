@@ -5,8 +5,8 @@
 
 class SupabaseService {
   constructor() {
-    const defaultUrl = 'https://ihtsinxgimbsaljpzxcl.supabase.co';
-    const defaultKey = 'sb_publishable_aiMFYM_SYywwY4Rcp865zw_91VjbhsZ';
+    const defaultUrl = 'https://fdgrcrimpunkqvvusnas.supabase.co';
+    const defaultKey = 'sb_publishable_TGBti9j2Z84cgjzCdpfW6g_wJtM2UnF';
 
     this.url = defaultUrl;
     this.anonKey = defaultKey;
@@ -779,8 +779,11 @@ class SupabaseService {
   }
 
   // Sincronizar retos con la base de datos
-  async syncChallenges(localChallenges) {
+  async syncChallenges(localChallenges, force = false) {
     if (!this.client || !this.isConnected) return;
+    const now = Date.now();
+    if (!force && this._lastChallengesSyncAt && (now - this._lastChallengesSyncAt < 180000)) return;
+    this._lastChallengesSyncAt = now;
     try {
       const { data, error } = await this.client.from('challenges').select('*');
       let normalizedCloud = [];

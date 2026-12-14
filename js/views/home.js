@@ -313,6 +313,9 @@ window.HomeView = {
           if (!this._supaPortalListenersBound) {
             this._supaPortalListenersBound = true;
             window.addEventListener('focus', () => {
+              const now = Date.now();
+              if (now - (this._lastSupaFocusAt || 0) < 120000) return;
+              this._lastSupaFocusAt = now;
               if (window.InstitutionalExamView && window.InstitutionalExamView.phase === 'list' && window.appRouter?.currentView === 'game') {
                 refreshStudentExamsFromSupa();
               }
@@ -321,7 +324,7 @@ window.HomeView = {
               if (document.visibilityState === 'visible' && window.InstitutionalExamView && window.InstitutionalExamView.phase === 'list' && window.appRouter?.currentView === 'game') {
                 refreshStudentExamsFromSupa();
               }
-            }, 30000);
+            }, 300000);
             try {
               if (window.supabaseService.client && typeof window.supabaseService.client.channel === 'function') {
                 window.supabaseService.client
