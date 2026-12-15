@@ -1840,51 +1840,121 @@ class AppRouter {
   async handleGroupLogin(e) {
     e.preventDefault();
     const code = (document.getElementById('grp-login-code')?.value || '').replace(/\D/g, '').trim();
-    const email = (document.getElementById('grp-login-email')?.value || '').trim();
-    const pass = document.getElementById('grp-login-password')?.value || '';
+    const email = (document.getElementById('grp-login-email')?.value || '').trim().toLowerCase();
     if (!code) {
-      alert('⚠️ Ingresa el código de tu grupo.');
+      alert('⚠️ Ingresa el código de tu grupo o asignatura.');
       return;
     }
-    const le = document.getElementById('login-email');
-    const lp = document.getElementById('login-password');
-    if (le) le.value = email;
-    if (lp) lp.value = pass;
-    await this.handleLogin(e);
+    if (!email || !email.includes('@')) {
+      alert('⚠️ Ingresa un correo electrónico válido.');
+      return;
+    }
 
-    // Vincular usuario al grupo con el código ingresado si ya inició sesión
-    const u = window.appState && window.appState.currentUser;
-    if (u && !u.isGuest) {
-      u.groupCode = code;
-      u._enteredViaGroupPortal = true;
-      let grp = (window.appState?.groups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === code)
-        || (window.appState?.adminGroups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === code);
-      if (!grp && window.supabaseService && typeof window.supabaseService.getAssignedExamsForStudentSubject === 'function') {
+    const btn = document.getElementById('grp-login-submit-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
+
+    try {
+      // 1. Buscar correo en Supabase (profiles)
+      let foundUser = null;
+      if (window.supabaseService && window.supabaseService.isConnected && window.supabaseService.client) {
         try {
-          const dbRes = await window.supabaseService.getAssignedExamsForStudentSubject(code, '', u.email || '');
-          if (dbRes && dbRes.subject) {
-            u.groupId = dbRes.subject.id;
-            if (typeof window.supabaseService.enrollStudentInSubject === 'function') {
-              await window.supabaseService.enrollStudentInSubject(dbRes.subject.id, u);
-            }
+          const { data } = await window.supabaseService.client
+            .from('profiles')
+            .select('*')
+            .ilike('email', email)
+            .limit(1)
+            .maybeSingle();
+          if (data && data.email) {
+            foundUser = {
+              id: data.id,
+              name: data.full_name || data.name || data.username || email.split('@')[0],
+              username: data.username || email.split('@')[0],
+              email: String(data.email).toLowerCase(),
+              role: data.role || 'student',
+              avatar: data.avatar || 'sofia',
+              xp: Number(data.xp) || 0,
+              level: Number(data.level) || 1,
+              levelName: data.level_name || 'Novato',
+              institution: data.institution || ''
+            };
           }
         } catch (err) {}
       }
-      if (grp) {
-        if (!Array.isArray(grp.students)) grp.students = [];
-        const existsInGrp = grp.students.some(s => s && ((s.email && u.email && s.email.toLowerCase() === u.email.toLowerCase()) || s.userId === u.id));
-        if (!existsInGrp) {
-          grp.students.push({ id: 'stu_' + Date.now(), userId: u.id, name: u.name, email: u.email, joinedAt: new Date().toISOString() });
-        }
-        u.groupId = grp.id;
-        if (window.supabaseService && typeof window.supabaseService.enrollStudentInSubject === 'function') {
-          window.supabaseService.enrollStudentInSubject(grp.subjectId || grp.id, u);
-        }
+
+      // 2. Respaldo en usuarios locales si no apareció en Supabase
+      if (!foundUser) {
+        const localPools = [];
+        try {
+          ['te_reto_users', 'mentix_users_registry', 'mentix_admin_users'].forEach(k => {
+            const raw = localStorage.getItem(k);
+            if (!raw) return;
+            const p = JSON.parse(raw);
+            if (Array.isArray(p)) localPools.push(...p);
+            else if (p && typeof p === 'object') localPools.push(...Object.values(p));
+          });
+        } catch (err) {}
+        const hit = localPools.find(u => u && u.email && String(u.email).trim().toLowerCase() === email);
+        if (hit) foundUser = { ...hit };
       }
-      if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
-      if (window.HomeView && typeof window.HomeView.render === 'function') {
-        window.HomeView.render();
+
+      // 3A. Si el correo YA está registrado en la base de datos: entra automáticamente y ve los exámenes del código
+      if (foundUser) {
+        foundUser.groupCode = code;
+        foundUser._enteredViaGroupPortal = true;
+        foundUser.isGuest = false;
+        window.appState.currentUser = foundUser;
+        try {
+          localStorage.setItem('te_reto_session', '1');
+          localStorage.setItem('te_reto_user', JSON.stringify(foundUser));
+        } catch (err) {}
+
+        let grp = (window.appState?.groups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === code)
+          || (window.appState?.adminGroups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === code);
+        if (!grp && window.supabaseService && typeof window.supabaseService.getAssignedExamsForStudentSubject === 'function') {
+          try {
+            const dbRes = await window.supabaseService.getAssignedExamsForStudentSubject(code, '', foundUser.email || '');
+            if (dbRes && dbRes.subject) {
+              foundUser.groupId = dbRes.subject.id;
+              if (typeof window.supabaseService.enrollStudentInSubject === 'function') {
+                await window.supabaseService.enrollStudentInSubject(dbRes.subject.id, foundUser);
+              }
+            }
+          } catch (err) {}
+        }
+        if (grp) {
+          if (!Array.isArray(grp.students)) grp.students = [];
+          const existsInGrp = grp.students.some(s => s && ((s.email && foundUser.email && s.email.toLowerCase() === foundUser.email.toLowerCase()) || s.userId === foundUser.id));
+          if (!existsInGrp) {
+            grp.students.push({ id: 'stu_' + Date.now(), userId: foundUser.id, name: foundUser.name, email: foundUser.email, joinedAt: new Date().toISOString() });
+          }
+          foundUser.groupId = grp.id;
+          if (window.supabaseService && typeof window.supabaseService.enrollStudentInSubject === 'function') {
+            window.supabaseService.enrollStudentInSubject(grp.subjectId || grp.id, foundUser);
+          }
+        }
+        if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+        this.closeModal('auth-modal');
+        if (typeof this.updateHeaderAuth === 'function') this.updateHeaderAuth();
+        if (window.HomeView && typeof window.HomeView.render === 'function') {
+          window.HomeView.render();
+        }
+        return;
       }
+
+      // 3B. Si el correo NO está en la base de datos: pedir los datos de registro con ese código y correo prellenados
+      this.switchGroupSubTab('register');
+      if (this.groupWiz) {
+        this.groupWiz.code = code;
+        this.groupWiz.email = email;
+        const foundGrp = await this.findGroupByCode(code);
+        if (foundGrp) {
+          this.groupWiz.group = foundGrp;
+          this.groupWiz.step = 2;
+        }
+        this.renderGroupWizard();
+      }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Continuar al Grupo 🚀'; }
     }
   }
 

@@ -1273,3 +1273,44 @@ CREATE POLICY "subject_invitations_access" ON public.subject_invitations
 -- ============================================================================
 
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS password_hash TEXT;
+
+
+-- Tablas adicionales y permisos completos
+CREATE TABLE IF NOT EXISTS public.govdata_wizard_drafts (
+  id TEXT PRIMARY KEY,
+  project_id TEXT,
+  draft_data JSONB,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.govdata_projects (
+  id TEXT PRIMARY KEY,
+  title TEXT,
+  payload JSONB,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.subject_enrollments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  subject_id TEXT NOT NULL,
+  student_email TEXT NOT NULL,
+  student_name TEXT,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE (subject_id, student_email)
+);
+
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
+
+ALTER TABLE IF EXISTS public.challenges DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.institutions DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.profiles DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.subjects DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.subject_exams DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.subject_enrollments DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.subject_invitations DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.exam_attempts DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.govdata_wizard_drafts DISABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.govdata_projects DISABLE ROW LEVEL SECURITY;

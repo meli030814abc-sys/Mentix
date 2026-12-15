@@ -11,7 +11,7 @@ ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS global_role TEXT NOT NULL D
 
 -- 1. Asegurar institución y perfil por defecto para datos legados
 INSERT INTO public.institutions (id, code, name, is_active)
-VALUES ('mentix_default', 'MENTIX', 'Comunidad MENTIX', true)
+VALUES ('00000000-0000-0000-0000-000000000001', 'MENTIX', 'Comunidad MENTIX', true)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.profiles (id, name, username, full_name, global_role)
@@ -22,7 +22,7 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.question_banks (id, institution_id, owner_profile_id, title, description, is_public)
 SELECT
   '00000000-0000-0000-0000-000000000001'::uuid,
-  'mentix_default',
+  '00000000-0000-0000-0000-000000000001',
   'system_legacy',
   'Banco General MENTIX (Migrado)',
   'Preguntas migradas desde public.challenges',
@@ -30,3 +30,11 @@ SELECT
 WHERE NOT EXISTS (
   SELECT 1 FROM public.question_banks WHERE id = '00000000-0000-0000-0000-000000000001'::uuid
 );
+
+
+-- Sincronizar también govdata_projects desde challenges
+INSERT INTO public.govdata_projects (id, title, payload, created_at, updated_at)
+SELECT id, title, govdata_payload, created_at, updated_at
+FROM public.challenges
+WHERE project_type = 'presentation' OR govdata_payload IS NOT NULL
+ON CONFLICT (id) DO NOTHING;
