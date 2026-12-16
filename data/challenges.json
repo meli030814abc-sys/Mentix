@@ -18,7 +18,7 @@
     "image": "assets/projects_ui/robot_hero_banner.png",
     "banner": "",
     "createdAt": "2026-11-25T02:55:49.043Z",
-    "updatedAt": "2026-12-16T13:58:00.555Z",
+    "updatedAt": "2026-12-16T14:06:07.252Z",
     "govdata": {
       "id": "proj_video_1795575349043",
       "title": "Diagnóstico de Gobierno de Datos - Afiancol S.A.S.",
@@ -231,7 +231,11 @@
         "calculatedProgress": 100
       },
       "created_at": "2026-12-07T20:42:07.958866+00:00",
-      "updated_at": "2026-12-14T20:36:59.597+00:00"
+      "updated_at": "2026-12-14T20:36:59.597+00:00",
+      "approvalStatus": "pending",
+      "publicationStatus": "completed",
+      "isPublic": false,
+      "rejectionReason": "Desautorizado por el Administrador (oculto al público)."
     },
     "category_name": "Tecnología & Programación",
     "author_avatar": "🦄",
@@ -459,10 +463,14 @@
         "_clearedThumbImage": false,
         "calculatedProgress": 100
       },
+      "isPublic": false,
       "created_at": "2026-12-07T20:42:07.958866+00:00",
-      "updated_at": "2026-12-14T20:36:59.597+00:00"
+      "updated_at": "2026-12-14T20:36:59.597+00:00",
+      "approvalStatus": "pending",
+      "rejectionReason": "Desautorizado por el Administrador (oculto al público).",
+      "publicationStatus": "completed"
     },
-    "updated_at": "2026-12-16T12:05:22.951+00:00",
+    "updated_at": "2026-12-16T13:59:32.325+00:00",
     "accessMode": "private",
     "authorAvatar": "🦄",
     "preparationStatus": "completado",
@@ -513,7 +521,8 @@
         "leader": true
       }
     ],
-    "joinRequests": []
+    "joinRequests": [],
+    "heroBanner": ""
   },
   {
     "id": "slides_92696526",
