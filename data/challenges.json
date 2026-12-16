@@ -1722,14 +1722,14 @@
   {
     "id": "proj_video_1795486083167",
     "title": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S. Empresa del Sector Farmaceutico.",
-    "subtitle": "Trazabilidad, calidad y cumplimiento regulatorio en GPC Pharma",
-    "description": "Propuesta de gobierno de datos para GPC Pharma S.A.S., empresa farmacéutica que abastece a clínicas y hospitales, a partir de un diagnóstico de su situación actual. Define roles, políticas y comités basados en los cargos existentes, con un plan de implementación por fases, probado en GovData Nexus con datos sintéticos.",
+    "subtitle": "",
+    "description": "",
     "projectType": "presentation",
     "isGovDataProject": true,
-    "category": "gobierno_de__datos",
-    "categoryName": "Gobierno de Datos",
-    "author": "Laura Sofía Hernández Chaparro",
-    "authorRole": "Estudiante / Creador",
+    "category": "tecnologia",
+    "categoryName": "Tecnología & Programación",
+    "author": "Profesor",
+    "authorRole": "teacher",
     "status": "completed",
     "publicationStatus": "published",
     "submittedForApproval": true,
@@ -1738,214 +1738,10 @@
     "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
     "banner": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
     "createdAt": "2026-11-24T02:08:03.167Z",
-    "updatedAt": "2026-12-16T14:48:40.768Z",
+    "updatedAt": "2026-12-16T14:48:45.556Z",
     "govdata": {
       "id": "proj_video_1795486083167",
       "title": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S. Empresa del Sector Farmaceutico.",
-      "subtitle": "Trazabilidad, calidad y cumplimiento regulatorio en GPC Pharma",
-      "shortDescription": "Propuesta de gobierno de datos para GPC Pharma S.A.S., empresa farmacéutica que abastece a clínicas y hospitales, a partir de un diagnóstico de su situación actual. Define roles, políticas y comités basados en los cargos existentes, con un plan de implementación por fases, probado en GovData Nexus con datos sintéticos.",
-      "fullDescription": "Se realizó un diagnóstico de gobierno de datos en GPC Pharma S.A.S. mediante una entrevista con el área de tecnología y la revisión de fuentes públicas. Bajo el marco DAMA-DMBOK se obtuvo una madurez inicial de 48 %, explicada principalmente por las exigencias normativas externas. Con base en este resultado se diseñó un modelo de roles, políticas y comités, con una primera fase de 13 semanas, configurado en GovData Nexus. La inteligencia artificial se utilizó como apoyo y sus resultados fueron validados por la autora. Se concluye que el gobierno de datos puede iniciar con bajo costo y fortalece la trazabilidad y la confianza en la información. Este trabajo, desarrollado por mí, Laura Sofía Hernández Chaparro, en el marco del Politécnico Grancolombiano, utilizó datos sintéticos y no ha sido aprobado por GPC Pharma S.A.S. Constituye una base para una futura implementación, sujeta a la revisión y validación de la organización y de especialistas en gobierno de datos. Las cifras salariales provienen de la guía salarial 2026 de Michael Page.",
-      "category": "gobierno_de__datos",
-      "categoryName": "Gobierno de Datos",
-      "projectSubtype": "Gobierno de Datos e IA",
-      "targetAudience": "Directivos y responsables de datos, tecnología y cumplimiento en organizaciones del sector farmacéutico; comunidad académica en gobierno de datos.",
-      "problemStatement": "GPC Pharma S.A.S. opera con una gestión de la información distribuida por áreas, apoyada en varias plataformas. Esto representa la oportunidad de formalizar roles de gobierno de datos, contar con un diccionario de metadatos y unificar criterios (por ejemplo, la identificación de clientes entre plataformas), de modo que la trazabilidad y la confianza en los datos acompañen el crecimiento de la operación.",
-      "mainObjective": "Diseñar un modelo de gobierno de datos para GPC Pharma S.A.S., con roles, políticas, comités y un plan de implementación por fases, basado en los cargos existentes y probado en GovData Nexus con datos sintéticos.",
-      "benefits": "Facilita definir responsables y reglas claras sobre los datos, fortalecer la calidad, la trazabilidad y la confianza en la información, y optimizar procesos de consolidación. Además, ofrece una base para implementar el gobierno de datos de forma gradual y de bajo costo.",
-      "teamLead": "Laura Sofía Hernández Chaparro",
-      "preparationStatus": "piloto",
-      "startDate": "2026-08-03",
-      "endDate": "2026-11-25",
-      "valueProp": {
-        "problemSolved": "GPC Pharma S.A.S. opera con una gestión de la información distribuida por áreas, apoyada en varias plataformas. Esto representa la oportunidad de formalizar roles de gobierno de datos, contar con un diccionario de metadatos y unificar criterios (por ejemplo, la identificación de clientes entre plataformas), de modo que la trazabilidad y la confianza en los datos acompañen el crecimiento de la operación.",
-        "howItWorks": "Parte de un diagnóstico de madurez bajo DAMA-DMBOK, identifica brechas y define un modelo de roles, políticas y comités basado en los cargos existentes. Luego se configura en GovData Nexus (catálogo de activos, reglas de calidad, reglas de SLA y riesgos) y se implementa mediante un plan por fases.",
-        "forWhom": "Directivos y responsables de datos, tecnología y cumplimiento en organizaciones del sector farmacéutico; comunidad académica en gobierno de datos.",
-        "differentiator": "Aprovecha los cargos y la información que la organización ya tiene, por lo que puede iniciar de forma gradual y con bajo costo. Integra diagnóstico, modelo, estimación de costos y configuración práctica en una plataforma, y está alineado con las exigencias regulatorias del sector farmacéutico.",
-        "keyFeatures": [
-          "Diagnóstico de madurez DAMA-DMBOK",
-          "Roles y responsabilidades basados en cargos existentes",
-          "Políticas y comités de gobierno de datos",
-          "Catálogo de activos de datos",
-          "Reglas de calidad y SLA",
-          "Gestión de riesgos",
-          "Roadmap de implementación por fases"
-        ],
-        "resultsAndBenefits": "Facilita definir responsables y reglas claras sobre los datos, fortalecer la calidad, la trazabilidad y la confianza en la información, y optimizar procesos de consolidación. Además, ofrece una base para implementar el gobierno de datos de forma gradual y de bajo costo.",
-        "prerequisites": "",
-        "visitorAction": "Unirse / Colaborar",
-        "commercialPitch": "Datos gobernados para una industria farmacéutica confiable.",
-        "faqs": [
-          {
-            "q": "¿Qué es el gobierno de datos?",
-            "a": "Es el conjunto de roles, políticas y reglas que definen quién es responsable de los datos de una organización y cómo se gestionan, para asegurar su calidad, trazabilidad y seguridad."
-          },
-          {
-            "q": "¿Los datos utilizados son reales?",
-            "a": "El diagnóstico se basó en una entrevista y en fuentes públicas sobre la organización. La base de datos con la que se probó la configuración en GovDataNexus es sintética, por lo que no contiene información real de clientes, empleados ni operaciones."
-          },
-          {
-            "q": "¿Qué herramientas y marco de referencia se utilizaron?",
-            "a": "El diagnóstico se basó en DAMA-DMBOK y la configuración se realizó en GovData Nexus, sobre una base de prueba en Supabase."
-          }
-        ]
-      },
-      "videoConfig": {
-        "sourceType": "url",
-        "url": "https://youtu.be/C-OhiJbay80",
-        "fileName": "",
-        "title": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S. Empresa del Sector Farmaceutico.",
-        "description": "Diagnóstico y propuesta de gobierno de datos para GPC Pharma S.A.S., empresa farmacéutica que abastece a clínicas y hospitales. Define roles, políticas y comités basados en los cargos existentes, con un plan por fases, probado en GovData Nexus con datos sintéticos.",
-        "thumbnailUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795486058971_9ioo_asset.jpg",
-        "isPublic": true,
-        "verified": true
-      },
-      "mainImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
-      "thumbnailImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
-      "_clearedMainImage": false,
-      "_clearedThumbImage": false,
-      "useDefaultImage": true,
-      "externalLinks": [
-        {
-          "id": "lnk_1795489746267",
-          "title": "GovDataNexus: Plataforma de Gobierno de datos",
-          "url": "https://www.govdatanexus.com/login?reason=unauthorized",
-          "description": "Plataforma donde se configuró el modelo de gobierno de datos. El acceso requiere credenciales; las evidencias están en las capturas del documento.",
-          "category": "Página web oficial",
-          "visibility": "public",
-          "verified": false,
-          "thumbnailUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795489911065_lq0r_asset.jpg"
-        }
-      ],
-      "projectRoadmap": [
-        {
-          "title": "Planeación",
-          "description": "Definición del caso de estudio (GPC Pharma S.A.S.), de los objetivos del diagnóstico y del alcance, y selección del marco de referencia DAMA-DMBOK y de la plataforma GovDataNexus.",
-          "status": "completed",
-          "progress": 100,
-          "emoji": "📋",
-          "icon": "clipboard"
-        },
-        {
-          "title": "Investigación",
-          "description": "Entrevista de diagnóstico con el área de tecnología, revisión de fuentes públicas y normativa aplicable (INVIMA, ISO 9001, Ley 1581) y recopilación de la guía salarial 2026 de Michael Page para la estimación de costos.",
-          "status": "completed",
-          "progress": 100,
-          "emoji": "🔍",
-          "icon": "clipboard"
-        },
-        {
-          "title": "Desarrollo",
-          "description": "Evaluación de madurez con DAMA-DMBOK (48 %), análisis de brechas y priorización; diseño del modelo de roles, políticas, comités y roadmap; y configuración en GovData Nexus del catálogo, reglas de calidad, reglas de SLA y riesgos, con datos sintéticos.",
-          "status": "completed",
-          "progress": 100,
-          "emoji": "💻",
-          "icon": "clipboard"
-        },
-        {
-          "title": "Publicación",
-          "description": "Elaboración del documento final, el video y la presentación, y publicación en la plataforma del curso para su comunicación y revisión.",
-          "status": "completed",
-          "progress": 100,
-          "emoji": "🚀",
-          "icon": "clipboard"
-        }
-      ],
-      "landingConfig": {
-        "publicName": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S.",
-        "slug": "propuesta-gobierno-de-datos-gpc-pharma",
-        "landingTitle": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S.",
-        "publicDescription": "Diagnóstico y propuesta de gobierno de datos para GPC Pharma S.A.S., empresa farmacéutica que abastece a clínicas y hospitales. Define roles, políticas y comités basados en los cargos existentes, con un plan por fases, probado en GovData Nexus con datos sintéticos.",
-        "visibleCategory": "Gobierno de Datos",
-        "tags": [
-          "Gobierno de Datos",
-          "IA",
-          "Innovación"
-        ],
-        "ctaText": "Ver Proyecto",
-        "ctaUrl": "#",
-        "displayOrder": 1,
-        "featuredVideoPublic": true
-      },
-      "publicationStatus": "published",
-      "completedSteps": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12,
-        13,
-        14,
-        15,
-        16
-      ],
-      "currentStep": 16,
-      "author": "Laura Sofía Hernández Chaparro",
-      "authorId": "user_1795437974586",
-      "ownerId": "user_1795437974586",
-      "ownerUsername": "laurasofiahz",
-      "authorEmail": "ing.laurasofiax04@gmail.com",
-      "authorAvatar": "🐼",
-      "authorRole": "Estudiante / Creador",
-      "joinCode": "804263",
-      "accessCode": "804263",
-      "designConfig": {
-        "themeId": "cosmos",
-        "fontFamily": "Montserrat",
-        "titleColor": "#ffffff",
-        "textColor": "#cbd5e1",
-        "accentColor": "#00f5d4",
-        "bannerStyle": "gradient-cosmos",
-        "bannerUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg"
-      },
-      "authorsConfig": {
-        "authorsList": "Laura Sofía Hernández Chaparro",
-        "authorsEmails": "ing.laurasofiax04@gmail.com",
-        "authorsRole": "Estudiante / Creador",
-        "authorsInstitution": "Institución Universitaria Politécnico Grancolombiano",
-        "collaborators": ""
-      },
-      "createdAt": "2026-11-24T02:08:03.167Z",
-      "updatedAt": "2026-12-01T17:00:42.422Z",
-      "progress": 100,
-      "calculatedProgress": 100,
-      "heroBanner": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
-      "banner": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
-      "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
-      "coverImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
-      "submittedForApproval": true,
-      "approvalStatus": "approved",
-      "status": "completed",
-      "isPublic": true,
-      "rejectionReason": "",
-      "authorizedAt": "2026-11-24T18:32:25.455Z",
-      "authorizedBy": "Melisa"
-    },
-    "category_name": "Tecnología & Programación",
-    "author_avatar": "🐼",
-    "plays": 0,
-    "difficulty": "Medio",
-    "time_per_question": 25,
-    "points_standard": 1000,
-    "is_public": true,
-    "questions": [],
-    "created_at": "2026-12-07T20:42:08.388477+00:00",
-    "slug": "propuesta-gobierno-de-datos-gpc-pharma",
-    "short_description": "",
-    "full_description": "",
-    "project_type": "presentation",
-    "preparation_status": "completado",
-    "publication_status": "published",
-    "govdata_payload": {
-      "id": "proj_video_1795486083167",
-      "title": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S. Empresa del Sector Farmaceutico.",
-      "status": "completed",
       "payload": {
         "id": "proj_video_1795486083167",
         "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
@@ -2140,76 +1936,239 @@
         "calculatedProgress": 100,
         "submittedForApproval": true
       },
-      "isPublic": true,
       "created_at": "2026-12-07T20:42:08.388477+00:00",
       "updated_at": "2026-12-14T20:39:21.662+00:00",
       "approvalStatus": "approved",
-      "rejectionReason": "",
-      "publicationStatus": "published"
+      "publicationStatus": "published",
+      "status": "completed",
+      "isPublic": true,
+      "rejectionReason": ""
     },
-    "updated_at": "2026-12-16T14:45:27.004+00:00",
+    "category_name": "Gobierno de Datos",
+    "author_avatar": "🐼",
+    "plays": 0,
+    "difficulty": "Medio",
+    "time_per_question": 25,
+    "points_standard": 1000,
+    "is_public": true,
+    "questions": [],
+    "created_at": "2026-12-07T20:42:08.388477+00:00",
+    "slug": "proj_video_1795486083167",
+    "short_description": "Propuesta de gobierno de datos para GPC Pharma S.A.S., empresa farmacéutica que abastece a clínicas y hospitales, a partir de un diagnóstico de su situación actual. Define roles, políticas y comités basados en los cargos existentes, con un plan de implementación por fases, probado en GovData Nexus con datos sintéticos.",
+    "full_description": "Se realizó un diagnóstico de gobierno de datos en GPC Pharma S.A.S. mediante una entrevista con el área de tecnología y la revisión de fuentes públicas. Bajo el marco DAMA-DMBOK se obtuvo una madurez inicial de 48 %, explicada principalmente por las exigencias normativas externas. Con base en este resultado se diseñó un modelo de roles, políticas y comités, con una primera fase de 13 semanas, configurado en GovData Nexus. La inteligencia artificial se utilizó como apoyo y sus resultados fueron validados por la autora. Se concluye que el gobierno de datos puede iniciar con bajo costo y fortalece la trazabilidad y la confianza en la información. Este trabajo, desarrollado por mí, Laura Sofía Hernández Chaparro, en el marco del Politécnico Grancolombiano, utilizó datos sintéticos y no ha sido aprobado por GPC Pharma S.A.S. Constituye una base para una futura implementación, sujeta a la revisión y validación de la organización y de especialistas en gobierno de datos. Las cifras salariales provienen de la guía salarial 2026 de Michael Page.",
+    "project_type": "presentation",
+    "preparation_status": "piloto",
+    "publication_status": "published",
+    "govdata_payload": {
+      "id": "proj_video_1795486083167",
+      "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
+      "title": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S. Empresa del Sector Farmaceutico.",
+      "author": "Laura Sofía Hernández Chaparro",
+      "banner": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
+      "status": "completed",
+      "endDate": "2026-11-25",
+      "ownerId": "user_1795437974586",
+      "authorId": "user_1795437974586",
+      "benefits": "Facilita definir responsables y reglas claras sobre los datos, fortalecer la calidad, la trazabilidad y la confianza en la información, y optimizar procesos de consolidación. Además, ofrece una base para implementar el gobierno de datos de forma gradual y de bajo costo.",
+      "category": "gobierno_de__datos",
+      "isPublic": true,
+      "joinCode": "804263",
+      "progress": 100,
+      "subtitle": "Trazabilidad, calidad y cumplimiento regulatorio en GPC Pharma",
+      "teamLead": "Laura Sofía Hernández Chaparro",
+      "createdAt": "2026-11-24T02:08:03.167Z",
+      "mainImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
+      "startDate": "2026-08-03",
+      "updatedAt": "2026-12-01T17:00:42.422Z",
+      "valueProp": {
+        "faqs": [
+          {
+            "a": "Es el conjunto de roles, políticas y reglas que definen quién es responsable de los datos de una organización y cómo se gestionan, para asegurar su calidad, trazabilidad y seguridad.",
+            "q": "¿Qué es el gobierno de datos?"
+          },
+          {
+            "a": "El diagnóstico se basó en una entrevista y en fuentes públicas sobre la organización. La base de datos con la que se probó la configuración en GovDataNexus es sintética, por lo que no contiene información real de clientes, empleados ni operaciones.",
+            "q": "¿Los datos utilizados son reales?"
+          },
+          {
+            "a": "El diagnóstico se basó en DAMA-DMBOK y la configuración se realizó en GovData Nexus, sobre una base de prueba en Supabase.",
+            "q": "¿Qué herramientas y marco de referencia se utilizaron?"
+          }
+        ],
+        "forWhom": "Directivos y responsables de datos, tecnología y cumplimiento en organizaciones del sector farmacéutico; comunidad académica en gobierno de datos.",
+        "howItWorks": "Parte de un diagnóstico de madurez bajo DAMA-DMBOK, identifica brechas y define un modelo de roles, políticas y comités basado en los cargos existentes. Luego se configura en GovData Nexus (catálogo de activos, reglas de calidad, reglas de SLA y riesgos) y se implementa mediante un plan por fases.",
+        "keyFeatures": [
+          "Diagnóstico de madurez DAMA-DMBOK",
+          "Roles y responsabilidades basados en cargos existentes",
+          "Políticas y comités de gobierno de datos",
+          "Catálogo de activos de datos",
+          "Reglas de calidad y SLA",
+          "Gestión de riesgos",
+          "Roadmap de implementación por fases"
+        ],
+        "prerequisites": "",
+        "problemSolved": "GPC Pharma S.A.S. opera con una gestión de la información distribuida por áreas, apoyada en varias plataformas. Esto representa la oportunidad de formalizar roles de gobierno de datos, contar con un diccionario de metadatos y unificar criterios (por ejemplo, la identificación de clientes entre plataformas), de modo que la trazabilidad y la confianza en los datos acompañen el crecimiento de la operación.",
+        "visitorAction": "Unirse / Colaborar",
+        "differentiator": "Aprovecha los cargos y la información que la organización ya tiene, por lo que puede iniciar de forma gradual y con bajo costo. Integra diagnóstico, modelo, estimación de costos y configuración práctica en una plataforma, y está alineado con las exigencias regulatorias del sector farmacéutico.",
+        "commercialPitch": "Datos gobernados para una industria farmacéutica confiable.",
+        "resultsAndBenefits": "Facilita definir responsables y reglas claras sobre los datos, fortalecer la calidad, la trazabilidad y la confianza en la información, y optimizar procesos de consolidación. Además, ofrece una base para implementar el gobierno de datos de forma gradual y de bajo costo."
+      },
+      "accessCode": "804263",
+      "authorRole": "Estudiante / Creador",
+      "coverImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
+      "heroBanner": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
+      "authorEmail": "ing.laurasofiax04@gmail.com",
+      "currentStep": 16,
+      "videoConfig": {
+        "url": "https://youtu.be/C-OhiJbay80",
+        "title": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S. Empresa del Sector Farmaceutico.",
+        "fileName": "",
+        "isPublic": true,
+        "verified": true,
+        "sourceType": "url",
+        "description": "Diagnóstico y propuesta de gobierno de datos para GPC Pharma S.A.S., empresa farmacéutica que abastece a clínicas y hospitales. Define roles, políticas y comités basados en los cargos existentes, con un plan por fases, probado en GovData Nexus con datos sintéticos.",
+        "thumbnailUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795486058971_9ioo_asset.jpg"
+      },
+      "authorAvatar": "🐼",
+      "authorizedAt": "2026-11-24T18:32:25.455Z",
+      "authorizedBy": "Melisa",
+      "categoryName": "Gobierno de Datos",
+      "designConfig": {
+        "themeId": "cosmos",
+        "bannerUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
+        "textColor": "#cbd5e1",
+        "fontFamily": "Montserrat",
+        "titleColor": "#ffffff",
+        "accentColor": "#00f5d4",
+        "bannerStyle": "gradient-cosmos"
+      },
+      "authorsConfig": {
+        "authorsList": "Laura Sofía Hernández Chaparro",
+        "authorsRole": "Estudiante / Creador",
+        "authorsEmails": "ing.laurasofiax04@gmail.com",
+        "collaborators": "",
+        "authorsInstitution": "Institución Universitaria Politécnico Grancolombiano"
+      },
+      "externalLinks": [
+        {
+          "id": "lnk_1795489746267",
+          "url": "https://www.govdatanexus.com/login?reason=unauthorized",
+          "title": "GovDataNexus: Plataforma de Gobierno de datos",
+          "category": "Página web oficial",
+          "verified": false,
+          "visibility": "public",
+          "description": "Plataforma donde se configuró el modelo de gobierno de datos. El acceso requiere credenciales; las evidencias están en las capturas del documento.",
+          "thumbnailUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795489911065_lq0r_asset.jpg"
+        }
+      ],
+      "landingConfig": {
+        "slug": "propuesta-gobierno-de-datos-gpc-pharma",
+        "tags": [
+          "Gobierno de Datos",
+          "IA",
+          "Innovación"
+        ],
+        "ctaUrl": "#",
+        "ctaText": "Ver Proyecto",
+        "publicName": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S.",
+        "displayOrder": 1,
+        "landingTitle": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S.",
+        "visibleCategory": "Gobierno de Datos",
+        "publicDescription": "Diagnóstico y propuesta de gobierno de datos para GPC Pharma S.A.S., empresa farmacéutica que abastece a clínicas y hospitales. Define roles, políticas y comités basados en los cargos existentes, con un plan por fases, probado en GovData Nexus con datos sintéticos.",
+        "featuredVideoPublic": true
+      },
+      "mainObjective": "Diseñar un modelo de gobierno de datos para GPC Pharma S.A.S., con roles, políticas, comités y un plan de implementación por fases, basado en los cargos existentes y probado en GovData Nexus con datos sintéticos.",
+      "ownerUsername": "laurasofiahz",
+      "approvalStatus": "approved",
+      "completedSteps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "projectRoadmap": [
+        {
+          "icon": "clipboard",
+          "emoji": "📋",
+          "title": "Planeación",
+          "status": "completed",
+          "progress": 100,
+          "description": "Definición del caso de estudio (GPC Pharma S.A.S.), de los objetivos del diagnóstico y del alcance, y selección del marco de referencia DAMA-DMBOK y de la plataforma GovDataNexus."
+        },
+        {
+          "icon": "clipboard",
+          "emoji": "🔍",
+          "title": "Investigación",
+          "status": "completed",
+          "progress": 100,
+          "description": "Entrevista de diagnóstico con el área de tecnología, revisión de fuentes públicas y normativa aplicable (INVIMA, ISO 9001, Ley 1581) y recopilación de la guía salarial 2026 de Michael Page para la estimación de costos."
+        },
+        {
+          "icon": "clipboard",
+          "emoji": "💻",
+          "title": "Desarrollo",
+          "status": "completed",
+          "progress": 100,
+          "description": "Evaluación de madurez con DAMA-DMBOK (48 %), análisis de brechas y priorización; diseño del modelo de roles, políticas, comités y roadmap; y configuración en GovData Nexus del catálogo, reglas de calidad, reglas de SLA y riesgos, con datos sintéticos."
+        },
+        {
+          "icon": "clipboard",
+          "emoji": "🚀",
+          "title": "Publicación",
+          "status": "completed",
+          "progress": 100,
+          "description": "Elaboración del documento final, el video y la presentación, y publicación en la plataforma del curso para su comunicación y revisión."
+        }
+      ],
+      "projectSubtype": "Gobierno de Datos e IA",
+      "targetAudience": "Directivos y responsables de datos, tecnología y cumplimiento en organizaciones del sector farmacéutico; comunidad académica en gobierno de datos.",
+      "thumbnailImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
+      "fullDescription": "Se realizó un diagnóstico de gobierno de datos en GPC Pharma S.A.S. mediante una entrevista con el área de tecnología y la revisión de fuentes públicas. Bajo el marco DAMA-DMBOK se obtuvo una madurez inicial de 48 %, explicada principalmente por las exigencias normativas externas. Con base en este resultado se diseñó un modelo de roles, políticas y comités, con una primera fase de 13 semanas, configurado en GovData Nexus. La inteligencia artificial se utilizó como apoyo y sus resultados fueron validados por la autora. Se concluye que el gobierno de datos puede iniciar con bajo costo y fortalece la trazabilidad y la confianza en la información. Este trabajo, desarrollado por mí, Laura Sofía Hernández Chaparro, en el marco del Politécnico Grancolombiano, utilizó datos sintéticos y no ha sido aprobado por GPC Pharma S.A.S. Constituye una base para una futura implementación, sujeta a la revisión y validación de la organización y de especialistas en gobierno de datos. Las cifras salariales provienen de la guía salarial 2026 de Michael Page.",
+      "rejectionReason": "",
+      "useDefaultImage": true,
+      "problemStatement": "GPC Pharma S.A.S. opera con una gestión de la información distribuida por áreas, apoyada en varias plataformas. Esto representa la oportunidad de formalizar roles de gobierno de datos, contar con un diccionario de metadatos y unificar criterios (por ejemplo, la identificación de clientes entre plataformas), de modo que la trazabilidad y la confianza en los datos acompañen el crecimiento de la operación.",
+      "shortDescription": "Propuesta de gobierno de datos para GPC Pharma S.A.S., empresa farmacéutica que abastece a clínicas y hospitales, a partir de un diagnóstico de su situación actual. Define roles, políticas y comités basados en los cargos existentes, con un plan de implementación por fases, probado en GovData Nexus con datos sintéticos.",
+      "_clearedMainImage": false,
+      "preparationStatus": "piloto",
+      "publicationStatus": "published",
+      "_clearedThumbImage": false,
+      "calculatedProgress": 100,
+      "submittedForApproval": true
+    },
+    "updated_at": "2026-12-16T14:48:41.017+00:00",
     "authorizedAt": "2026-11-24T18:32:25.455Z",
     "authorizedBy": "Melisa",
     "rejectionReason": "",
     "accessMode": "public",
     "authorAvatar": "🐼",
-    "preparationStatus": "piloto",
+    "preparationStatus": "completado",
     "mainImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
     "timePerQuestion": 25,
     "pointsStandard": 1000,
-    "shortDescription": "Propuesta de gobierno de datos para GPC Pharma S.A.S., empresa farmacéutica que abastece a clínicas y hospitales, a partir de un diagnóstico de su situación actual. Define roles, políticas y comités basados en los cargos existentes, con un plan de implementación por fases, probado en GovData Nexus con datos sintéticos.",
-    "fullDescription": "Se realizó un diagnóstico de gobierno de datos en GPC Pharma S.A.S. mediante una entrevista con el área de tecnología y la revisión de fuentes públicas. Bajo el marco DAMA-DMBOK se obtuvo una madurez inicial de 48 %, explicada principalmente por las exigencias normativas externas. Con base en este resultado se diseñó un modelo de roles, políticas y comités, con una primera fase de 13 semanas, configurado en GovData Nexus. La inteligencia artificial se utilizó como apoyo y sus resultados fueron validados por la autora. Se concluye que el gobierno de datos puede iniciar con bajo costo y fortalece la trazabilidad y la confianza en la información. Este trabajo, desarrollado por mí, Laura Sofía Hernández Chaparro, en el marco del Politécnico Grancolombiano, utilizó datos sintéticos y no ha sido aprobado por GPC Pharma S.A.S. Constituye una base para una futura implementación, sujeta a la revisión y validación de la organización y de especialistas en gobierno de datos. Las cifras salariales provienen de la guía salarial 2026 de Michael Page.",
+    "shortDescription": "",
+    "fullDescription": "",
     "projectSubtype": "Gobierno de Datos e IA",
     "thumbnailImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795546503582_z8rr_hero_banner.jpg",
-    "authorId": "user_1795437974586",
-    "targetAudience": "Directivos y responsables de datos, tecnología y cumplimiento en organizaciones del sector farmacéutico; comunidad académica en gobierno de datos.",
-    "problemStatement": "GPC Pharma S.A.S. opera con una gestión de la información distribuida por áreas, apoyada en varias plataformas. Esto representa la oportunidad de formalizar roles de gobierno de datos, contar con un diccionario de metadatos y unificar criterios (por ejemplo, la identificación de clientes entre plataformas), de modo que la trazabilidad y la confianza en los datos acompañen el crecimiento de la operación.",
-    "mainObjective": "Diseñar un modelo de gobierno de datos para GPC Pharma S.A.S., con roles, políticas, comités y un plan de implementación por fases, basado en los cargos existentes y probado en GovData Nexus con datos sintéticos.",
-    "benefits": "Facilita definir responsables y reglas claras sobre los datos, fortalecer la calidad, la trazabilidad y la confianza en la información, y optimizar procesos de consolidación. Además, ofrece una base para implementar el gobierno de datos de forma gradual y de bajo costo.",
-    "valueProposition": {
-      "problemSolved": "GPC Pharma S.A.S. opera con una gestión de la información distribuida por áreas, apoyada en varias plataformas. Esto representa la oportunidad de formalizar roles de gobierno de datos, contar con un diccionario de metadatos y unificar criterios (por ejemplo, la identificación de clientes entre plataformas), de modo que la trazabilidad y la confianza en los datos acompañen el crecimiento de la operación.",
-      "howItWorks": "Parte de un diagnóstico de madurez bajo DAMA-DMBOK, identifica brechas y define un modelo de roles, políticas y comités basado en los cargos existentes. Luego se configura en GovData Nexus (catálogo de activos, reglas de calidad, reglas de SLA y riesgos) y se implementa mediante un plan por fases.",
-      "forWhom": "Directivos y responsables de datos, tecnología y cumplimiento en organizaciones del sector farmacéutico; comunidad académica en gobierno de datos.",
-      "differentiator": "Aprovecha los cargos y la información que la organización ya tiene, por lo que puede iniciar de forma gradual y con bajo costo. Integra diagnóstico, modelo, estimación de costos y configuración práctica en una plataforma, y está alineado con las exigencias regulatorias del sector farmacéutico.",
-      "keyFeatures": [
-        "Diagnóstico de madurez DAMA-DMBOK",
-        "Roles y responsabilidades basados en cargos existentes",
-        "Políticas y comités de gobierno de datos",
-        "Catálogo de activos de datos",
-        "Reglas de calidad y SLA",
-        "Gestión de riesgos",
-        "Roadmap de implementación por fases"
-      ],
-      "resultsAndBenefits": "Facilita definir responsables y reglas claras sobre los datos, fortalecer la calidad, la trazabilidad y la confianza en la información, y optimizar procesos de consolidación. Además, ofrece una base para implementar el gobierno de datos de forma gradual y de bajo costo.",
-      "prerequisites": "",
-      "visitorAction": "Unirse / Colaborar",
-      "commercialPitch": "Datos gobernados para una industria farmacéutica confiable.",
-      "faqs": [
-        {
-          "q": "¿Qué es el gobierno de datos?",
-          "a": "Es el conjunto de roles, políticas y reglas que definen quién es responsable de los datos de una organización y cómo se gestionan, para asegurar su calidad, trazabilidad y seguridad."
-        },
-        {
-          "q": "¿Los datos utilizados son reales?",
-          "a": "El diagnóstico se basó en una entrevista y en fuentes públicas sobre la organización. La base de datos con la que se probó la configuración en GovDataNexus es sintética, por lo que no contiene información real de clientes, empleados ni operaciones."
-        },
-        {
-          "q": "¿Qué herramientas y marco de referencia se utilizaron?",
-          "a": "El diagnóstico se basó en DAMA-DMBOK y la configuración se realizó en GovData Nexus, sobre una base de prueba en Supabase."
-        }
-      ]
-    },
-    "videoUrl": "https://youtu.be/C-OhiJbay80",
-    "videoConfig": {
-      "sourceType": "url",
-      "url": "https://youtu.be/C-OhiJbay80",
-      "fileName": "",
-      "title": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S. Empresa del Sector Farmaceutico.",
-      "description": "Diagnóstico y propuesta de gobierno de datos para GPC Pharma S.A.S., empresa farmacéutica que abastece a clínicas y hospitales. Define roles, políticas y comités basados en los cargos existentes, con un plan por fases, probado en GovData Nexus con datos sintéticos.",
-      "thumbnailUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795486058971_9ioo_asset.jpg",
-      "isPublic": true,
-      "verified": true
-    },
+    "authorId": "",
+    "targetAudience": "",
+    "problemStatement": "",
+    "mainObjective": "",
+    "benefits": "",
+    "valueProposition": {},
+    "videoUrl": "",
+    "videoConfig": {},
     "visualAssets": [
       {
         "id": "vis_1795489194780_0",
@@ -2260,39 +2219,9 @@
         "visibility": "public"
       }
     ],
-    "externalLinks": [
-      {
-        "id": "lnk_1795489746267",
-        "title": "GovDataNexus: Plataforma de Gobierno de datos",
-        "url": "https://www.govdatanexus.com/login?reason=unauthorized",
-        "description": "Plataforma donde se configuró el modelo de gobierno de datos. El acceso requiere credenciales; las evidencias están en las capturas del documento.",
-        "category": "Página web oficial",
-        "visibility": "public",
-        "verified": false,
-        "thumbnailUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_video_1795486083167/1795489911065_lq0r_asset.jpg"
-      }
-    ],
-    "landingConfig": {
-      "publicName": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S.",
-      "slug": "propuesta-gobierno-de-datos-gpc-pharma",
-      "landingTitle": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S.",
-      "publicDescription": "Diagnóstico y propuesta de gobierno de datos para GPC Pharma S.A.S., empresa farmacéutica que abastece a clínicas y hospitales. Define roles, políticas y comités basados en los cargos existentes, con un plan por fases, probado en GovData Nexus con datos sintéticos.",
-      "visibleCategory": "Gobierno de Datos",
-      "tags": [
-        "Gobierno de Datos",
-        "IA",
-        "Innovación"
-      ],
-      "ctaText": "Ver Proyecto",
-      "ctaUrl": "#",
-      "displayOrder": 1,
-      "featuredVideoPublic": true
-    },
-    "tags": [
-      "Gobierno de Datos",
-      "IA",
-      "Innovación"
-    ],
+    "externalLinks": [],
+    "landingConfig": {},
+    "tags": [],
     "visibility": "public",
     "rejectedAt": "",
     "stage": "completed",
@@ -2306,16 +2235,10 @@
           "leader": true
         }
       ],
-      "views": [
-        {
-          "t": 1796144390894,
-          "who": "user_1792184134006",
-          "name": "Melisa"
-        }
-      ],
+      "views": [],
       "ratings": [],
       "projectId": "proj_video_1795486083167",
-      "updatedAt": 1795822546284
+      "updatedAt": 1796395421142
     },
     "members": [
       {
