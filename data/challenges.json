@@ -13,18 +13,18 @@
     "banner": "assets/projects_ui/card_data_gov.png",
     "timePerQuestion": 0,
     "pointsStandard": 0,
-    "isPublic": false,
-    "approvalStatus": "private",
-    "publicationStatus": "draft",
-    "visibility": "draft",
-    "accessMode": "private",
+    "isPublic": true,
+    "approvalStatus": "approved",
+    "publicationStatus": "published",
+    "visibility": "public",
+    "accessMode": "public",
     "projectType": "slides_poll",
-    "updatedAt": "2026-12-16T12:32:30.251Z",
+    "updatedAt": "2026-12-16T12:32:34.713Z",
     "questions": [
       {
         "type": "slides_poll_deck",
         "pin": "81220327",
-        "visibility": "draft",
+        "visibility": "public",
         "ownerId": "user_1797422717531",
         "authorName": "Carlos Canon",
         "authorEmail": "carlitos@gmail.com",
@@ -34,7 +34,7 @@
           "title": "Transmilenio",
           "shortDesc": "Prueba",
           "coverUrl": "assets/projects_ui/card_data_gov.png",
-          "visibility": "draft"
+          "visibility": "public"
         },
         "slides": [
           {
@@ -84,7 +84,7 @@
         ]
       }
     ],
-    "createdAt": "2026-12-16T12:32:30.251Z",
+    "createdAt": "2026-12-16T12:32:34.713Z",
     "heroBanner": "",
     "mainImage": "",
     "thumbnailImage": "",
