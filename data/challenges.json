@@ -4813,14 +4813,14 @@
   {
     "id": "proj_presentation_1795566554804",
     "title": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
-    "subtitle": "Reglas claras para datos únicos, confiables y verificables",
-    "description": "Diagnóstico de gobierno de datos de la Universidad Colegio Mayor de Cundinamarca. Con base en DAMA-DMBOK se midió una madurez de 2 sobre 5 y se propuso un modelo de roles, comité y políticas que fija reglas a los proyectos de datos ya aprobados. El modelo se implementó en la plataforma GovData Nexus.",
+    "subtitle": "",
+    "description": "",
     "projectType": "presentation",
     "isGovDataProject": true,
-    "category": "gobierno_de__datos",
-    "categoryName": "Gobierno de Datos",
-    "author": "Juan Esteban Rosero Jimenez",
-    "authorRole": "Estudiante / Creador",
+    "category": "tecnologia",
+    "categoryName": "Tecnología & Programación",
+    "author": "Profesor",
+    "authorRole": "teacher",
     "status": "completed",
     "publicationStatus": "published",
     "submittedForApproval": true,
@@ -4829,238 +4829,10 @@
     "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
     "banner": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
     "createdAt": "2026-11-25T00:29:14.804Z",
-    "updatedAt": "2026-12-16T14:48:44.244Z",
+    "updatedAt": "2026-12-16T14:48:52.104Z",
     "govdata": {
       "id": "proj_presentation_1795566554804",
       "title": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
-      "subtitle": "Reglas claras para datos únicos, confiables y verificables",
-      "shortDescription": "Diagnóstico de gobierno de datos de la Universidad Colegio Mayor de Cundinamarca. Con base en DAMA-DMBOK se midió una madurez de 2 sobre 5 y se propuso un modelo de roles, comité y políticas que fija reglas a los proyectos de datos ya aprobados. El modelo se implementó en la plataforma GovData Nexus.",
-      "fullDescription": "PROBLEMA\nLa UCMC tiene cuatro sedes y datos duplicados entre sistemas: un mismo estudiante puede aparecer varias veces. Su madurez en gobierno de datos es de 2 sobre 5 y 74 de 100 prácticas DAMA no existen.\n\nMETODOLOGÍA\n1. Diagnóstico con DAMA-DMBOK a partir del PDI, el PETI, el FURAG y los archivos públicos de la universidad.\n2. Diseño del modelo: 12 dominios con responsables, un comité, ocho políticas y un plan de 24 meses por $106 millones, sin cargos nuevos.\n3. Implementación en GovData Nexus: catálogo de 22 activos, 11 datos maestros, calidad con 37 reglas, flujos de aprobación y acuerdos de nivel de servicio.\n\nRESULTADOS\nSin reglas, la herramienta calificó la calidad en 85 %; con las reglas del negocio aparecieron 1.605 incidentes.\n\nCONCLUSIÓN\nA la UCMC no le faltan proyectos ni tecnología: le faltan reglas. El gobierno de datos las define; el negocio decide y los custodios ejecutan.",
-      "category": "gobierno_de__datos",
-      "categoryName": "Gobierno de Datos",
-      "projectSubtype": "Gobierno de Datos e IA",
-      "targetAudience": "Universidades públicas, directivos y equipos de tecnología, y comunidad académica",
-      "problemStatement": "La universidad tiene sus datos dispersos y duplicados entre cuatro sedes y varios sistemas, sin responsables ni reglas que garanticen su calidad. Su madurez en gobierno de datos es de 2 sobre 5.",
-      "mainObjective": "Diseñar un modelo de gobierno de datos con roles, políticas y un plan de 24 meses que fije reglas a los proyectos de datos ya aprobados, y probarlo en la plataforma GovData Nexus.",
-      "benefits": "Datos únicos y confiables para tomar decisiones y reportar a entes externos, responsables claros por cada dato y protección de los datos personales, con el personal que la universidad ya tiene.",
-      "teamLead": "Juan Esteban Rosero Jimenez",
-      "preparationStatus": "completado",
-      "startDate": "2026-11-25",
-      "endDate": "2029-08-05",
-      "valueProp": {
-        "problemSolved": "La universidad tiene sus datos dispersos y duplicados entre cuatro sedes y varios sistemas, sin responsables ni reglas que garanticen su calidad. Su madurez en gobierno de datos es de 2 sobre 5.",
-        "howItWorks": "Diagnostica la madurez con DAMA-DMBOK, asigna responsables a cada dominio de datos, define políticas y reglas de calidad, y las aplica en GovData Nexus con catálogo, flujos de aprobación y acuerdos de nivel de servicio.",
-        "forWhom": "Universidades públicas, directivos y equipos de tecnología, y comunidad académica",
-        "differentiator": "No compra tecnología ni crea cargos: pone reglas a los proyectos ya aprobados y usa al personal que la universidad ya tiene.",
-        "keyFeatures": [
-          "Diagnóstico de madurez DAMA-DMBOK",
-          "Roles y comité de gobierno de datos",
-          "Ocho políticas de datos",
-          "Catálogo de datos y datos maestros",
-          "Reglas de calidad de datos",
-          "Flujos de aprobación con SLA"
-        ],
-        "resultsAndBenefits": "Datos únicos y confiables para tomar decisiones y reportar a entes externos, responsables claros por cada dato y protección de los datos personales, con el personal que la universidad ya tiene.",
-        "prerequisites": "",
-        "visitorAction": "Unirse / Colaborar",
-        "commercialPitch": "Reglas claras para que una universidad confíe en sus datos",
-        "faqs": [
-          {
-            "q": "¿Qué es el gobierno de datos?",
-            "a": "Es el conjunto de reglas, roles y responsabilidades que definen quién decide sobre los datos de una organización, qué estándares deben cumplir y cómo se verifica."
-          },
-          {
-            "q": "¿Por qué la Universidad Colegio Mayor de Cundinamarca?",
-            "a": "Es una universidad pública con cuatro sedes cuyos datos están dispersos y duplicados entre sistemas, sin responsables formales ni reglas de calidad."
-          },
-          {
-            "q": "¿Cuánto cuesta implementar el modelo?",
-            "a": "El escenario recomendado cuesta $106 millones en 24 meses, menos del 2 % de lo que la universidad ya aprobó para sus proyectos de datos, y no crea cargos nuevos."
-          },
-          {
-            "q": "¿Qué es GovData Nexus y para qué se usó?",
-            "a": "Es una plataforma de gobierno de datos. En ella se cargó el catálogo de datos, el glosario, las reglas de calidad y los flujos de aprobación para probar el modelo."
-          },
-          {
-            "q": "¿Se usaron datos reales de estudiantes?",
-            "a": "No. La prueba de calidad se hizo con una base de datos sintética de 2.000 estudiantes que reproduce los problemas reales de la universidad, para proteger los datos personales."
-          }
-        ]
-      },
-      "videoConfig": {
-        "sourceType": "url",
-        "url": "https://youtu.be/Cgel4vZV4CU",
-        "fileName": "",
-        "title": "Gobierno de datos para la Universidad Colegio Mayor de Cundinamarca",
-        "description": "",
-        "thumbnailUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_presentation_1795566554804/1795568466156_d3vj_asset.jpg",
-        "isPublic": true,
-        "verified": true
-      },
-      "mainImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
-      "thumbnailImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
-      "_clearedMainImage": false,
-      "_clearedThumbImage": false,
-      "useDefaultImage": true,
-      "externalLinks": [
-        {
-          "id": "lnk_1795569127364",
-          "title": "GovDataNexus: Plataforma de Gobierno de datos",
-          "url": "https://www.govdatanexus.com/login?reason=unauthorized",
-          "description": "",
-          "category": "Página web oficial",
-          "visibility": "public",
-          "verified": false,
-          "thumbnailUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_presentation_1795566554804/1795569234503_5npd_asset.jpg"
-        }
-      ],
-      "projectRoadmap": [
-        {
-          "title": "Diagnóstico",
-          "description": "Revisión del PDI, el PETI, el FURAG y los archivos públicos con DAMA-DMBOK: madurez de 1,7 sobre 5.",
-          "status": "completed",
-          "progress": 100,
-          "emoji": "🔍",
-          "icon": "clipboard"
-        },
-        {
-          "title": "Diseño del modelo",
-          "description": "Recopilación de datos e información relevante.12 dominios con Owner, Steward y Custodio, Comité de Gobierno de Datos, matriz RACI y ocho políticas.",
-          "status": "completed",
-          "progress": 100,
-          "emoji": "🧩",
-          "icon": "clipboard"
-        },
-        {
-          "title": "Plan y presupuesto",
-          "description": "Hoja de ruta de 24 meses en cuatro fases y presupuesto base de $106 millones, sin cargos nuevos.",
-          "status": "completed",
-          "progress": 100,
-          "emoji": "📊",
-          "icon": "clipboard"
-        },
-        {
-          "title": "Implementación en GovData Nexus",
-          "description": "Catálogo de 22 activos, diccionario, glosario, 11 datos maestros y políticas en la plataforma.",
-          "status": "completed",
-          "progress": 100,
-          "emoji": "💻",
-          "icon": "clipboard"
-        },
-        {
-          "title": "Calidad y operación",
-          "description": "Medición de calidad con 37 reglas sobre datos sintéticos, flujos de aprobación con SLA e incidentes.",
-          "status": "completed",
-          "progress": 100,
-          "emoji": "⚙️",
-          "icon": "clipboard"
-        },
-        {
-          "title": "Publicación",
-          "description": "Documento final, presentación, video y publicación del proyecto en la plataforma.",
-          "status": "completed",
-          "progress": 100,
-          "emoji": "🚀",
-          "icon": "clipboard"
-        }
-      ],
-      "landingConfig": {
-        "publicName": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
-        "slug": "diagnostico-de-gobierno-de-datos-universidad-colegio-mayor-de-cu",
-        "landingTitle": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
-        "publicDescription": "Diagnóstico de gobierno de datos de la Universidad Colegio Mayor de Cundinamarca. Con base en DAMA-DMBOK se midió una madurez de 2 sobre 5 y se propuso un modelo de roles, comité y políticas que fija reglas a los proyectos de datos ya aprobados. El modelo se implementó en la plataforma GovData Nexus.",
-        "visibleCategory": "Gobierno de Datos",
-        "tags": [
-          "Gobierno de Datos",
-          "IA",
-          "Innovación"
-        ],
-        "ctaText": "Ver Proyecto",
-        "ctaUrl": "#",
-        "displayOrder": 1,
-        "featuredVideoPublic": true
-      },
-      "publicationStatus": "published",
-      "completedSteps": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12,
-        13,
-        14,
-        15,
-        16
-      ],
-      "currentStep": 16,
-      "author": "Juan Esteban Rosero Jimenez",
-      "authorId": "user_1795545770936",
-      "ownerId": "user_1795545770936",
-      "ownerUsername": "Juanes_RJ",
-      "authorEmail": "jeroseroj@gmail.com",
-      "authorAvatar": "🦊",
-      "authorRole": "Estudiante / Creador",
-      "joinCode": "804263",
-      "accessCode": "804263",
-      "designConfig": {
-        "themeId": "cosmos",
-        "fontFamily": "Montserrat",
-        "titleColor": "#ffffff",
-        "textColor": "#cbd5e1",
-        "accentColor": "#00f5d4",
-        "bannerStyle": "gradient-cosmos",
-        "bannerUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg"
-      },
-      "authorsConfig": {
-        "authorsList": "Juan Esteban Rosero Jimenez",
-        "authorsEmails": "jeroseroj@gmail.com",
-        "authorsRole": "Estudiante / Creador",
-        "authorsInstitution": "Politecnico Gran Colombiano",
-        "collaborators": ""
-      },
-      "createdAt": "2026-11-25T00:29:14.804Z",
-      "updatedAt": "2026-12-01T17:16:39.164Z",
-      "progress": 100,
-      "calculatedProgress": 100,
-      "heroBanner": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
-      "banner": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
-      "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
-      "coverImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
-      "submittedForApproval": true,
-      "approvalStatus": "approved",
-      "status": "completed",
-      "completedAt": "2026-12-01T17:04:15.549Z",
-      "isPublic": true,
-      "rejectionReason": "",
-      "authorizedAt": "2026-12-01T17:16:39.164Z",
-      "authorizedBy": "Melisa"
-    },
-    "category_name": "Tecnología & Programación",
-    "author_avatar": "🦊",
-    "plays": 0,
-    "difficulty": "Medio",
-    "time_per_question": 25,
-    "points_standard": 1000,
-    "is_public": true,
-    "questions": [],
-    "created_at": "2026-12-07T20:42:07.005194+00:00",
-    "slug": "diagnostico-de-gobierno-de-datos-universidad-colegio-mayor-de-cu",
-    "short_description": "",
-    "full_description": "",
-    "project_type": "presentation",
-    "preparation_status": "completado",
-    "publication_status": "published",
-    "govdata_payload": {
-      "id": "proj_presentation_1795566554804",
-      "title": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
-      "status": "completed",
       "payload": {
         "id": "proj_presentation_1795566554804",
         "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
@@ -5279,83 +5051,263 @@
         "calculatedProgress": 100,
         "submittedForApproval": true
       },
-      "isPublic": true,
       "created_at": "2026-12-07T20:42:07.005194+00:00",
       "updated_at": "2026-12-14T20:39:21.81+00:00",
       "approvalStatus": "approved",
-      "rejectionReason": "",
-      "publicationStatus": "published"
+      "publicationStatus": "published",
+      "status": "completed",
+      "isPublic": true,
+      "rejectionReason": ""
     },
-    "updated_at": "2026-12-16T14:45:30.547+00:00",
+    "category_name": "Gobierno de Datos",
+    "author_avatar": "🦊",
+    "plays": 0,
+    "difficulty": "Medio",
+    "time_per_question": 25,
+    "points_standard": 1000,
+    "is_public": true,
+    "questions": [],
+    "created_at": "2026-12-07T20:42:07.005194+00:00",
+    "slug": "proj_presentation_1795566554804",
+    "short_description": "Diagnóstico de gobierno de datos de la Universidad Colegio Mayor de Cundinamarca. Con base en DAMA-DMBOK se midió una madurez de 2 sobre 5 y se propuso un modelo de roles, comité y políticas que fija reglas a los proyectos de datos ya aprobados. El modelo se implementó en la plataforma GovData Nexus.",
+    "full_description": "PROBLEMA\nLa UCMC tiene cuatro sedes y datos duplicados entre sistemas: un mismo estudiante puede aparecer varias veces. Su madurez en gobierno de datos es de 2 sobre 5 y 74 de 100 prácticas DAMA no existen.\n\nMETODOLOGÍA\n1. Diagnóstico con DAMA-DMBOK a partir del PDI, el PETI, el FURAG y los archivos públicos de la universidad.\n2. Diseño del modelo: 12 dominios con responsables, un comité, ocho políticas y un plan de 24 meses por $106 millones, sin cargos nuevos.\n3. Implementación en GovData Nexus: catálogo de 22 activos, 11 datos maestros, calidad con 37 reglas, flujos de aprobación y acuerdos de nivel de servicio.\n\nRESULTADOS\nSin reglas, la herramienta calificó la calidad en 85 %; con las reglas del negocio aparecieron 1.605 incidentes.\n\nCONCLUSIÓN\nA la UCMC no le faltan proyectos ni tecnología: le faltan reglas. El gobierno de datos las define; el negocio decide y los custodios ejecutan.",
+    "project_type": "presentation",
+    "preparation_status": "idea",
+    "publication_status": "published",
+    "govdata_payload": {
+      "id": "proj_presentation_1795566554804",
+      "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
+      "title": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
+      "author": "Juan Esteban Rosero Jimenez",
+      "banner": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
+      "status": "completed",
+      "endDate": "2029-08-05",
+      "ownerId": "user_1795545770936",
+      "authorId": "user_1795545770936",
+      "benefits": "Datos únicos y confiables para tomar decisiones y reportar a entes externos, responsables claros por cada dato y protección de los datos personales, con el personal que la universidad ya tiene.",
+      "category": "gobierno_de__datos",
+      "isPublic": true,
+      "joinCode": "804263",
+      "progress": 100,
+      "subtitle": "Reglas claras para datos únicos, confiables y verificables",
+      "teamLead": "Juan Esteban Rosero Jimenez",
+      "createdAt": "2026-11-25T00:29:14.804Z",
+      "mainImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
+      "startDate": "2026-11-25",
+      "updatedAt": "2026-12-01T17:16:39.164Z",
+      "valueProp": {
+        "faqs": [
+          {
+            "a": "Es el conjunto de reglas, roles y responsabilidades que definen quién decide sobre los datos de una organización, qué estándares deben cumplir y cómo se verifica.",
+            "q": "¿Qué es el gobierno de datos?"
+          },
+          {
+            "a": "Es una universidad pública con cuatro sedes cuyos datos están dispersos y duplicados entre sistemas, sin responsables formales ni reglas de calidad.",
+            "q": "¿Por qué la Universidad Colegio Mayor de Cundinamarca?"
+          },
+          {
+            "a": "El escenario recomendado cuesta $106 millones en 24 meses, menos del 2 % de lo que la universidad ya aprobó para sus proyectos de datos, y no crea cargos nuevos.",
+            "q": "¿Cuánto cuesta implementar el modelo?"
+          },
+          {
+            "a": "Es una plataforma de gobierno de datos. En ella se cargó el catálogo de datos, el glosario, las reglas de calidad y los flujos de aprobación para probar el modelo.",
+            "q": "¿Qué es GovData Nexus y para qué se usó?"
+          },
+          {
+            "a": "No. La prueba de calidad se hizo con una base de datos sintética de 2.000 estudiantes que reproduce los problemas reales de la universidad, para proteger los datos personales.",
+            "q": "¿Se usaron datos reales de estudiantes?"
+          }
+        ],
+        "forWhom": "Universidades públicas, directivos y equipos de tecnología, y comunidad académica",
+        "howItWorks": "Diagnostica la madurez con DAMA-DMBOK, asigna responsables a cada dominio de datos, define políticas y reglas de calidad, y las aplica en GovData Nexus con catálogo, flujos de aprobación y acuerdos de nivel de servicio.",
+        "keyFeatures": [
+          "Diagnóstico de madurez DAMA-DMBOK",
+          "Roles y comité de gobierno de datos",
+          "Ocho políticas de datos",
+          "Catálogo de datos y datos maestros",
+          "Reglas de calidad de datos",
+          "Flujos de aprobación con SLA"
+        ],
+        "prerequisites": "",
+        "problemSolved": "La universidad tiene sus datos dispersos y duplicados entre cuatro sedes y varios sistemas, sin responsables ni reglas que garanticen su calidad. Su madurez en gobierno de datos es de 2 sobre 5.",
+        "visitorAction": "Unirse / Colaborar",
+        "differentiator": "No compra tecnología ni crea cargos: pone reglas a los proyectos ya aprobados y usa al personal que la universidad ya tiene.",
+        "commercialPitch": "Reglas claras para que una universidad confíe en sus datos",
+        "resultsAndBenefits": "Datos únicos y confiables para tomar decisiones y reportar a entes externos, responsables claros por cada dato y protección de los datos personales, con el personal que la universidad ya tiene."
+      },
+      "accessCode": "804263",
+      "authorRole": "Estudiante / Creador",
+      "coverImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
+      "heroBanner": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
+      "authorEmail": "jeroseroj@gmail.com",
+      "completedAt": "2026-12-01T17:04:15.549Z",
+      "currentStep": 16,
+      "videoConfig": {
+        "url": "https://youtu.be/Cgel4vZV4CU",
+        "title": "Gobierno de datos para la Universidad Colegio Mayor de Cundinamarca",
+        "fileName": "",
+        "isPublic": true,
+        "verified": true,
+        "sourceType": "url",
+        "description": "",
+        "thumbnailUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_presentation_1795566554804/1795568466156_d3vj_asset.jpg"
+      },
+      "authorAvatar": "🦊",
+      "authorizedAt": "2026-12-01T17:16:39.164Z",
+      "authorizedBy": "Melisa",
+      "categoryName": "Gobierno de Datos",
+      "designConfig": {
+        "themeId": "cosmos",
+        "bannerUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
+        "textColor": "#cbd5e1",
+        "fontFamily": "Montserrat",
+        "titleColor": "#ffffff",
+        "accentColor": "#00f5d4",
+        "bannerStyle": "gradient-cosmos"
+      },
+      "authorsConfig": {
+        "authorsList": "Juan Esteban Rosero Jimenez",
+        "authorsRole": "Estudiante / Creador",
+        "authorsEmails": "jeroseroj@gmail.com",
+        "collaborators": "",
+        "authorsInstitution": "Politecnico Gran Colombiano"
+      },
+      "externalLinks": [
+        {
+          "id": "lnk_1795569127364",
+          "url": "https://www.govdatanexus.com/login?reason=unauthorized",
+          "title": "GovDataNexus: Plataforma de Gobierno de datos",
+          "category": "Página web oficial",
+          "verified": false,
+          "visibility": "public",
+          "description": "",
+          "thumbnailUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_presentation_1795566554804/1795569234503_5npd_asset.jpg"
+        }
+      ],
+      "landingConfig": {
+        "slug": "diagnostico-de-gobierno-de-datos-universidad-colegio-mayor-de-cu",
+        "tags": [
+          "Gobierno de Datos",
+          "IA",
+          "Innovación"
+        ],
+        "ctaUrl": "#",
+        "ctaText": "Ver Proyecto",
+        "publicName": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
+        "displayOrder": 1,
+        "landingTitle": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
+        "visibleCategory": "Gobierno de Datos",
+        "publicDescription": "Diagnóstico de gobierno de datos de la Universidad Colegio Mayor de Cundinamarca. Con base en DAMA-DMBOK se midió una madurez de 2 sobre 5 y se propuso un modelo de roles, comité y políticas que fija reglas a los proyectos de datos ya aprobados. El modelo se implementó en la plataforma GovData Nexus.",
+        "featuredVideoPublic": true
+      },
+      "mainObjective": "Diseñar un modelo de gobierno de datos con roles, políticas y un plan de 24 meses que fije reglas a los proyectos de datos ya aprobados, y probarlo en la plataforma GovData Nexus.",
+      "ownerUsername": "Juanes_RJ",
+      "approvalStatus": "approved",
+      "completedSteps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "projectRoadmap": [
+        {
+          "icon": "clipboard",
+          "emoji": "🔍",
+          "title": "Diagnóstico",
+          "status": "completed",
+          "progress": 100,
+          "description": "Revisión del PDI, el PETI, el FURAG y los archivos públicos con DAMA-DMBOK: madurez de 1,7 sobre 5."
+        },
+        {
+          "icon": "clipboard",
+          "emoji": "🧩",
+          "title": "Diseño del modelo",
+          "status": "completed",
+          "progress": 100,
+          "description": "Recopilación de datos e información relevante.12 dominios con Owner, Steward y Custodio, Comité de Gobierno de Datos, matriz RACI y ocho políticas."
+        },
+        {
+          "icon": "clipboard",
+          "emoji": "📊",
+          "title": "Plan y presupuesto",
+          "status": "completed",
+          "progress": 100,
+          "description": "Hoja de ruta de 24 meses en cuatro fases y presupuesto base de $106 millones, sin cargos nuevos."
+        },
+        {
+          "icon": "clipboard",
+          "emoji": "💻",
+          "title": "Implementación en GovData Nexus",
+          "status": "completed",
+          "progress": 100,
+          "description": "Catálogo de 22 activos, diccionario, glosario, 11 datos maestros y políticas en la plataforma."
+        },
+        {
+          "icon": "clipboard",
+          "emoji": "⚙️",
+          "title": "Calidad y operación",
+          "status": "completed",
+          "progress": 100,
+          "description": "Medición de calidad con 37 reglas sobre datos sintéticos, flujos de aprobación con SLA e incidentes."
+        },
+        {
+          "icon": "clipboard",
+          "emoji": "🚀",
+          "title": "Publicación",
+          "status": "completed",
+          "progress": 100,
+          "description": "Documento final, presentación, video y publicación del proyecto en la plataforma."
+        }
+      ],
+      "projectSubtype": "Gobierno de Datos e IA",
+      "targetAudience": "Universidades públicas, directivos y equipos de tecnología, y comunidad académica",
+      "thumbnailImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
+      "fullDescription": "PROBLEMA\nLa UCMC tiene cuatro sedes y datos duplicados entre sistemas: un mismo estudiante puede aparecer varias veces. Su madurez en gobierno de datos es de 2 sobre 5 y 74 de 100 prácticas DAMA no existen.\n\nMETODOLOGÍA\n1. Diagnóstico con DAMA-DMBOK a partir del PDI, el PETI, el FURAG y los archivos públicos de la universidad.\n2. Diseño del modelo: 12 dominios con responsables, un comité, ocho políticas y un plan de 24 meses por $106 millones, sin cargos nuevos.\n3. Implementación en GovData Nexus: catálogo de 22 activos, 11 datos maestros, calidad con 37 reglas, flujos de aprobación y acuerdos de nivel de servicio.\n\nRESULTADOS\nSin reglas, la herramienta calificó la calidad en 85 %; con las reglas del negocio aparecieron 1.605 incidentes.\n\nCONCLUSIÓN\nA la UCMC no le faltan proyectos ni tecnología: le faltan reglas. El gobierno de datos las define; el negocio decide y los custodios ejecutan.",
+      "rejectionReason": "",
+      "useDefaultImage": true,
+      "problemStatement": "La universidad tiene sus datos dispersos y duplicados entre cuatro sedes y varios sistemas, sin responsables ni reglas que garanticen su calidad. Su madurez en gobierno de datos es de 2 sobre 5.",
+      "shortDescription": "Diagnóstico de gobierno de datos de la Universidad Colegio Mayor de Cundinamarca. Con base en DAMA-DMBOK se midió una madurez de 2 sobre 5 y se propuso un modelo de roles, comité y políticas que fija reglas a los proyectos de datos ya aprobados. El modelo se implementó en la plataforma GovData Nexus.",
+      "_clearedMainImage": false,
+      "preparationStatus": "completado",
+      "publicationStatus": "published",
+      "_clearedThumbImage": false,
+      "calculatedProgress": 100,
+      "submittedForApproval": true
+    },
+    "updated_at": "2026-12-16T14:48:43.675+00:00",
     "authorizedAt": "2026-12-01T17:16:39.164Z",
     "authorizedBy": "Melisa",
     "rejectionReason": "",
     "accessMode": "public",
     "authorAvatar": "🦊",
-    "preparationStatus": "idea",
+    "preparationStatus": "completado",
     "mainImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
     "timePerQuestion": 25,
     "pointsStandard": 1000,
-    "shortDescription": "Diagnóstico de gobierno de datos de la Universidad Colegio Mayor de Cundinamarca. Con base en DAMA-DMBOK se midió una madurez de 2 sobre 5 y se propuso un modelo de roles, comité y políticas que fija reglas a los proyectos de datos ya aprobados. El modelo se implementó en la plataforma GovData Nexus.",
-    "fullDescription": "PROBLEMA\nLa UCMC tiene cuatro sedes y datos duplicados entre sistemas: un mismo estudiante puede aparecer varias veces. Su madurez en gobierno de datos es de 2 sobre 5 y 74 de 100 prácticas DAMA no existen.\n\nMETODOLOGÍA\n1. Diagnóstico con DAMA-DMBOK a partir del PDI, el PETI, el FURAG y los archivos públicos de la universidad.\n2. Diseño del modelo: 12 dominios con responsables, un comité, ocho políticas y un plan de 24 meses por $106 millones, sin cargos nuevos.\n3. Implementación en GovData Nexus: catálogo de 22 activos, 11 datos maestros, calidad con 37 reglas, flujos de aprobación y acuerdos de nivel de servicio.\n\nRESULTADOS\nSin reglas, la herramienta calificó la calidad en 85 %; con las reglas del negocio aparecieron 1.605 incidentes.\n\nCONCLUSIÓN\nA la UCMC no le faltan proyectos ni tecnología: le faltan reglas. El gobierno de datos las define; el negocio decide y los custodios ejecutan.",
+    "shortDescription": "",
+    "fullDescription": "",
     "projectSubtype": "Gobierno de Datos e IA",
     "thumbnailImage": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
-    "authorId": "user_1795545770936",
-    "targetAudience": "Universidades públicas, directivos y equipos de tecnología, y comunidad académica",
-    "problemStatement": "La universidad tiene sus datos dispersos y duplicados entre cuatro sedes y varios sistemas, sin responsables ni reglas que garanticen su calidad. Su madurez en gobierno de datos es de 2 sobre 5.",
-    "mainObjective": "Diseñar un modelo de gobierno de datos con roles, políticas y un plan de 24 meses que fije reglas a los proyectos de datos ya aprobados, y probarlo en la plataforma GovData Nexus.",
-    "benefits": "Datos únicos y confiables para tomar decisiones y reportar a entes externos, responsables claros por cada dato y protección de los datos personales, con el personal que la universidad ya tiene.",
-    "valueProposition": {
-      "problemSolved": "La universidad tiene sus datos dispersos y duplicados entre cuatro sedes y varios sistemas, sin responsables ni reglas que garanticen su calidad. Su madurez en gobierno de datos es de 2 sobre 5.",
-      "howItWorks": "Diagnostica la madurez con DAMA-DMBOK, asigna responsables a cada dominio de datos, define políticas y reglas de calidad, y las aplica en GovData Nexus con catálogo, flujos de aprobación y acuerdos de nivel de servicio.",
-      "forWhom": "Universidades públicas, directivos y equipos de tecnología, y comunidad académica",
-      "differentiator": "No compra tecnología ni crea cargos: pone reglas a los proyectos ya aprobados y usa al personal que la universidad ya tiene.",
-      "keyFeatures": [
-        "Diagnóstico de madurez DAMA-DMBOK",
-        "Roles y comité de gobierno de datos",
-        "Ocho políticas de datos",
-        "Catálogo de datos y datos maestros",
-        "Reglas de calidad de datos",
-        "Flujos de aprobación con SLA"
-      ],
-      "resultsAndBenefits": "Datos únicos y confiables para tomar decisiones y reportar a entes externos, responsables claros por cada dato y protección de los datos personales, con el personal que la universidad ya tiene.",
-      "prerequisites": "",
-      "visitorAction": "Unirse / Colaborar",
-      "commercialPitch": "Reglas claras para que una universidad confíe en sus datos",
-      "faqs": [
-        {
-          "q": "¿Qué es el gobierno de datos?",
-          "a": "Es el conjunto de reglas, roles y responsabilidades que definen quién decide sobre los datos de una organización, qué estándares deben cumplir y cómo se verifica."
-        },
-        {
-          "q": "¿Por qué la Universidad Colegio Mayor de Cundinamarca?",
-          "a": "Es una universidad pública con cuatro sedes cuyos datos están dispersos y duplicados entre sistemas, sin responsables formales ni reglas de calidad."
-        },
-        {
-          "q": "¿Cuánto cuesta implementar el modelo?",
-          "a": "El escenario recomendado cuesta $106 millones en 24 meses, menos del 2 % de lo que la universidad ya aprobó para sus proyectos de datos, y no crea cargos nuevos."
-        },
-        {
-          "q": "¿Qué es GovData Nexus y para qué se usó?",
-          "a": "Es una plataforma de gobierno de datos. En ella se cargó el catálogo de datos, el glosario, las reglas de calidad y los flujos de aprobación para probar el modelo."
-        },
-        {
-          "q": "¿Se usaron datos reales de estudiantes?",
-          "a": "No. La prueba de calidad se hizo con una base de datos sintética de 2.000 estudiantes que reproduce los problemas reales de la universidad, para proteger los datos personales."
-        }
-      ]
-    },
-    "videoUrl": "https://youtu.be/Cgel4vZV4CU",
-    "videoConfig": {
-      "sourceType": "url",
-      "url": "https://youtu.be/Cgel4vZV4CU",
-      "fileName": "",
-      "title": "Gobierno de datos para la Universidad Colegio Mayor de Cundinamarca",
-      "description": "",
-      "thumbnailUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_presentation_1795566554804/1795568466156_d3vj_asset.jpg",
-      "isPublic": true,
-      "verified": true
-    },
+    "authorId": "",
+    "targetAudience": "",
+    "problemStatement": "",
+    "mainObjective": "",
+    "benefits": "",
+    "valueProposition": {},
+    "videoUrl": "",
+    "videoConfig": {},
     "visualAssets": [
       {
         "id": "vis_1795568938950_0",
@@ -5398,39 +5350,9 @@
         "visibility": "public"
       }
     ],
-    "externalLinks": [
-      {
-        "id": "lnk_1795569127364",
-        "title": "GovDataNexus: Plataforma de Gobierno de datos",
-        "url": "https://www.govdatanexus.com/login?reason=unauthorized",
-        "description": "",
-        "category": "Página web oficial",
-        "visibility": "public",
-        "verified": false,
-        "thumbnailUrl": "https://meli030814abc-sys.github.io/Mentix/data/uploads/proj_presentation_1795566554804/1795569234503_5npd_asset.jpg"
-      }
-    ],
-    "landingConfig": {
-      "publicName": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
-      "slug": "diagnostico-de-gobierno-de-datos-universidad-colegio-mayor-de-cu",
-      "landingTitle": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
-      "publicDescription": "Diagnóstico de gobierno de datos de la Universidad Colegio Mayor de Cundinamarca. Con base en DAMA-DMBOK se midió una madurez de 2 sobre 5 y se propuso un modelo de roles, comité y políticas que fija reglas a los proyectos de datos ya aprobados. El modelo se implementó en la plataforma GovData Nexus.",
-      "visibleCategory": "Gobierno de Datos",
-      "tags": [
-        "Gobierno de Datos",
-        "IA",
-        "Innovación"
-      ],
-      "ctaText": "Ver Proyecto",
-      "ctaUrl": "#",
-      "displayOrder": 1,
-      "featuredVideoPublic": true
-    },
-    "tags": [
-      "Gobierno de Datos",
-      "IA",
-      "Innovación"
-    ],
+    "externalLinks": [],
+    "landingConfig": {},
+    "tags": [],
     "visibility": "public",
     "rejectedAt": "",
     "stage": "completed",
@@ -5444,13 +5366,7 @@
           "leader": true
         }
       ],
-      "views": [
-        {
-          "t": 1796144462478,
-          "who": "user_1792184134006",
-          "name": "Melisa"
-        }
-      ],
+      "views": [],
       "ratings": [],
       "projectId": "proj_presentation_1795566554804",
       "updatedAt": 1796144462501
