@@ -99,7 +99,7 @@
     "visibility": "draft",
     "accessMode": "institutional_exclusive",
     "projectType": "slides_poll",
-    "updatedAt": "2026-12-16T12:40:50.730Z",
+    "updatedAt": "2026-12-16T12:44:12.295Z",
     "questions": [
       {
         "pin": "20861297",
@@ -173,7 +173,7 @@
     "institutionalDomain": "@central.edu.co",
     "institutionalGroupName": "Universidad Central",
     "institutionalActive": true,
-    "createdAt": "2026-12-16T12:40:50.730Z",
+    "createdAt": "2026-12-16T12:44:12.295Z",
     "category_name": "Diapositivas",
     "author_avatar": "mateo",
     "time_per_question": 20,
