@@ -1203,7 +1203,7 @@
     "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795566538564_r3c9_asset.jpg",
     "banner": "",
     "createdAt": "2026-11-25T00:29:14.804Z",
-    "updatedAt": "2026-12-16T13:15:14.267Z",
+    "updatedAt": "2026-12-16T13:15:53.945Z",
     "govdata": {
       "id": "proj_presentation_1795566554804",
       "title": "Diagnóstico de Gobierno de Datos – Universidad Colegio Mayor de Cundinamarca",
@@ -1710,14 +1710,16 @@
       "joinRequests": [],
       "members": [
         {
-          "name": "Profesor",
-          "email": "profesor@mentix.edu",
+          "name": "Juan Esteban Rosero Jimenez",
+          "email": "jeroseroj@gmail.com",
           "role": "owner",
           "leader": true
         }
       ],
       "views": [],
-      "ratings": []
+      "ratings": [],
+      "projectId": "proj_presentation_1795566554804",
+      "updatedAt": 1796144462501
     },
     "members": [
       {
