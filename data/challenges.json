@@ -1,5 +1,101 @@
 [
   {
+    "id": "slides_20861297",
+    "title": "Transmilenio",
+    "description": "Prueba",
+    "category": "slides_poll",
+    "categoryName": "Diapositivas",
+    "author": "Carlos Canon",
+    "authorEmail": "carlitos@gmail.com",
+    "authorAvatar": "mateo",
+    "plays": 0,
+    "difficulty": "En Vivo",
+    "banner": "assets/projects_ui/card_data_gov.png",
+    "timePerQuestion": 0,
+    "pointsStandard": 0,
+    "isPublic": false,
+    "approvalStatus": "private",
+    "publicationStatus": "draft",
+    "visibility": "draft",
+    "accessMode": "institutional_exclusive",
+    "projectType": "slides_poll",
+    "updatedAt": "2026-12-16T12:35:33.439Z",
+    "questions": [
+      {
+        "type": "slides_poll_deck",
+        "pin": "20861297",
+        "visibility": "draft",
+        "ownerId": "user_1797422717531",
+        "authorName": "Carlos Canon",
+        "authorEmail": "carlitos@gmail.com",
+        "filledSlides": 0,
+        "progressPct": 0,
+        "deckMeta": {
+          "title": "Transmilenio",
+          "shortDesc": "Prueba",
+          "coverUrl": "assets/projects_ui/card_data_gov.png",
+          "visibility": "draft"
+        },
+        "slides": [
+          {
+            "id": "slide_mxq42ewd_1",
+            "type": "scales",
+            "question": "",
+            "min": "",
+            "max": "",
+            "minLabel": "",
+            "maxLabel": "",
+            "items": []
+          }
+        ]
+      }
+    ],
+    "customProjectCodes": [
+      {
+        "code": "804263",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:27:35 p.m."
+      },
+      {
+        "code": "371850",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:27:35 p.m."
+      },
+      {
+        "code": "926407",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:23:09 p.m."
+      },
+      {
+        "code": "583194",
+        "author": "Melisa",
+        "authorRole": "admin",
+        "createdAt": "22/11/2026, 9:22:51 p.m."
+      }
+    ],
+    "hub": {
+      "joinRequests": [],
+      "members": [
+        {
+          "name": "Carlos Canon",
+          "email": "carlitos@gmail.com",
+          "role": "owner",
+          "leader": true
+        }
+      ],
+      "views": [],
+      "ratings": []
+    },
+    "isInstitutionalExclusive": true,
+    "institutionalDomain": "@central.edu.co",
+    "institutionalGroupName": "Universidad Central",
+    "institutionalActive": true,
+    "createdAt": "2026-12-16T12:35:33.439Z"
+  },
+  {
     "id": "proj_video_1795486083167",
     "title": "Diagnóstico y propuesta de optimización del gobierno de datos en GPC Pharma S.A.S. Empresa del Sector Farmaceutico.",
     "subtitle": "",
