@@ -11,14 +11,14 @@
     "author": "Profesor",
     "authorRole": "teacher",
     "status": "completed",
-    "publicationStatus": "completed",
+    "publicationStatus": "published",
     "submittedForApproval": true,
-    "approvalStatus": "pending",
-    "isPublic": false,
+    "approvalStatus": "approved",
+    "isPublic": true,
     "image": "assets/projects_ui/robot_hero_banner.png",
     "banner": "",
     "createdAt": "2026-11-25T02:55:49.043Z",
-    "updatedAt": "2026-12-16T14:06:07.252Z",
+    "updatedAt": "2026-12-16T14:12:40.527Z",
     "govdata": {
       "id": "proj_video_1795575349043",
       "title": "Diagnóstico de Gobierno de Datos - Afiancol S.A.S.",
@@ -232,10 +232,15 @@
       },
       "created_at": "2026-12-07T20:42:07.958866+00:00",
       "updated_at": "2026-12-14T20:36:59.597+00:00",
-      "approvalStatus": "pending",
-      "publicationStatus": "completed",
-      "isPublic": false,
-      "rejectionReason": "Desautorizado por el Administrador (oculto al público)."
+      "approvalStatus": "approved",
+      "publicationStatus": "published",
+      "isPublic": true,
+      "rejectionReason": "",
+      "preparationStatus": "completado",
+      "status": "completed",
+      "authorizedAt": "2026-12-16T14:12:40.178Z",
+      "authorizedBy": "Eimy cc",
+      "updatedAt": "2026-12-16T14:12:40.178Z"
     },
     "category_name": "Tecnología & Programación",
     "author_avatar": "🦄",
@@ -471,7 +476,7 @@
       "publicationStatus": "completed"
     },
     "updated_at": "2026-12-16T13:59:32.325+00:00",
-    "accessMode": "private",
+    "accessMode": "public",
     "authorAvatar": "🦄",
     "preparationStatus": "completado",
     "mainImage": "",
@@ -493,11 +498,11 @@
     "externalLinks": [],
     "landingConfig": {},
     "tags": [],
-    "visibility": "private",
-    "authorizedAt": "2026-11-26T15:11:13.841Z",
-    "authorizedBy": "Melisa",
-    "rejectedAt": "2026-11-29T17:25:20.668Z",
-    "rejectionReason": "Desautorizado por el Administrador (oculto al público).",
+    "visibility": "public",
+    "authorizedAt": "2026-12-16T14:12:40.178Z",
+    "authorizedBy": "Eimy cc",
+    "rejectedAt": "",
+    "rejectionReason": "",
     "hub": {
       "joinRequests": [],
       "members": [
@@ -522,7 +527,10 @@
       }
     ],
     "joinRequests": [],
-    "heroBanner": ""
+    "heroBanner": "",
+    "stage": "completed",
+    "tag": "✔ Completado",
+    "tagClass": "badge-completed"
   },
   {
     "id": "slides_92696526",
