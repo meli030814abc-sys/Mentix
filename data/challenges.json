@@ -1,5 +1,58 @@
 [
   {
+    "id": "slides_43862892",
+    "title": "Transportes",
+    "description": "Para conocer sus transportes",
+    "category": "slides_poll",
+    "categoryName": "Diapositivas",
+    "author": "Eimy cc",
+    "authorEmail": "gatitaxd6796@gmail.com",
+    "authorAvatar": "sofia",
+    "plays": 0,
+    "difficulty": "En Vivo",
+    "banner": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ_gXmF8O0IcGnRzg_fD_zRvjyECdKzhoi25WVmx7D2yNKvIaPfIYOIbT0&s=10",
+    "timePerQuestion": 0,
+    "pointsStandard": 0,
+    "isPublic": false,
+    "approvalStatus": "private",
+    "publicationStatus": "draft",
+    "visibility": "draft",
+    "accessMode": "private",
+    "projectType": "slides_poll",
+    "updatedAt": "2026-12-16T14:20:58.638Z",
+    "questions": [
+      {
+        "type": "slides_poll_deck",
+        "pin": "43862892",
+        "visibility": "draft",
+        "ownerId": "user_1797429271535",
+        "authorName": "Eimy cc",
+        "authorEmail": "gatitaxd6796@gmail.com",
+        "filledSlides": 0,
+        "progressPct": 0,
+        "deckMeta": {
+          "title": "Transportes",
+          "shortDesc": "Para conocer sus transportes",
+          "coverUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ_gXmF8O0IcGnRzg_fD_zRvjyECdKzhoi25WVmx7D2yNKvIaPfIYOIbT0&s=10",
+          "visibility": "draft"
+        },
+        "slides": [
+          {
+            "id": "slide_mxq7xajc_1",
+            "type": "scales",
+            "question": "",
+            "min": "",
+            "max": "",
+            "minLabel": "",
+            "maxLabel": "",
+            "items": []
+          }
+        ]
+      }
+    ],
+    "createdAt": "2026-12-16T14:20:58.638Z"
+  },
+  {
     "id": "proj_video_1795575349043",
     "title": "Diagnóstico de Gobierno de Datos - Afiancol S.A.S.",
     "subtitle": "",
