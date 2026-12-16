@@ -409,5 +409,21 @@
     "isBlocked": false,
     "lastLoginAt": "2026-12-16T12:36:13.865Z",
     "createdAt": "2026-12-16T12:36:13.865Z"
+  },
+  {
+    "id": "user_1797035515878",
+    "name": "Amelia",
+    "username": "Meli",
+    "email": "meli03014abc@poli",
+    "avatar": "uni_05",
+    "role": "student",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "provider": "local",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-16T12:36:15.326Z",
+    "createdAt": "2026-12-16T12:36:15.326Z"
   }
 ]
