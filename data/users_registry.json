@@ -473,5 +473,21 @@
     "isBlocked": false,
     "lastLoginAt": "2026-12-16T12:36:19.840Z",
     "createdAt": "2026-12-16T12:36:19.840Z"
+  },
+  {
+    "id": "user_1796936023323",
+    "name": "Carlos Canon",
+    "username": "Nochecita",
+    "email": "papapa@consultoresexpertos.com.co",
+    "avatar": "sofia",
+    "role": "admin",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "provider": "local",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-16T12:36:21.331Z",
+    "createdAt": "2026-12-16T12:36:21.331Z"
   }
 ]
