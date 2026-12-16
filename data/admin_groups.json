@@ -1,5 +1,23 @@
 [
   {
+    "id": "adm_grp_1797424532682",
+    "type": "institutional_admin",
+    "name": "Universidad Central",
+    "institutionDomain": "@central.edu.co",
+    "activeExamId": "slides_20861297",
+    "assignedExamIds": [
+      "slides_20861297"
+    ],
+    "isActive": true,
+    "permanentAvailability": true,
+    "scheduledAt": "",
+    "students": [],
+    "createdBy": "Carlos Canon",
+    "createdAt": 1797424532682,
+    "updatedAt": 1797424533827,
+    "accessCode": "171543"
+  },
+  {
     "id": "adm_grp_1796395173955",
     "type": "institutional_admin",
     "name": "Politécnico GranColombiano",
