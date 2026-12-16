@@ -530,59 +530,6 @@
     "tagClass": "badge-completed"
   },
   {
-    "id": "slides_92696526",
-    "title": "v",
-    "description": "3356",
-    "category": "slides_poll",
-    "categoryName": "Diapositivas",
-    "author": "Eimy cc",
-    "authorEmail": "gatitaxd6796@gmail.com",
-    "authorAvatar": "sofia",
-    "plays": 0,
-    "difficulty": "En Vivo",
-    "banner": "assets/projects_ui/card_data_gov.png",
-    "timePerQuestion": 0,
-    "pointsStandard": 0,
-    "isPublic": false,
-    "approvalStatus": "private",
-    "publicationStatus": "draft",
-    "visibility": "draft",
-    "accessMode": "private",
-    "projectType": "slides_poll",
-    "updatedAt": "2026-12-16T13:54:48.172Z",
-    "questions": [
-      {
-        "type": "slides_poll_deck",
-        "pin": "92696526",
-        "visibility": "draft",
-        "ownerId": "user_1797429271535",
-        "authorName": "Eimy cc",
-        "authorEmail": "gatitaxd6796@gmail.com",
-        "filledSlides": 0,
-        "progressPct": 0,
-        "deckMeta": {
-          "title": "v",
-          "shortDesc": "3356",
-          "coverUrl": "assets/projects_ui/card_data_gov.png",
-          "visibility": "draft"
-        },
-        "slides": [
-          {
-            "id": "slide_mxq6zmrj_1",
-            "type": "scales",
-            "question": "",
-            "min": "",
-            "max": "",
-            "minLabel": "",
-            "maxLabel": "",
-            "items": []
-          }
-        ]
-      }
-    ],
-    "createdAt": "2026-12-16T13:54:48.172Z"
-  },
-  {
     "id": "reto_1796158084445",
     "title": "Prueba de Gobierno de datos",
     "description": "",
