@@ -377,5 +377,21 @@
     "isBlocked": false,
     "lastLoginAt": "2026-12-16T12:36:09.356Z",
     "createdAt": "2026-12-16T12:36:09.356Z"
+  },
+  {
+    "id": "user_1796839001747",
+    "name": "Melisita",
+    "username": "Mentilona03",
+    "email": "gatitaxd679@gmail.com03",
+    "avatar": "sofia",
+    "role": "student",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "provider": "local",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-16T12:36:10.835Z",
+    "createdAt": "2026-12-16T12:36:10.835Z"
   }
 ]
