@@ -11,43 +11,43 @@
     "plays": 0,
     "difficulty": "En Vivo",
     "banner": "assets/projects_ui/card_data_gov.png",
-    "timePerQuestion": 0,
-    "pointsStandard": 0,
+    "timePerQuestion": 20,
+    "pointsStandard": 1000,
     "isPublic": false,
-    "approvalStatus": "private",
-    "publicationStatus": "draft",
+    "approvalStatus": "pending",
+    "publicationStatus": "pending_approval",
     "visibility": "draft",
     "accessMode": "institutional_exclusive",
     "projectType": "slides_poll",
-    "updatedAt": "2026-12-16T12:35:33.439Z",
+    "updatedAt": "2026-12-16T12:40:50.730Z",
     "questions": [
       {
-        "type": "slides_poll_deck",
         "pin": "20861297",
-        "visibility": "draft",
-        "ownerId": "user_1797422717531",
-        "authorName": "Carlos Canon",
-        "authorEmail": "carlitos@gmail.com",
-        "filledSlides": 0,
-        "progressPct": 0,
-        "deckMeta": {
-          "title": "Transmilenio",
-          "shortDesc": "Prueba",
-          "coverUrl": "assets/projects_ui/card_data_gov.png",
-          "visibility": "draft"
-        },
+        "type": "slides_poll_deck",
         "slides": [
           {
             "id": "slide_mxq42ewd_1",
-            "type": "scales",
-            "question": "",
-            "min": "",
             "max": "",
-            "minLabel": "",
+            "min": "",
+            "type": "scales",
+            "items": [],
             "maxLabel": "",
-            "items": []
+            "minLabel": "",
+            "question": ""
           }
-        ]
+        ],
+        "ownerId": "user_1797422717531",
+        "deckMeta": {
+          "title": "Transmilenio",
+          "coverUrl": "assets/projects_ui/card_data_gov.png",
+          "shortDesc": "Prueba",
+          "visibility": "draft"
+        },
+        "authorName": "Carlos Canon",
+        "visibility": "draft",
+        "authorEmail": "carlitos@gmail.com",
+        "progressPct": 0,
+        "filledSlides": 0
       }
     ],
     "customProjectCodes": [
@@ -81,7 +81,7 @@
       "members": [
         {
           "name": "Carlos Canon",
-          "email": "carlitos@gmail.com",
+          "email": "carlos.canon@mentix.edu",
           "role": "owner",
           "leader": true
         }
@@ -93,7 +93,44 @@
     "institutionalDomain": "@central.edu.co",
     "institutionalGroupName": "Universidad Central",
     "institutionalActive": true,
-    "createdAt": "2026-12-16T12:35:33.439Z"
+    "createdAt": "2026-12-16T12:40:50.730Z",
+    "category_name": "Diapositivas",
+    "author_avatar": "mateo",
+    "time_per_question": 20,
+    "points_standard": 1000,
+    "is_public": false,
+    "created_at": "2026-12-16T12:32:59.814762+00:00",
+    "slug": "slides_20861297",
+    "subtitle": "",
+    "short_description": "Prueba",
+    "full_description": "",
+    "project_type": "slides_poll",
+    "preparation_status": "en_desarrollo",
+    "publication_status": "draft",
+    "govdata_payload": {
+      "_approval": {
+        "authorizedAt": null,
+        "authorizedBy": null,
+        "approvalStatus": "private",
+        "rejectionReason": null
+      }
+    },
+    "updated_at": "2026-12-16T12:35:32.683+00:00",
+    "isGovDataProject": false,
+    "preparationStatus": "en_desarrollo",
+    "status": "in_progress",
+    "mainImage": "assets/projects_ui/card_data_gov.png",
+    "govdata": {
+      "_approval": {
+        "authorizedAt": null,
+        "authorizedBy": null,
+        "approvalStatus": "private",
+        "rejectionReason": null
+      }
+    },
+    "heroBanner": "",
+    "thumbnailImage": "",
+    "image": ""
   },
   {
     "id": "proj_video_1795486083167",
