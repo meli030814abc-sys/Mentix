@@ -457,5 +457,21 @@
     "isBlocked": false,
     "lastLoginAt": "2026-12-16T12:36:18.340Z",
     "createdAt": "2026-12-16T12:36:18.340Z"
+  },
+  {
+    "id": "user_1796873556660",
+    "name": "Carlos Canon",
+    "username": "Noche",
+    "email": "noche@gmail.com",
+    "avatar": "sofia",
+    "role": "admin",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "provider": "local",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-16T12:36:19.840Z",
+    "createdAt": "2026-12-16T12:36:19.840Z"
   }
 ]
