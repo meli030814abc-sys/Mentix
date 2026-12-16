@@ -3708,6 +3708,11 @@ class AppRouter {
     }
 
     // 3. Guardar borrado inmediatamente en Supabase Cloud (propagación en vivo a TODOS los estudiantes)
+    if (window.supabaseService && window.supabaseService.isConnected && window.supabaseService.client) {
+      try {
+        await window.supabaseService.client.from('question_categories').delete().eq('id', categoryId);
+      } catch (err) {}
+    }
     await this.saveGlobalCategoriesToSupabase(window.appState.categories, deletedIds);
 
     // 4. Eliminar también en la nube pública (/api/categories -> GitHub)
