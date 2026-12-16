@@ -8938,11 +8938,11 @@ window.ProjectsView = {
 
       let playerHtml = '';
       if (ytMatch) {
-        playerHtml = `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?rel=0" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0; border-radius:0 0 20px 20px;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+        playerHtml = `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?rel=0&modestbranding=1" referrerpolicy="strict-origin-when-cross-origin" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0; border-radius:0 0 20px 20px;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
       } else if (videoUrl.startsWith('data:video/') || videoUrl.match(/\.(mp4|webm|ogg)($|\?)/i)) {
         playerHtml = `<video controls style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:contain; border-radius:0 0 20px 20px; background:#000;"><source src="${this.escapeHtml(videoUrl)}" type="video/mp4"></video>`;
       } else {
-        playerHtml = `<iframe src="${this.escapeHtml(videoUrl)}" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0; border-radius:0 0 20px 20px;" allowfullscreen></iframe>`;
+        playerHtml = `<iframe src="${this.escapeHtml(videoUrl)}" referrerpolicy="strict-origin-when-cross-origin" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0; border-radius:0 0 20px 20px;" allowfullscreen></iframe>`;
       }
 
       videoShowcaseHtml = `
@@ -8955,9 +8955,12 @@ window.ProjectsView = {
                 <p style="margin: 0.15rem 0 0; font-size: 0.82rem;" class="inno-video-desc">${vDesc}</p>
               </div>
             </div>
-            <button type="button" class="inno-card-action-btn inno-res-btn-action" onclick="window.ProjectsView.playLandingVideo()" style="padding: 0.55rem 1.2rem; font-size: 0.85rem;">
-              <span>⛶</span> Pantalla Completa
-            </button>
+            <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+              ${ytMatch ? `<a href="${this.escapeHtml(videoUrl)}" target="_blank" rel="noopener noreferrer" class="inno-card-action-btn" style="padding: 0.55rem 1rem; font-size: 0.82rem; background:#dc2626; color:#fff; text-decoration:none; border-radius:999px; font-weight:800;">▶ Ver en YouTube</a>` : ''}
+              <button type="button" class="inno-card-action-btn inno-res-btn-action" onclick="window.ProjectsView.playLandingVideo()" style="padding: 0.55rem 1.2rem; font-size: 0.85rem;">
+                <span>⛶</span> Pantalla Completa
+              </button>
+            </div>
           </div>
           <div style="position: relative; width: 100%; padding-top: 56.25%; background: #000000; border-radius: 0 0 20px 20px; overflow: hidden;">
             ${playerHtml}
