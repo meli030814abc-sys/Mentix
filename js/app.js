@@ -574,10 +574,11 @@ class AppRouter {
     if (navEl) {
       const hideNavViews = ['game', 'creator', 'slides-poll', 'presentation', 'group-register', 'lobby-join', 'lobby-host', 'leaderboard', 'podium'];
       if (hideNavViews.includes(viewName)) {
-        navEl.style.display = 'none';
+        navEl.style.setProperty('display', 'none', 'important');
       } else {
-        navEl.style.display = 'flex';
+        navEl.style.setProperty('display', 'flex', 'important');
         navEl.style.visibility = 'visible';
+        navEl.style.opacity = '1';
       }
       this.updateNavbar();
     }

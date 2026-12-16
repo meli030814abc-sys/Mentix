@@ -133,6 +133,12 @@ window.HomeView = {
   render() {
     const container = document.getElementById('view-home');
     if (!container || !window.appState) return;
+    const navEl = document.getElementById('main-navbar');
+    if (navEl && (!window.appRouter || window.appRouter.currentView === 'home')) {
+      navEl.style.setProperty('display', 'flex', 'important');
+      navEl.style.visibility = 'visible';
+      navEl.style.opacity = '1';
+    }
 
     // En MENTIX, los Retos son exclusivamente Quizzes con modos de juego (nunca Diapositivas slides_poll)
     let quizChallenges = (window.appState?.challenges || []).filter(c => {
