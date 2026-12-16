@@ -577,7 +577,8 @@ class AppRouter {
         navEl.style.setProperty('display', 'none', 'important');
       } else {
         navEl.style.setProperty('display', 'flex', 'important');
-        navEl.style.setProperty('background', 'linear-gradient(90deg, #0f1538 0%, #162054 50%, #11183f 100%)', 'important');
+        navEl.style.setProperty('background', '#0b0f1e', 'important');
+        navEl.style.setProperty('background-color', '#0b0f1e', 'important');
         navEl.style.visibility = 'visible';
         navEl.style.opacity = '1';
       }

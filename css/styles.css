@@ -3053,7 +3053,7 @@ body.light-theme .btn-gold {
 
 /* Barra de Navegación */
 body.light-theme .glass-nav {
-  background: rgba(255, 255, 255, 0.94);
+  background: #0b0f1e !important; background-color: #0b0f1e !important;
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
 }
@@ -3184,7 +3184,7 @@ body.light-theme .experience-card:hover .experience-card-desc {
 }
 
 body.light-theme .experience-card-badge {
-  background: rgba(255, 255, 255, 0.94);
+  background: #0b0f1e !important; background-color: #0b0f1e !important;
   color: #0f172a;
   border-color: rgba(0, 0, 0, 0.15);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -9557,7 +9557,7 @@ body.light-theme .host-stats-table tr.correct-row {
   }
 
   body.light-theme .glass-nav {
-    background-color: rgba(255, 255, 255, 0.98) !important;
+    background: #0b0f1e !important; background-color: #0b0f1e !important;
     border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
   }
 

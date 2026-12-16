@@ -6,10 +6,11 @@
 /* --- 1. NAVBAR SUPERIOR ESTILO ROYAL MIDNIGHT --- */
 #main-navbar.glass-nav,
 body.light-theme #main-navbar.glass-nav {
-  background: linear-gradient(90deg, #0f1538 0%, #162054 50%, #11183f 100%) !important;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
-  box-shadow: 0 6px 24px rgba(10, 14, 42, 0.28) !important;
-  backdrop-filter: blur(14px) !important;
+  background: #0b0f1e !important;
+  background-color: #0b0f1e !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18) !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35) !important;
+  backdrop-filter: none !important;
 }
 
 #main-navbar .brand-title-text {
