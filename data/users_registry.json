@@ -489,5 +489,22 @@
     "isBlocked": false,
     "lastLoginAt": "2026-12-16T12:36:21.331Z",
     "createdAt": "2026-12-16T12:36:21.331Z"
+  },
+  {
+    "id": "user_1797429271535",
+    "name": "Eimy cc",
+    "username": "Canon",
+    "email": "gatitaxd6796@gmail.com",
+    "avatar": "sofia",
+    "role": "admin",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "provider": "local",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-16T13:54:32.740Z",
+    "pwd": "1d7ed1a9847a27041f9d035b2b37190c9c9b4c96564af183b57e8a15e1ffd1f1",
+    "createdAt": "2026-12-16T13:54:32.740Z"
   }
 ]
