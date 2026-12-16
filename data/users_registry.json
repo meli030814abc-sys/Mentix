@@ -393,5 +393,21 @@
     "isBlocked": false,
     "lastLoginAt": "2026-12-16T12:36:10.835Z",
     "createdAt": "2026-12-16T12:36:10.835Z"
+  },
+  {
+    "id": "user_1797008454714",
+    "name": "Carlos",
+    "username": "Albertito",
+    "email": "hola@poli",
+    "avatar": "uni_02",
+    "role": "student",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "provider": "local",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-16T12:36:13.865Z",
+    "createdAt": "2026-12-16T12:36:13.865Z"
   }
 ]
