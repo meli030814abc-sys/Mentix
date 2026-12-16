@@ -328,5 +328,22 @@
     "lastLoginAt": "2026-12-05T19:43:33.040Z",
     "pwd": "83fb3d2a844957596f836a3b25f808d5ac5480829102fc417504eda03adcd1a7",
     "createdAt": "2026-12-05T19:43:33.040Z"
+  },
+  {
+    "id": "user_1797422717531",
+    "name": "Carlos Canon",
+    "username": "night",
+    "email": "carlitos@gmail.com",
+    "avatar": "sofia",
+    "role": "admin",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "provider": "local",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-16T12:05:19.121Z",
+    "pwd": "427427a69f1e0054e3f967af7b8fe717ca516b5676859385b891ab78407ae2d2",
+    "createdAt": "2026-12-16T12:05:19.121Z"
   }
 ]
