@@ -361,5 +361,21 @@
     "isBlocked": false,
     "lastLoginAt": "2026-12-16T12:36:07.854Z",
     "createdAt": "2026-12-16T12:36:07.854Z"
+  },
+  {
+    "id": "user_1796839034725",
+    "name": "Melisitas",
+    "username": "Eimy",
+    "email": "gatitaxd6797@gmail.com",
+    "avatar": "sofia",
+    "role": "admin",
+    "xp": 100,
+    "level": 1,
+    "levelName": "Principiante",
+    "institution": "Comunidad MENTIX",
+    "provider": "local",
+    "isBlocked": false,
+    "lastLoginAt": "2026-12-16T12:36:09.356Z",
+    "createdAt": "2026-12-16T12:36:09.356Z"
   }
 ]
