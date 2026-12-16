@@ -834,7 +834,9 @@ class SupabaseService {
         if (!gErr && Array.isArray(gData) && gData.length > 0) {
           gData.forEach(gp => {
             if (!gp || !gp.id) return;
+            if (String(gp.id).startsWith('reto_') || String(gp.id).startsWith('slides_') || String(gp.id).startsWith('mentix_global_')) return;
             const existingIdx = normalizedCloud.findIndex(c => c.id === gp.id);
+            if (existingIdx >= 0 && normalizedCloud[existingIdx].projectType === 'quiz') return;
             const pubStatus = gp.publication_status || 'published';
             const vc = (gp.visibility_config && typeof gp.visibility_config === 'object') ? gp.visibility_config : {};
             const gApproval = vc.approvalStatus ? {

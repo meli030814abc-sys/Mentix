@@ -569,10 +569,16 @@ class AppRouter {
       document.body.classList.remove('projects-pure-white-theme');
     }
 
-    // Controlar visibilidad del navbar principal (ocultar en lobby-join, game, leaderboard y podium para diseño inmersivo con fondo Mentix completo)
+    // Controlar visibilidad del navbar principal: visible en Inicio/paneles y oculto en examen, juego, creador y diapositivas
     const navEl = document.getElementById('main-navbar');
     if (navEl) {
-      navEl.style.display = (viewName === 'group-register') ? 'none' : 'flex';
+      const hideNavViews = ['game', 'creator', 'slides-poll', 'presentation', 'group-register', 'lobby-join', 'lobby-host', 'leaderboard', 'podium'];
+      if (hideNavViews.includes(viewName)) {
+        navEl.style.display = 'none';
+      } else {
+        navEl.style.display = 'flex';
+        navEl.style.visibility = 'visible';
+      }
       this.updateNavbar();
     }
 
