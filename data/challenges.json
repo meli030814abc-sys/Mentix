@@ -737,7 +737,7 @@
     "image": "https://meli030814abc-sys.github.io/Mentix/data/uploads/draft/1795607078265_tkil_asset.jpg",
     "banner": "",
     "createdAt": "2026-11-25T11:45:30.865Z",
-    "updatedAt": "2026-12-16T13:15:09.058Z",
+    "updatedAt": "2026-12-16T13:15:17.162Z",
     "govdata": {
       "id": "proj_presentation_1795607130865",
       "title": "Diagnostico gobierno de datos Colegio Tecnico Jaime Pardo Leal IED",
@@ -1123,19 +1123,13 @@
         "submittedForApproval": true
       },
       "isPublic": true,
-      "_approval": {
-        "authorizedAt": "2026-12-01T17:16:37.933Z",
-        "authorizedBy": "Melisa",
-        "approvalStatus": "approved",
-        "rejectionReason": null
-      },
       "created_at": "2026-12-07T20:42:07.528252+00:00",
       "updated_at": "2026-12-14T20:39:22+00:00",
       "approvalStatus": "approved",
       "rejectionReason": "",
       "publicationStatus": "published"
     },
-    "updated_at": "2026-12-16T12:44:34.331+00:00",
+    "updated_at": "2026-12-16T13:15:08.616+00:00",
     "authorizedAt": "2026-12-01T17:16:37.933Z",
     "authorizedBy": "Melisa",
     "rejectionReason": "",
