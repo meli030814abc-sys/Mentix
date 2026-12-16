@@ -136,6 +136,8 @@ window.HomeView = {
     const navEl = document.getElementById('main-navbar');
     if (navEl && (!window.appRouter || window.appRouter.currentView === 'home')) {
       navEl.style.setProperty('display', 'flex', 'important');
+      navEl.style.setProperty('background', '#0b0f1e', 'important');
+      navEl.style.setProperty('background-color', '#0b0f1e', 'important');
       navEl.style.visibility = 'visible';
       navEl.style.opacity = '1';
     }

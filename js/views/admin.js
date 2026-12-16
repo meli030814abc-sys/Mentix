@@ -1377,10 +1377,14 @@ window.AdminView = {
             <span style="padding:0.26rem 0.75rem; border-radius:999px; background:#f3e8ff; border:1.5px solid #c084fc; color:#6b21a8; font-size:0.78rem; font-weight:900; display:inline-flex; align-items:center; gap:0.35rem;"><span style="background:rgba(255,255,255,0.88);padding:2px;border-radius:7px;display:inline-flex;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Graduation%20Cap.png" style="width:16px;height:16px;object-fit:contain;"></span> Mi Institución</span>
             <span style="padding:0.26rem 0.75rem; border-radius:999px; background:#ecfeff; border:1.5px solid #22d3ee; color:#0e7490; font-size:0.78rem; font-weight:900; display:inline-flex; align-items:center; gap:0.35rem;"><span style="background:rgba(255,255,255,0.88);padding:2px;border-radius:7px;display:inline-flex;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/E-Mail.png" style="width:16px;height:16px;object-fit:contain;"></span> ${esc(grp.institutionDomain || 'Sin dominio')}</span>
             <span style="padding:0.26rem 0.75rem; border-radius:999px; background:#dcfce7; border:1.5px solid #34d399; color:#065f46; font-size:0.78rem; font-weight:900; display:inline-flex; align-items:center; gap:0.35rem;"><span style="background:rgba(255,255,255,0.88);padding:2px;border-radius:7px;display:inline-flex;box-shadow:0 1px 3px rgba(0,0,0,0.08);"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/Check%20Mark%20Button.png" style="width:16px;height:16px;object-fit:contain;"></span> Permanente</span>
-            <button type="button" onclick="window.AdminView.toggleAdminGroupActive('${esc(grp.id)}')" title="Clic para activar o desactivar este acceso institucional" style="margin-left:auto; padding:0.32rem 0.85rem; border-radius:999px; font-size:0.76rem; font-weight:900; white-space:nowrap; cursor:pointer; flex-shrink:0; display:inline-flex; align-items:center; gap:0.35rem; ${isActive ? 'background:#dcfce7; color:#15803d; border:1.5px solid #86efac;' : 'background:#f1f5f9; color:#64748b; border:1.5px solid #cbd5e1;'}">
-              <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/${isActive ? 'Green%20Circle.png' : 'White%20Circle.png'}" style="width:14px;height:14px;object-fit:contain;">
-              <span>${isActive ? 'Activo' : 'Desactivado'}</span>
-            </button>
+            <div style="margin-left:auto; display:inline-flex; align-items:center; gap:0.35rem; flex-shrink:0;">
+              <button type="button" onclick="window.AdminView.moveAdminGroupOrder('${esc(grp.id)}', -1)" title="Subir posición de esta institución" style="width:28px; height:28px; border-radius:8px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-weight:900; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">↑</button>
+              <button type="button" onclick="window.AdminView.moveAdminGroupOrder('${esc(grp.id)}', 1)" title="Bajar posición de esta institución" style="width:28px; height:28px; border-radius:8px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-weight:900; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">↓</button>
+              <button type="button" onclick="window.AdminView.toggleAdminGroupActive('${esc(grp.id)}')" title="Clic para activar o desactivar este acceso institucional" style="padding:0.32rem 0.85rem; border-radius:999px; font-size:0.76rem; font-weight:900; white-space:nowrap; cursor:pointer; flex-shrink:0; display:inline-flex; align-items:center; gap:0.35rem; ${isActive ? 'background:#dcfce7; color:#15803d; border:1.5px solid #86efac;' : 'background:#f1f5f9; color:#64748b; border:1.5px solid #cbd5e1;'}">
+                <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/${isActive ? 'Green%20Circle.png' : 'White%20Circle.png'}" style="width:14px;height:14px;object-fit:contain;">
+                <span>${isActive ? 'Activo' : 'Desactivado'}</span>
+              </button>
+            </div>
           </div>
         </div>
         ${(() => {
@@ -1406,11 +1410,26 @@ window.AdminView = {
             });
           });
           const allTabMembers = Array.from(mergedMembersMap.values());
+          const selectedSubjFilter = (this._grpStudentSubjFilter && this._grpStudentSubjFilter[grp.id]) || 'all';
+          let filteredMembers = allTabMembers;
+          if (selectedSubjFilter !== 'all') {
+            const targetSubj = tableSubjects.find((s, idx) => String(s.id || ('subj_' + idx)) === String(selectedSubjFilter));
+            const supaList = targetSubj && targetSubj.id ? window._supaSubjectEnrollmentsMap?.[String(targetSubj.id)] : null;
+            if (Array.isArray(supaList)) {
+              filteredMembers = supaList;
+            } else if (targetSubj && Array.isArray(targetSubj.students)) {
+              filteredMembers = targetSubj.students;
+            } else if (selectedSubjFilter === 'subj_0') {
+              filteredMembers = members;
+            } else {
+              filteredMembers = [];
+            }
+          }
           const displayMembersCount = allTabMembers.length;
-          const perPage = 5;
-          const totalPages = Math.max(1, Math.ceil(allTabMembers.length / perPage));
+          const perPage = 10;
+          const totalPages = Math.max(1, Math.ceil(filteredMembers.length / perPage));
           const safePage = Math.min(page, totalPages);
-          const pageMembers = allTabMembers.slice((safePage - 1) * perPage, safePage * perPage);
+          const pageMembers = filteredMembers.slice((safePage - 1) * perPage, safePage * perPage);
           return `
           ${this.renderPremiumNavigationTabs([
             {
@@ -1433,11 +1452,26 @@ window.AdminView = {
             }
           ])}
           ${activeTab === 'students' ? `
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.55rem; padding:0.55rem 0.75rem; background:#ffffff; border-radius:12px; border:1px solid #cbd5e1;">
+              <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                <label style="font-size:0.78rem; font-weight:800; color:#334155;">Filtrar por asignatura:</label>
+                <select onchange="window.AdminView.setGroupStudentSubjectFilter('${esc(grp.id)}', this.value)" style="padding:0.35rem 0.65rem; border-radius:8px; border:1.5px solid #cbd5e1; font-size:0.8rem; font-weight:700; color:#0f172a; background:#f8fafc;">
+                  <option value="all" ${selectedSubjFilter === 'all' ? 'selected' : ''}>Todas las asignaturas (${allTabMembers.length})</option>
+                  ${tableSubjects.map((s, idx) => {
+                    const sid = String(s.id || ('subj_' + idx));
+                    return `<option value="${esc(sid)}" ${String(selectedSubjFilter) === sid ? 'selected' : ''}>${esc(s.name || 'Asignatura')}</option>`;
+                  }).join('')}
+                </select>
+              </div>
+              <button type="button" onclick="window.AdminView.exportGroupStudentsCsv('${esc(grp.id)}')" style="padding:0.38rem 0.85rem; border-radius:9px; border:none; background:#059669; color:#ffffff; font-weight:800; font-size:0.78rem; cursor:pointer; display:inline-flex; align-items:center; gap:0.35rem;">
+                📥 Descargar CSV (${filteredMembers.length})
+              </button>
+            </div>
             <div style="display:flex; flex-direction:column; gap:0.45rem;">
               ${pageMembers.map(st => {
                 const pct = st.completed ? 100 : Number(st.progress || 0);
                 return `<div style="padding:0.55rem 0.75rem; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0;"><div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;"><div style="display:flex; align-items:center; gap:0.5rem;"><span>${window.AvatarEngine ? window.AvatarEngine.renderPlayerIcon(st, 34) : (st.avatar || '🎓')}</span><div><div style="font-weight:900;font-size:0.84rem;">${esc(st.name || st.email)}</div><div style="font-size:0.7rem;color:#64748b;">${esc(st.email || '')}</div></div></div><span style="padding:0.15rem 0.5rem;border-radius:999px;font-size:0.7rem;font-weight:900;${st.completed ? 'background:#dcfce7;color:#15803d;' : 'background:#fef3c7;color:#b45309;'}">${st.completed ? `✅ ${st.accuracy || 0}%` : '⏳ Pendiente'}</span></div></div>`;
-              }).join('') || '<div style="font-size:0.82rem;color:#94a3b8;padding:0.5rem;">Sin estudiantes aún.</div>'}
+              }).join('') || '<div style="font-size:0.82rem;color:#94a3b8;padding:0.5rem;">Sin estudiantes en esta selección.</div>'}
             </div>
           ` : `
           <div class="mentix-subj-wrap">
@@ -1603,6 +1637,73 @@ window.AdminView = {
         </div>
       </div>`;
     document.body.appendChild(m);
+  },
+
+  moveAdminGroupOrder(groupId, delta) {
+    const list = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    const idx = list.findIndex(g => g && String(g.id) === String(groupId));
+    if (idx < 0) return;
+    const nextIdx = idx + Number(delta || 0);
+    if (nextIdx < 0 || nextIdx >= list.length) return;
+    const tmp = list[idx];
+    list[idx] = list[nextIdx];
+    list[nextIdx] = tmp;
+    try { localStorage.setItem('mentix_inst_order_v1', JSON.stringify(list.map(g => String(g.id)))); } catch (e) {}
+    if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+    this.renderActiveTab();
+  },
+
+  setGroupStudentSubjectFilter(groupId, subjectId) {
+    if (!this._grpStudentSubjFilter) this._grpStudentSubjFilter = {};
+    this._grpStudentSubjFilter[groupId] = subjectId || 'all';
+    this.renderActiveTab();
+  },
+
+  exportGroupStudentsCsv(groupId) {
+    const groups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    const grp = groups.find(g => String(g.id) === String(groupId));
+    if (!grp) return;
+    const selectedSubjFilter = (this._grpStudentSubjFilter && this._grpStudentSubjFilter[groupId]) || 'all';
+    let subjMap = {};
+    try { subjMap = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}'); } catch (e) {}
+    const grpSubjects = (Array.isArray(grp.subjects) && grp.subjects.length) ? grp.subjects : (subjMap[grp.id] || []);
+    const tableSubjects = [{ id: 'subj_0', name: grp.subjectName || 'Asignatura Principal' }, ...grpSubjects];
+    const mergedMap = new Map();
+    const baseMembers = Array.isArray(grp.students) ? grp.students : [];
+    let rows = [];
+    let label = 'todas_las_asignaturas';
+    if (selectedSubjFilter === 'all') {
+      baseMembers.forEach(m => { if (m) mergedMap.set(String(m.email || m.id || '').toLowerCase(), m); });
+      tableSubjects.forEach(s => {
+        const list = window._supaSubjectEnrollmentsMap?.[String(s.id)] || s.students || [];
+        list.forEach(m => { if (m) mergedMap.set(String(m.email || m.id || '').toLowerCase(), m); });
+      });
+      rows = Array.from(mergedMap.values());
+    } else {
+      const targetSubj = tableSubjects.find((s, idx) => String(s.id || ('subj_' + idx)) === String(selectedSubjFilter));
+      label = (targetSubj?.name || 'asignatura').replace(/[^a-zA-Z0-9_-]+/g, '_');
+      const supaList = targetSubj && targetSubj.id ? window._supaSubjectEnrollmentsMap?.[String(targetSubj.id)] : null;
+      rows = Array.isArray(supaList) ? supaList : (Array.isArray(targetSubj?.students) ? targetSubj.students : (selectedSubjFilter === 'subj_0' ? baseMembers : []));
+    }
+    const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csvLines = ['Nombre,Correo,Estado,Precision'];
+    rows.forEach(st => {
+      csvLines.push([
+        escCsv(st.name || st.email || ''),
+        escCsv(st.email || ''),
+        escCsv(st.completed ? 'Completado' : 'Pendiente'),
+        escCsv(st.completed ? `${st.accuracy || 0}%` : '0%')
+      ].join(','));
+    });
+    const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `estudiantes_${(grp.name || 'institucion').replace(/[^a-zA-Z0-9_-]+/g, '_')}_${label}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   },
 
   async inviteStudentToSubject(groupId, subjectId) {
