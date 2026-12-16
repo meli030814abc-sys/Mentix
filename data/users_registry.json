@@ -334,7 +334,7 @@
     "name": "Carlos Canon",
     "username": "night",
     "email": "carlitos@gmail.com",
-    "avatar": "sofia",
+    "avatar": "mateo",
     "role": "admin",
     "xp": 100,
     "level": 1,
@@ -342,7 +342,7 @@
     "institution": "Comunidad MENTIX",
     "provider": "local",
     "isBlocked": false,
-    "lastLoginAt": "2026-12-16T12:05:19.121Z",
+    "lastLoginAt": "2026-12-16T12:05:31.856Z",
     "pwd": "427427a69f1e0054e3f967af7b8fe717ca516b5676859385b891ab78407ae2d2",
     "createdAt": "2026-12-16T12:05:19.121Z"
   }
