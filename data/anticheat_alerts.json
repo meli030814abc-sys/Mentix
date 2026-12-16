@@ -1,5 +1,18 @@
 [
   {
+    "id": "ac_1797430751449_maz8",
+    "examId": "reto_1796161493085",
+    "examTitle": "Examen De La Inteligencia Artificial",
+    "studentName": "Eimy cc",
+    "studentId": "solo_player",
+    "reason": "Pérdida de foco / apertura de otra ventana o aplicación",
+    "action": "WARNING",
+    "violationsCount": 1,
+    "maxViolations": 3,
+    "pin": "SOLO",
+    "timestamp": 1797430751449
+  },
+  {
     "id": "ac_1796491327678_lpju",
     "examId": "reto_1796389970188",
     "examTitle": "Casos Prácticos de Estatuto docente Para el Concurso 2027 en colombia",
