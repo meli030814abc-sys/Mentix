@@ -1,5 +1,21 @@
 [
   {
+    "id": "instcode_adm_grp_1797424532682",
+    "type": "institutional_code",
+    "adminGroupId": "adm_grp_1797424532682",
+    "name": "Universidad Central",
+    "accessCode": "171543",
+    "institutionDomain": "@central.edu.co",
+    "domain": "@central.edu.co",
+    "examId": "slides_20861297",
+    "examIds": [
+      "slides_20861297"
+    ],
+    "teacherId": "admin_institutional",
+    "students": [],
+    "updatedAt": 1797424537146
+  },
+  {
     "id": "instcode_adm_grp_1796395173955",
     "type": "institutional_code",
     "adminGroupId": "adm_grp_1796395173955",
