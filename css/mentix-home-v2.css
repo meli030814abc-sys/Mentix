@@ -4058,3 +4058,225 @@ h1, h2, h3, h4, p,
   #auth-modal #tab-btn-group,
   #auth-modal #tab-btn-guest { font-size: 0.88rem !important; }
 }
+
+
+/* ==========================================================================
+   DIAPOSITIVAS RESPONSIVE (Escritorio, Tablet y Móvil — sin desbordamientos)
+   ========================================================================== */
+#view-slides-poll,
+#view-presentation {
+  max-width: 100vw;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.sp-shell,
+.sp-shell * {
+  box-sizing: border-box;
+}
+
+.sp-stage-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.sp-stage,
+.sp-slide-canvas,
+.sp-voter-card {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.sp-stage img,
+.sp-slide-canvas img,
+.sp-voter-card img,
+#view-presentation img,
+#view-presentation iframe {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 1024px) {
+  .sp-shell {
+    padding: 0.75rem !important;
+  }
+  .sp-studio-body,
+  .sp-studio-layout,
+  .sp-main-grid,
+  .sp-workspace {
+    display: flex !important;
+    flex-direction: column !important;
+    grid-template-columns: 1fr !important;
+    gap: 0.9rem !important;
+  }
+  .sp-left-rail,
+  .sp-right-panel,
+  .sp-sidebar,
+  .sp-studio-editor {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    position: static !important;
+    max-height: none !important;
+  }
+  .sp-thumbs-list,
+  .sp-slides-strip {
+    display: flex !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    gap: 0.6rem !important;
+    padding-bottom: 0.35rem !important;
+  }
+  .sp-thumb-item {
+    min-width: 130px !important;
+    flex-shrink: 0 !important;
+  }
+  .sp-editor-grid,
+  .sp-studio-editor .sp-editor-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.75rem !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .sp-shell {
+    padding: 0.5rem !important;
+  }
+  .sp-topbar,
+  .sp-header,
+  .sp-toolbar,
+  .sp-stage-footer {
+    flex-wrap: wrap !important;
+    gap: 0.45rem !important;
+    padding: 0.6rem 0.75rem !important;
+  }
+  .sp-topbar button,
+  .sp-header button,
+  .sp-toolbar button {
+    font-size: 0.78rem !important;
+    padding: 0.45rem 0.75rem !important;
+  }
+  .sp-stage,
+  .sp-slide-canvas {
+    min-height: 260px !important;
+    padding: 1rem 0.85rem !important;
+    border-radius: 16px !important;
+  }
+  .sp-stage h1,
+  .sp-stage h2,
+  .sp-slide-title,
+  .sp-question-title {
+    font-size: clamp(1.15rem, 5vw, 1.55rem) !important;
+    line-height: 1.25 !important;
+    word-break: break-word !important;
+  }
+  .sp-voter-card {
+    padding: 1rem 0.85rem !important;
+    border-radius: 16px !important;
+  }
+  .sp-voter-opt,
+  .sp-option-btn {
+    padding: 0.75rem 0.9rem !important;
+    font-size: 0.92rem !important;
+    width: 100% !important;
+  }
+  .sp-chart-bars,
+  .sp-bars-grid {
+    gap: 0.5rem !important;
+    overflow-x: auto !important;
+  }
+  #view-presentation .pres-stage,
+  #view-presentation .slide-container {
+    width: 100% !important;
+    padding: 0.75rem !important;
+    min-height: auto !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .sp-stage,
+  .sp-slide-canvas {
+    padding: 0.8rem 0.65rem !important;
+  }
+  .sp-topbar,
+  .sp-header {
+    justify-content: center !important;
+  }
+  .sp-pin-badge,
+  .sp-code-pill {
+    font-size: 0.82rem !important;
+    padding: 0.3rem 0.65rem !important;
+  }
+}
+
+
+/* Emojis nítidos sin pixelado en presentaciones y diapositivas */
+#view-slides-poll img[src*="fluentui-emoji"],
+#view-slides-poll img[src*="Emoji"],
+#view-slides-poll .sp-emoji-3d,
+#view-presentation img[src*="fluentui-emoji"],
+#view-presentation img[src*="Emoji"],
+.sp-shell img[src*="emoji"] {
+  image-rendering: auto !important;
+  -ms-interpolation-mode: bicubic;
+  object-fit: contain !important;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+  will-change: auto;
+}
+
+#view-slides-poll .sp-emoji,
+#view-slides-poll .sp-reaction-emoji,
+#view-presentation .pres-emoji {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  line-height: 1.1;
+}
+
+
+/* Gráficas con más de 4 opciones: ajuste proporcional automático sin desbordarse ni correrse */
+.sp-mc-chart,
+.sp-mc-bars-wrap,
+.sp-mc-cols {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.sp-mc-chart:has(.sp-mc-col:nth-child(5)),
+.sp-mc-cols:has(.sp-mc-col:nth-child(5)) {
+  gap: clamp(0.3rem, 1vw, 0.75rem) !important;
+  justify-content: space-between !important;
+}
+
+.sp-mc-chart:has(.sp-mc-col:nth-child(5)) .sp-mc-col,
+.sp-mc-cols:has(.sp-mc-col:nth-child(5)) .sp-mc-col {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+.sp-mc-chart:has(.sp-mc-col:nth-child(5)) .sp-mc-bar-glass,
+.sp-mc-cols:has(.sp-mc-col:nth-child(5)) .sp-mc-bar-glass {
+  width: 74% !important;
+  min-width: 26px !important;
+  max-width: 78px !important;
+  border-radius: 12px !important;
+}
+
+.sp-mc-chart:has(.sp-mc-col:nth-child(5)) .sp-mc-pct,
+.sp-mc-cols:has(.sp-mc-col:nth-child(5)) .sp-mc-pct {
+  font-size: clamp(0.9rem, 1.45vw, 1.18rem) !important;
+}
+
+.sp-mc-chart:has(.sp-mc-col:nth-child(5)) .sp-mc-label,
+.sp-mc-cols:has(.sp-mc-col:nth-child(5)) .sp-mc-label {
+  font-size: clamp(0.7rem, 1.05vw, 0.84rem) !important;
+  line-height: 1.2 !important;
+  text-align: center !important;
+  word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+}

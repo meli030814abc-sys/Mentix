@@ -3306,6 +3306,9 @@ class AppRouter {
       institution: 'Comunidad MENTIX',
       status: 'active'
     };
+    if (window.supabaseService && typeof window.supabaseService.saveUser === 'function') {
+      window.supabaseService.saveUser(newUser).catch(() => {});
+    }
 
     // Datos extra del asistente de registro por Grupo (avatar, tipo y número de identificación)
     const regExtras = this._pendingRegExtras || null;

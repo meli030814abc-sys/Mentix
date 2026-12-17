@@ -9765,7 +9765,7 @@ window.ProjectsView = {
     }
     if (!selected && window.ProjectWizard?.draft) selected = window.ProjectWizard.draft;
 
-    const gp = selected?.govdata || {};
+    const gp = selected?.govdata || selected?.govdata_payload || {};
     const vc = (selected && (selected.videoConfig || selected.video)) ? (selected.videoConfig || selected.video) : (gp.videoConfig || gp.video || {});
     const rawUrl = (typeof vc === 'string' ? vc : (vc.url || vc.embedUrl || selected?.videoUrl || '')).trim();
     const projTitle = this.escapeHtml(vc.title || selected?.title || 'Proyecto');
@@ -9802,7 +9802,7 @@ window.ProjectsView = {
     const frameStyle = 'border:0 !important; width:100vw !important; height:calc(100vh - 64px) !important; flex:1 1 auto !important; display:block !important; border-radius:0 !important; background:#000 !important;';
 
     if (ytMatch) {
-      videoHtml = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen style="${frameStyle}"></iframe>`;
+      videoHtml = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&modestbranding=1" referrerpolicy="strict-origin-when-cross-origin" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen style="${frameStyle}"></iframe>`;
     } else if (vimeoMatch) {
       videoHtml = `<iframe width="100%" height="100%" src="https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="${frameStyle}"></iframe>`;
     } else if (rawUrl.startsWith('data:video/') || rawUrl.match(/\.(mp4|webm|ogg)($|\?)/i)) {
@@ -9818,9 +9818,12 @@ window.ProjectsView = {
           <h3 style="color:#ffffff; margin:0; font-size:1.25rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${projTitle}</h3>
           <span style="background:rgba(0,245,212,0.15); color:#00f5d4; border:1px solid rgba(0,245,212,0.4); border-radius:999px; padding:0.2rem 0.75rem; font-size:0.75rem; font-weight:800; letter-spacing:0.04em; text-transform:uppercase;">Pantalla Completa</span>
         </div>
-        <button type="button" onclick="window.ProjectsView.closeLandingLightbox()" aria-label="Cerrar" style="background:linear-gradient(135deg,#ef4444,#dc2626); color:#ffffff; border:none; border-radius:999px; padding:0.55rem 1.35rem; font-size:0.95rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:0.45rem; box-shadow:0 4px 15px rgba(239,68,68,0.45); transition:transform 0.15s ease;" onmouseenter="this.style.transform='scale(1.05)'" onmouseleave="this.style.transform='scale(1)'">
-          <span>✕</span> <span>Cerrar Video</span>
-        </button>
+        <div style="display:flex; align-items:center; gap:0.65rem;">
+          ${ytMatch ? `<a href="${this.escapeHtml(rawUrl)}" target="_blank" rel="noopener noreferrer" style="background:#dc2626; color:#ffffff; text-decoration:none; border-radius:999px; padding:0.55rem 1.1rem; font-size:0.88rem; font-weight:800; display:inline-flex; align-items:center; gap:0.35rem;">▶ Abrir en YouTube</a>` : ''}
+          <button type="button" onclick="window.ProjectsView.closeLandingLightbox()" aria-label="Cerrar" style="background:linear-gradient(135deg,#ef4444,#dc2626); color:#ffffff; border:none; border-radius:999px; padding:0.55rem 1.35rem; font-size:0.95rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:0.45rem; box-shadow:0 4px 15px rgba(239,68,68,0.45); transition:transform 0.15s ease;" onmouseenter="this.style.transform='scale(1.05)'" onmouseleave="this.style.transform='scale(1)'">
+            <span>✕</span> <span>Cerrar Video</span>
+          </button>
+        </div>
       </div>
       ${videoHtml}
     `;
