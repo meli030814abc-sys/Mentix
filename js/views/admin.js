@@ -966,7 +966,35 @@ window.AdminView = {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.adminGroups)) {
-          window.appState.adminGroups = data.adminGroups;
+          const prevGroups = Array.isArray(window.appState.adminGroups) ? window.appState.adminGroups : [];
+          let savedSubjMap = {};
+          try { savedSubjMap = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}'); } catch (e) {}
+          const mergedGroups = data.adminGroups.map(remote => {
+            const local = prevGroups.find(p => String(p.id) === String(remote.id)) || {};
+            const localSubjs = (Array.isArray(local.subjects) && local.subjects.length)
+              ? local.subjects
+              : (Array.isArray(savedSubjMap[remote.id]) ? savedSubjMap[remote.id] : []);
+            const mergedSubjs = (Array.isArray(remote.subjects) && remote.subjects.length) ? remote.subjects : localSubjs;
+            return {
+              ...local,
+              ...remote,
+              logoUrl: remote.logoUrl || local.logoUrl || '',
+              iconUrl: remote.iconUrl || local.iconUrl || '',
+              studentThemeMode: local.studentThemeMode || remote.studentThemeMode || '',
+              subjectThemeModes: { ...(remote.subjectThemeModes || {}), ...(local.subjectThemeModes || {}) },
+              subjectBanners: { ...(remote.subjectBanners || {}), ...(local.subjectBanners || {}) },
+              assignedExamIds: (Array.isArray(remote.assignedExamIds) && remote.assignedExamIds.length) ? remote.assignedExamIds : (local.assignedExamIds || []),
+              students: (Array.isArray(remote.students) && remote.students.length) ? remote.students : (local.students || []),
+              subjects: mergedSubjs
+            };
+          });
+          // Keep any locally created groups not yet returned by the cloud API
+          prevGroups.forEach(local => {
+            if (!mergedGroups.some(m => String(m.id) === String(local.id))) {
+              mergedGroups.push(local);
+            }
+          });
+          window.appState.adminGroups = mergedGroups;
           this.syncLocalChallengeExclusivity(window.appState.adminGroups);
           if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
           const badgeEl = document.getElementById('admin-groups-nav-badge');
@@ -1010,6 +1038,88 @@ window.AdminView = {
       console.warn('No se pudo guardar acceso institucional en la nube:', e);
       return false;
     }
+  },
+
+  _broadcastThemeModeSync(grp, subj = null) {
+    try {
+      const map = JSON.parse(localStorage.getItem('mentix_theme_modes_v1') || '{}');
+      if (grp && grp.id) {
+        map[`inst:${String(grp.id)}`] = grp.studentThemeMode || 'juvenil';
+        if (window.supabaseService && typeof window.supabaseService.toUuid === 'function') {
+          map[`inst:${window.supabaseService.toUuid(grp.id)}`] = grp.studentThemeMode || 'juvenil';
+        }
+        if (grp.code) map[`code:${String(grp.code)}`] = grp.studentThemeMode || 'juvenil';
+        if (Array.isArray(grp.subjects)) {
+          grp.subjects.forEach(s => {
+            if (!s) return;
+            const sm = s.studentThemeMode || grp.studentThemeMode || 'juvenil';
+            if (s.id) map[`subj:${String(s.id)}`] = sm;
+            if (s.code) map[`code:${String(s.code)}`] = sm;
+            if (s.name) map[`name:${String(s.name).trim().toLowerCase()}`] = sm;
+          });
+        }
+      }
+      if (subj) {
+        const sm = subj.studentThemeMode || grp?.studentThemeMode || 'juvenil';
+        if (subj.id) map[`subj:${String(subj.id)}`] = sm;
+        if (subj.code) map[`code:${String(subj.code)}`] = sm;
+        if (subj.name) map[`name:${String(subj.name).trim().toLowerCase()}`] = sm;
+      }
+      localStorage.setItem('mentix_theme_modes_v1', JSON.stringify(map));
+      const payload = {
+        ts: Date.now(),
+        groupId: grp?.id || null,
+        subjectId: subj?.id || null,
+        subjectCode: subj?.code || null,
+        mode: subj?.studentThemeMode || grp?.studentThemeMode || 'juvenil'
+      };
+      localStorage.setItem('mentix_theme_sync_ping', JSON.stringify(payload));
+      if (typeof BroadcastChannel !== 'undefined') {
+        const ch = new BroadcastChannel('mentix_theme_sync');
+        ch.postMessage(payload);
+        ch.close();
+      }
+    } catch (e) {}
+  },
+
+  async toggleStudentThemeMode(groupId) {
+    const grp = (window.appState?.adminGroups || []).find(g => String(g.id) === String(groupId));
+    if (!grp) return;
+    const order = ['juvenil', 'juvenil_2', 'maduro'];
+    const idx = order.indexOf(grp.studentThemeMode || 'juvenil');
+    const nextMode = order[(idx + 1) % order.length];
+    grp.studentThemeMode = nextMode;
+    if (Array.isArray(grp.subjects)) {
+      grp.subjects.forEach(s => { if (s) s.studentThemeMode = nextMode; });
+    }
+    grp.updatedAt = Date.now();
+    this._broadcastThemeModeSync(grp, null);
+    if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+    if (window.supabaseService && typeof window.supabaseService.saveInstitution === 'function') {
+      await window.supabaseService.saveInstitution(grp);
+    }
+    const modeName = nextMode === 'maduro' ? '🎓 Maduro' : (nextMode === 'juvenil_2' ? '🚀 Juvenil 2.0' : '✨ Juvenil');
+    if (typeof showToast === 'function') showToast(`Portal actualizado a ${modeName} y sincronizado al instante`, 'success');
+    this.renderActiveTab();
+  },
+
+  async toggleSubjectThemeMode(groupId, subjectId) {
+    const grp = (window.appState?.adminGroups || []).find(g => String(g.id) === String(groupId));
+    const subj = (grp?.subjects || []).find(s => String(s.id) === String(subjectId));
+    if (!subj) return;
+    const order = ['juvenil', 'juvenil_2', 'maduro'];
+    const idx = order.indexOf(subj.studentThemeMode || grp?.studentThemeMode || 'juvenil');
+    const nextMode = order[(idx + 1) % order.length];
+    subj.studentThemeMode = nextMode;
+    grp.updatedAt = Date.now();
+    this._broadcastThemeModeSync(grp, subj);
+    if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+    if (window.supabaseService && typeof window.supabaseService.saveInstitution === 'function') {
+      await window.supabaseService.saveInstitution(grp);
+    }
+    const modeName = nextMode === 'maduro' ? '🎓 Maduro' : (nextMode === 'juvenil_2' ? '🚀 Juvenil 2.0' : '✨ Juvenil');
+    if (typeof showToast === 'function') showToast(`${subj.name || 'Asignatura'}: portal cambiado a ${modeName}`, 'success');
+    this.renderActiveTab();
   },
 
   async toggleAdminGroupActive(groupId) {
@@ -1380,15 +1490,25 @@ window.AdminView = {
             <div style="margin-left:auto; display:inline-flex; align-items:center; gap:0.35rem; flex-shrink:0;">
               <button type="button" onclick="window.AdminView.moveAdminGroupOrder('${esc(grp.id)}', -1)" title="Subir posición de esta institución" style="width:28px; height:28px; border-radius:8px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-weight:900; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">↑</button>
               <button type="button" onclick="window.AdminView.moveAdminGroupOrder('${esc(grp.id)}', 1)" title="Bajar posición de esta institución" style="width:28px; height:28px; border-radius:8px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-weight:900; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">↓</button>
-              <button type="button" onclick="window.AdminView.toggleAdminGroupActive('${esc(grp.id)}')" title="Clic para activar o desactivar este acceso institucional" style="padding:0.32rem 0.85rem; border-radius:999px; font-size:0.76rem; font-weight:900; white-space:nowrap; cursor:pointer; flex-shrink:0; display:inline-flex; align-items:center; gap:0.35rem; ${isActive ? 'background:#dcfce7; color:#15803d; border:1.5px solid #86efac;' : 'background:#f1f5f9; color:#64748b; border:1.5px solid #cbd5e1;'}">
-                <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Symbols/${isActive ? 'Green%20Circle.png' : 'White%20Circle.png'}" style="width:14px;height:14px;object-fit:contain;">
-                <span>${isActive ? 'Activo' : 'Desactivado'}</span>
-              </button>
+              <label title="Diseño del portal estudiantil: Juvenil, Juvenil 2.0 o Maduro (clic para cambiar)" style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; padding:0.3rem 0.78rem; border-radius:999px; box-shadow:0 2px 6px rgba(15,23,42,0.06); ${grp.studentThemeMode === 'maduro' ? 'background:linear-gradient(135deg,#e2e8f0,#f8fafc); border:1.5px solid #475569;' : (grp.studentThemeMode === 'juvenil_2' ? 'background:linear-gradient(135deg,#ede9fe,#cffafe); border:1.5px solid #6366f1;' : 'background:linear-gradient(135deg,#fef3c7,#fffbeb); border:1.5px solid #f59e0b;')}">
+                <input type="checkbox" ${grp.studentThemeMode !== 'juvenil' ? 'checked' : ''} onchange="window.AdminView.toggleStudentThemeMode('${esc(grp.id)}')" style="display:none;" />
+                <span style="position:relative; width:44px; height:24px; border-radius:999px; background:${grp.studentThemeMode === 'maduro' ? 'linear-gradient(135deg,#1e293b,#475569)' : (grp.studentThemeMode === 'juvenil_2' ? 'linear-gradient(135deg,#6366f1,#0ea5e9)' : 'linear-gradient(135deg,#f59e0b,#fbbf24)')}; box-shadow:inset 0 1px 3px rgba(0,0,0,0.25); transition:background 0.25s; display:inline-block; flex-shrink:0;">
+                  <span style="position:absolute; top:3px; left:${grp.studentThemeMode === 'maduro' ? '23px' : (grp.studentThemeMode === 'juvenil_2' ? '13px' : '3px')}; width:18px; height:18px; border-radius:50%; background:#ffffff; box-shadow:0 2px 5px rgba(0,0,0,0.28); transition:left 0.25s;"></span>
+                </span>
+                <span style="font-size:0.78rem; font-weight:900; color:${grp.studentThemeMode === 'maduro' ? '#0f172a' : (grp.studentThemeMode === 'juvenil_2' ? '#4338ca' : '#92400e')}; white-space:nowrap;">${grp.studentThemeMode === 'maduro' ? '🎓 Maduro' : (grp.studentThemeMode === 'juvenil_2' ? '🚀 Juvenil 2.0' : '✨ Juvenil')}</span>
+              </label>
+              <label title="Activar o desactivar esta institución" style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer; padding:0.3rem 0.78rem; border-radius:999px; box-shadow:0 2px 6px rgba(15,23,42,0.06); ${isActive ? 'background:linear-gradient(135deg,#dcfce7,#f0fdf4); border:1.5px solid #22c55e;' : 'background:#f1f5f9; border:1.5px solid #cbd5e1;'}">
+                <input type="checkbox" ${isActive ? 'checked' : ''} onchange="window.AdminView.toggleAdminGroupActive('${esc(grp.id)}')" style="display:none;" />
+                <span style="position:relative; width:44px; height:24px; border-radius:999px; background:${isActive ? 'linear-gradient(135deg,#16a34a,#22c55e)' : '#94a3b8'}; box-shadow:inset 0 1px 3px rgba(0,0,0,0.25); transition:background 0.25s; display:inline-block; flex-shrink:0;">
+                  <span style="position:absolute; top:3px; left:${isActive ? '23px' : '3px'}; width:18px; height:18px; border-radius:50%; background:#ffffff; box-shadow:0 2px 5px rgba(0,0,0,0.28); transition:left 0.25s;"></span>
+                </span>
+                <span style="font-size:0.78rem; font-weight:900; color:${isActive ? '#15803d' : '#64748b'}; white-space:nowrap;">${isActive ? 'Activo' : 'Inactivo'}</span>
+              </label>
             </div>
           </div>
         </div>
         ${(() => {
-          const tableSubjects = [{ name: grp.subjectName || 'Asignatura Principal', email: grp.institutionDomain || '', code: grpCode, examId, isActive, studentsCount: members.length }, ...grpSubjects];
+          const tableSubjects = [...grpSubjects];
           const activeTab = (this._grpTabs && this._grpTabs[grp.id]) || 'subjects';
           const page = (this._grpPages && this._grpPages[grp.id]) || 1;
           const totalEnrolledCount = tableSubjects.reduce((sum, s) => {
@@ -1562,7 +1682,17 @@ window.AdminView = {
                     })()}
                   </div>
                   <div><button type="button" class="mentix-subj-students-btn" onclick="window.AdminView.openAllStudentsModal('${esc(grp.id)}', '${esc(s.id)}')" title="Ver estudiantes de esta asignatura"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> ${stCount} <span style="color:#6366f1;">▾</span></button></div>
-                  <div style="display:flex;align-items:center;gap:0.35rem;"><span class="mentix-subj-status ${active ? 'is-active' : 'is-pending'}">${active ? 'Activo' : 'Pendiente'}</span><button type="button" onclick="window.AdminView.addSubjectToAdminGroup('${esc(grp.id)}', '${esc(s.id)}')" title="Editar asignatura y exámenes" style="width:26px;height:26px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:#475569;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-weight:900;font-size:15px;line-height:1;">⋮</button></div>
+                  <div style="display:flex;align-items:center;justify-content:flex-end;gap:0.3rem;flex-wrap:wrap;">
+              <label title="Portal estudiantil: Juvenil, Juvenil 2.0 o Maduro (clic para cambiar)" style="display:inline-flex;align-items:center;gap:0.25rem;cursor:pointer;padding:0.16rem 0.42rem;border-radius:999px;flex-shrink:0;${(s.studentThemeMode || grp.studentThemeMode) === 'maduro' ? 'background:#e2e8f0;border:1px solid #475569;' : ((s.studentThemeMode || grp.studentThemeMode) === 'juvenil_2' ? 'background:#ede9fe;border:1px solid #6366f1;' : 'background:#fef3c7;border:1px solid #f59e0b;')}">
+                <input type="checkbox" ${(s.studentThemeMode || grp.studentThemeMode) !== 'juvenil' ? 'checked' : ''} onchange="window.AdminView.toggleSubjectThemeMode('${esc(grp.id)}', '${esc(s.id)}')" style="display:none;" />
+                <span style="position:relative;width:26px;height:14px;border-radius:999px;background:${(s.studentThemeMode || grp.studentThemeMode) === 'maduro' ? '#1e293b' : ((s.studentThemeMode || grp.studentThemeMode) === 'juvenil_2' ? '#6366f1' : '#f59e0b')};display:inline-block;flex-shrink:0;">
+                  <span style="position:absolute;top:2px;left:${(s.studentThemeMode || grp.studentThemeMode) === 'maduro' ? '14px' : ((s.studentThemeMode || grp.studentThemeMode) === 'juvenil_2' ? '8px' : '2px')};width:10px;height:10px;border-radius:50%;background:#fff;transition:left 0.2s;"></span>
+                </span>
+                <span style="font-size:0.64rem;font-weight:900;color:${(s.studentThemeMode || grp.studentThemeMode) === 'maduro' ? '#0f172a' : ((s.studentThemeMode || grp.studentThemeMode) === 'juvenil_2' ? '#4338ca' : '#92400e')};white-space:nowrap;">${(s.studentThemeMode || grp.studentThemeMode) === 'maduro' ? '🎓' : ((s.studentThemeMode || grp.studentThemeMode) === 'juvenil_2' ? '🚀' : '✨')}</span>
+              </label>
+              <span class="mentix-subj-status ${active ? 'is-active' : 'is-pending'}" style="flex-shrink:0;">${active ? 'Activo' : 'Pendiente'}</span>
+              <button type="button" onclick="window.AdminView.addSubjectToAdminGroup('${esc(grp.id)}', '${esc(s.id)}')" title="Editar asignatura y exámenes" style="width:26px;height:26px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:#475569;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-weight:900;font-size:15px;line-height:1;flex-shrink:0;">⋮</button>
+            </div>
                 </div>`;
               }).join('')}
             </div>
@@ -1612,7 +1742,7 @@ window.AdminView = {
           <input id="adm-add-st-email" type="email" placeholder="Correo del estudiante en MENTIX..." style="flex:1;padding:0.5rem 0.75rem;border-radius:10px;border:1px solid #cbd5e1;font-size:0.86rem;">
           <button type="button" onclick="window.AdminView.inviteStudentToSubject('${grp.id}', '${subj?.id || subjectId || ''}')" style="padding:0.5rem 0.9rem;border-radius:10px;border:none;background:#4f46e5;color:#fff;font-weight:800;font-size:0.82rem;cursor:pointer;white-space:nowrap;">➕ Agregar Estudiante</button>
         </div>
-        <div style="display:flex;flex-direction:column;gap:0.5rem;">
+        <div id="adm-all-st-list" style="display:flex;flex-direction:column;gap:0.5rem;">
           ${members.map(st => {
             const pct = st.completed ? 100 : Number(st.progress || 0);
             const acc = Number(st.accuracy || 0);
@@ -1626,7 +1756,7 @@ window.AdminView = {
                     <div style="font-size:0.72rem;color:#64748b;">${st.email || ''}</div>
                   </div>
                 </div>
-                <span style="padding:0.2rem 0.6rem;border-radius:999px;font-size:0.74rem;font-weight:900;${st.completed ? 'background:#dcfce7;color:#15803d;' : 'background:#fef3c7;color:#b45309;'}">${st.completed ? `✅ ${acc}% · ${st.score || 0} pts` : '⏳ Pendiente'}</span>
+                <span style="padding:0.2rem 0.6rem;border-radius:999px;font-size:0.74rem;font-weight:900;${st.completed ? 'background:#dcfce7;color:#15803d;' : 'background:#fef3c7;color:#b45309;'}">${st.completed ? `✅ ${acc}% · ${st.score || 0} pts` : '⏳ Invitado / Pendiente'}</span>
               </div>
               <div style="margin-top:0.5rem;display:flex;align-items:center;gap:0.6rem;">
                 <div style="flex:1;height:7px;border-radius:999px;background:#e2e8f0;overflow:hidden;"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#4f46e5,#10b981);border-radius:999px;"></div></div>
@@ -1635,8 +1765,100 @@ window.AdminView = {
             </div>`;
           }).join('')}
         </div>
+        <div id="adm-all-st-supa-invs" style="margin-top:0.75rem;display:flex;flex-direction:column;gap:0.5rem;"></div>
       </div>`;
     document.body.appendChild(m);
+    if (window.supabaseService?.client) {
+      const targetSubjId = subj?.id || subjectId || '';
+      const invBox = document.getElementById('adm-all-st-supa-invs');
+      if (invBox && targetSubjId) {
+        window.supabaseService.client
+          .from('subject_invitations')
+          .select('id,student_email,status,created_at,subject_name')
+          .eq('subject_id', String(targetSubjId))
+          .order('created_at', { ascending: false })
+          .then(({ data }) => {
+            if (!invBox || !Array.isArray(data) || data.length === 0) return;
+            const existingEmails = new Set(members.map(x => String(x.email || '').toLowerCase()));
+            const extra = data.filter(r => r && r.student_email && !existingEmails.has(String(r.student_email).toLowerCase()));
+            if (extra.length === 0) return;
+            invBox.innerHTML = `<div style="font-size:0.74rem;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;margin-top:0.25rem;">Invitaciones enviadas (${extra.length})</div>` + extra.map(inv => {
+              const isApproval = inv.status === 'pending_approval';
+              if (isApproval) {
+                const reqDomLabel = grp.institutionDomain ? String(grp.institutionDomain) : 'la institución';
+                const subjLabel = inv.subject_name || 'Asignatura';
+                return `<style>
+                  @keyframes mentixAuthSlideIn { from { opacity:0; transform:translateY(10px) scale(0.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+                  @keyframes mentixAuthShimmer { 0% { background-position:0% 50%; } 50% { background-position:100% 50%; } 100% { background-position:0% 50%; } }
+                  @keyframes mentixAuthPulse { 0%,100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.45); opacity:0.55; } }
+                  .mentix-auth-card { animation: mentixAuthSlideIn 0.34s cubic-bezier(0.22,1,0.36,1) both; transition: transform 0.22s ease, box-shadow 0.22s ease; }
+                  .mentix-auth-card:hover { transform: translateY(-2px); box-shadow: 0 18px 36px rgba(99,102,241,0.18), 0 4px 12px rgba(15,23,42,0.06) !important; }
+                  .mentix-auth-bar { background: linear-gradient(90deg,#7c3aed,#4f46e5,#06b6d4,#f59e0b,#7c3aed); background-size: 260% 100%; animation: mentixAuthShimmer 5s ease infinite; }
+                  .mentix-auth-dot { width:8px; height:8px; border-radius:50%; background:#f59e0b; display:inline-block; animation: mentixAuthPulse 1.6s ease-in-out infinite; }
+                  .mentix-auth-btn { transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease; }
+                  .mentix-auth-btn:hover { transform: translateY(-1px); filter: brightness(1.07); }
+                  .mentix-auth-btn:active { transform: translateY(0) scale(0.97); }
+                </style>
+                <div class="mentix-auth-card" style="position:relative;overflow:hidden;border-radius:20px;background:linear-gradient(145deg,#ffffff 0%,#f5f3ff 100%);border:1.5px solid #c7d2fe;box-shadow:0 12px 30px rgba(79,70,229,0.12),0 2px 8px rgba(15,23,42,0.05);margin-top:0.35rem;">
+                  <div class="mentix-auth-bar" style="height:5px;width:100%;"></div>
+                  <div style="padding:1.15rem 1.25rem;display:flex;flex-direction:column;gap:0.85rem;">
+                    <div style="display:flex;align-items:flex-start;gap:0.9rem;">
+                      <div style="width:50px;height:50px;border-radius:16px;background:linear-gradient(135deg,#7c3aed 0%,#4f46e5 100%);color:#ffffff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 8px 20px rgba(99,102,241,0.34),inset 0 1px 0 rgba(255,255,255,0.3);">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2.8l7.2 3.1v5.9c0 4.6-3.1 8-7.2 9.4-4.1-1.4-7.2-4.8-7.2-9.4V5.9L12 2.8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 12h5M12 9.5v5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+                      </div>
+                      <div style="min-width:0;flex:1;">
+                        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                          <span style="font-weight:900;font-size:1.02rem;color:#0f172a;letter-spacing:-0.015em;">Autorización requerida</span>
+                          <span style="padding:0.16rem 0.65rem;border-radius:999px;background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1px solid #fdba74;color:#c2410c;font-size:0.68rem;font-weight:850;letter-spacing:0.02em;">🔒 Correo externo</span>
+                        </div>
+                        <div style="font-size:0.84rem;color:#475569;margin-top:4px;line-height:1.45;">
+                          El correo <span style="padding:0.08rem 0.48rem;border-radius:6px;background:#eef2ff;color:#312e81;font-weight:800;">${inv.student_email}</span> no pertenece al dominio <strong style="color:#4f46e5;">${reqDomLabel}</strong>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-top:0.52rem;">
+                          <span style="padding:0.18rem 0.68rem;border-radius:999px;background:linear-gradient(135deg,#eef2ff,#e0e7ff);border:1px solid #c7d2fe;color:#4338ca;font-size:0.72rem;font-weight:800;">📚 ${subjLabel}</span>
+                          <span style="display:inline-flex;align-items:center;gap:0.38rem;font-size:0.72rem;color:#d97706;font-weight:800;"><span class="mentix-auth-dot"></span> Pendiente de revisión</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:flex-end;gap:0.65rem;flex-wrap:wrap;padding-top:0.7rem;border-top:1px solid #e0e7ff;">
+                      <button type="button" class="mentix-auth-btn" onclick="window.AdminView.approveExternalStudent('${inv.id}', false, '${groupId}', '${targetSubjId}')" style="display:inline-flex;align-items:center;gap:0.35rem;padding:0.54rem 1.2rem;border-radius:999px;border:1.5px solid #fca5a5;background:#ffffff;color:#dc2626;font-size:0.8rem;font-weight:850;cursor:pointer;box-shadow:0 2px 8px rgba(220,38,38,0.1);">✕ Rechazar</button>
+                      <button type="button" class="mentix-auth-btn" onclick="window.AdminView.approveExternalStudent('${inv.id}', true, '${groupId}', '${targetSubjId}')" style="display:inline-flex;align-items:center;gap:0.38rem;padding:0.56rem 1.4rem;border-radius:999px;border:none;background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:#ffffff;font-size:0.8rem;font-weight:850;cursor:pointer;box-shadow:0 8px 18px rgba(16,185,129,0.36);">✓ Aprobar acceso</button>
+                    </div>
+                  </div>
+                </div>`;
+              }
+              const stLbl = inv.status === 'accepted' ? '✅ Aceptada' : (inv.status === 'rejected' ? '✕ Rechazada' : '⏳ Invitado (Pendiente)');
+              const stCss = inv.status === 'accepted' ? 'background:#dcfce7;color:#15803d;' : (inv.status === 'rejected' ? 'background:#fee2e2;color:#b91c1c;' : 'background:#fef3c7;color:#b45309;');
+              return `<div style="padding:0.65rem 0.85rem;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-wrap:wrap;">
+                <div>
+                  <div style="font-weight:800;font-size:0.88rem;color:#0f172a;">${inv.student_email}</div>
+                  <div style="font-size:0.72rem;color:#64748b;">${inv.subject_name || 'Asignatura'}</div>
+                </div>
+                <span style="padding:0.2rem 0.65rem;border-radius:999px;font-size:0.72rem;font-weight:850;${stCss}">${stLbl}</span>
+              </div>`;
+            }).join('');
+          }).catch(() => {});
+      }
+    }
+  },
+
+  async approveExternalStudent(inviteId, approve, groupId, subjectId) {
+    if (!window.supabaseService?.client || !inviteId) return;
+    try {
+      const nextStatus = approve ? 'pending' : 'rejected';
+      const { error } = await window.supabaseService.client
+        .from('subject_invitations')
+        .update({ status: nextStatus, responded_at: new Date().toISOString() })
+        .eq('id', String(inviteId));
+      if (error) {
+        alert('❌ No se pudo actualizar la autorización: ' + error.message);
+        return;
+      }
+      alert(approve ? '✅ Estudiante autorizado. Ya recibió la invitación en su portal.' : '✕ Solicitud rechazada.');
+      this.openAllStudentsModal(groupId, subjectId);
+    } catch (e) {
+      alert('❌ Error al actualizar la solicitud.');
+    }
   },
 
   moveAdminGroupOrder(groupId, delta) {
@@ -1716,43 +1938,94 @@ window.AdminView = {
     let reqDomain = String(sObjForDom?.email || grp.institutionDomain || '').trim().toLowerCase();
     if (reqDomain && !reqDomain.startsWith('@')) reqDomain = '@' + reqDomain;
     if (reqDomain && !email.endsWith(reqDomain)) {
-      return alert(`❌ Error: El correo debe pertenecer al dominio institucional (${reqDomain}).`);
+      const ok = confirm(`🔐 El correo "${email}" no pertenece al dominio institucional (${reqDomain}).\n\n¿Deseas enviarlo como solicitud de autorización al administrador?`);
+      if (!ok) return;
+      this._isExternalApprovalRequest = true;
+    } else {
+      this._isExternalApprovalRequest = false;
     }
-    if (!window.supabaseService || typeof window.supabaseService.findProfileByEmail !== 'function') {
+    if (!window.supabaseService || !window.supabaseService.client) {
       return alert('❌ Error: Sin conexión con la base de datos.');
     }
-    const profile = await window.supabaseService.findProfileByEmail(email);
-    if (!profile) {
-      return alert('❌ Error: Ese correo no existe en la base de datos de MENTIX (profiles).');
+    let profile = null;
+    if (typeof window.supabaseService.findProfileByEmail === 'function') {
+      try { profile = await window.supabaseService.findProfileByEmail(email); } catch (e) {}
     }
+    const studentName = profile?.full_name || profile?.name || profile?.username || email.split('@')[0];
+    const studentId = profile?.id || (`inv_${Date.now()}`);
     grp.students = Array.isArray(grp.students) ? grp.students : [];
     if (!grp.students.some(s => String(s.email || '').toLowerCase() === email && String(s.subjectId || '') === String(subjectId || ''))) {
       grp.students.push({
-        id: profile.id,
-        name: profile.full_name || profile.name || profile.username,
-        email: profile.email,
-        avatar: profile.avatar || '🦊',
+        id: studentId,
+        name: studentName,
+        email,
+        avatar: profile?.avatar || '🦊',
         subjectId: subjectId || '',
         progress: 0,
         completed: false
       });
     }
-    if (typeof window.supabaseService.sendSubjectInvitation === 'function') {
-      const sObj = (Array.isArray(grp.subjects) ? grp.subjects : []).find(x => String(x.id) === String(subjectId));
-      await window.supabaseService.sendSubjectInvitation({
-        institutionId: grp.id,
-        groupId: grp.id,
-        subjectId: subjectId || 'subj_main',
-        subjectName: sObj?.name || 'Asignatura Principal',
-        studentProfileId: profile.id,
-        studentEmail: profile.email
-      });
+    let subjMap = {};
+    try { subjMap = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}'); } catch (e) {}
+    const allGroupSubjects = [
+      ...(Array.isArray(grp.subjects) ? grp.subjects : []),
+      ...(Array.isArray(subjMap[grp.id]) ? subjMap[grp.id] : [])
+    ];
+    let sObj = allGroupSubjects.find(x => String(x.id) === String(subjectId));
+    let resolvedSubjectName = sObj?.name || '';
+    if (!resolvedSubjectName && subjectId && window.supabaseService?.client) {
+      try {
+        const { data: dbSubj } = await window.supabaseService.client
+          .from('subjects')
+          .select('name')
+          .eq('id', String(subjectId))
+          .maybeSingle();
+        if (dbSubj?.name) resolvedSubjectName = dbSubj.name;
+      } catch (e) {}
     }
-    if (typeof window.supabaseService.logAuditEvent === 'function') {
+    if (!resolvedSubjectName) resolvedSubjectName = grp.subjectName || grp.name || 'Asignatura';
+    let invSaved = false;
+    if (typeof window.supabaseService.sendSubjectInvitation === 'function') {
+      try {
+        const res = await window.supabaseService.sendSubjectInvitation({
+          institutionId: grp.id,
+          groupId: grp.id,
+          subjectId: subjectId || 'subj_main',
+          subjectName: resolvedSubjectName,
+          studentProfileId: profile?.id || null,
+          studentEmail: email
+        });
+        invSaved = !!res;
+      } catch (e) {}
+    }
+    if (!invSaved) {
+      try {
+        const instUuid = (window.supabaseService && typeof window.supabaseService.toUuid === 'function')
+          ? window.supabaseService.toUuid(grp.id)
+          : String(grp.id);
+        const targetStatus = this._isExternalApprovalRequest ? 'pending_approval' : 'pending';
+        const { error: invErr } = await window.supabaseService.client.from('subject_invitations').insert({
+          institution_id: instUuid,
+          group_id: String(grp.id),
+          subject_id: subjectId || 'subj_main',
+          subject_name: resolvedSubjectName,
+          student_email: email,
+          status: targetStatus
+        });
+        if (!invErr) invSaved = true;
+        else console.warn('subject_invitations insert error:', invErr.message);
+      } catch (e) {}
+    }
+    if (typeof window.supabaseService.logAuditEvent === 'function' && profile?.id) {
       window.supabaseService.logAuditEvent('STUDENT_INVITED_TO_SUBJECT', 'profiles', profile.id, { email, groupId, subjectId });
     }
     if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
-    alert(`✅ Invitación enviada y estudiante "${profile.name || email}" inscrito en la asignatura.`);
+    if (this._isExternalApprovalRequest) {
+      alert(`🔐 Solicitud de autorización enviada al administrador para "${email}" en "${resolvedSubjectName}".`);
+    } else {
+      alert(`✅ Invitación enviada a "${studentName}" (${email}) para "${resolvedSubjectName}".`);
+    }
+    this._isExternalApprovalRequest = false;
     this.openAllStudentsModal(groupId, subjectId);
   },
 
@@ -1846,6 +2119,16 @@ window.AdminView = {
               <input id="adm-subj-max-attempts" type="number" min="1" max="10" value="${Math.max(1, Number(editSubj?.maxAttempts || 1))}" style="width:100%;padding:0.55rem 0.7rem;border-radius:10px;border:1.5px solid #cbd5e1;font-size:0.84rem;box-sizing:border-box;">
             </div>
           </div>
+          <div>
+            <label style="display:block;font-weight:850;font-size:0.84rem;margin-bottom:0.3rem;">🖼️ Banner de la Asignatura *</label>
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+              <input id="adm-subj-banner" type="text" required value="${editSubj?.bannerUrl ? String(editSubj.bannerUrl).replace(/"/g, '&quot;') : ''}" placeholder="URL de la imagen del banner (obligatorio)" style="flex:1;padding:0.55rem 0.7rem;border-radius:10px;border:1.5px solid #cbd5e1;font-size:0.84rem;box-sizing:border-box;">
+              <label style="padding:0.52rem 0.85rem;border-radius:10px;background:#eef2ff;border:1.5px solid #c7d2fe;color:#4338ca;font-size:0.8rem;font-weight:800;cursor:pointer;white-space:nowrap;">
+                📷 Subir
+                <input type="file" accept="image/*" style="display:none;" onchange="const f=this.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{document.getElementById('adm-subj-banner').value=String(r.result||'');};r.readAsDataURL(f);" />
+              </label>
+            </div>
+          </div>
           <label style="display:flex;align-items:center;justify-content:space-between;padding:0.8rem;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc;cursor:pointer;">
             <span style="display:flex;align-items:center;gap:0.4rem;font-weight:850;font-size:0.88rem;"><svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#10b981"/></svg> Asignatura Activa</span>
             <input id="adm-subj-active" type="checkbox" ${!editSubj || editSubj.isActive !== false ? 'checked' : ''} style="width:18px;height:18px;accent-color:#10b981;">
@@ -1859,7 +2142,7 @@ window.AdminView = {
     document.body.appendChild(m);
   },
 
-  saveSubjectToAdminGroup(groupId, subjectId = null) {
+  async saveSubjectToAdminGroup(groupId, subjectId = null) {
     const groups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
     const grp = groups.find(g => String(g.id) === String(groupId));
     if (!grp) return;
@@ -1874,6 +2157,8 @@ window.AdminView = {
     const endsAtRaw = document.getElementById('adm-subj-ends-at')?.value || '';
     const endsAt = endsAtRaw ? new Date(endsAtRaw).toISOString() : null;
     const maxAttempts = Math.max(1, parseInt(document.getElementById('adm-subj-max-attempts')?.value || '1', 10) || 1);
+    const bannerUrl = document.getElementById('adm-subj-banner')?.value.trim() || '';
+    if (!bannerUrl) return alert('Ingresa o sube el banner de la asignatura.');
     grp.subjects = Array.isArray(grp.subjects) ? grp.subjects : [];
     if (grp.subjects.length === 0) {
       try {
@@ -1886,25 +2171,35 @@ window.AdminView = {
     const existing = subjectId ? grp.subjects.find(x => String(x.id) === String(subjectId)) : null;
     const code = existing?.code || String(Math.floor(100000 + Math.random() * 900000));
     const newSubj = existing
-      ? Object.assign(existing, { name, email, level, examId, examIds, isActive, icon, endsAt, maxAttempts })
-      : { id: `subj_${Date.now()}`, name, email, level, examId, examIds, isActive, icon, code, endsAt, maxAttempts };
+      ? Object.assign(existing, { name, email, level, examId, examIds, isActive, icon, endsAt, maxAttempts, bannerUrl })
+      : { id: `subj_${Date.now()}`, name, email, level, examId, examIds, isActive, icon, code, endsAt, maxAttempts, bannerUrl };
     if (!existing) grp.subjects.push(newSubj);
     if (window.supabaseService && typeof window.supabaseService.saveSubject === 'function') {
-      window.supabaseService.saveInstitution(grp);
-      window.supabaseService.saveSubject(newSubj, grp.id);
+      await window.supabaseService.saveInstitution(grp);
+      await window.supabaseService.saveSubject(newSubj, grp.id);
       if (typeof window.supabaseService.assignSubjectToGroup === 'function') {
-        window.supabaseService.assignSubjectToGroup(grp.id, newSubj.id);
+        await window.supabaseService.assignSubjectToGroup(grp.id, newSubj.id);
       }
       if (typeof window.supabaseService.syncSubjectExams === 'function') {
-        window.supabaseService.syncSubjectExams(newSubj.id, examIds, null, { endsAt, maxAttempts });
+        await window.supabaseService.syncSubjectExams(newSubj.id, examIds, null, { endsAt, maxAttempts, code: newSubj.code });
       } else if (typeof window.supabaseService.assignExamToSubject === 'function') {
-        examIds.forEach(exId => window.supabaseService.assignExamToSubject(newSubj.id, exId));
+        for (const exId of examIds) await window.supabaseService.assignExamToSubject(newSubj.id, exId);
       }
     }
+    try {
+      const syncPayload = { ts: Date.now(), type: 'subject_update', subjectId: newSubj.id, code: newSubj.code, examIds, endsAt, maxAttempts };
+      localStorage.setItem('mentix_subject_sync_ping', JSON.stringify(syncPayload));
+      if (typeof BroadcastChannel !== 'undefined') {
+        const ch = new BroadcastChannel('mentix_theme_sync');
+        ch.postMessage(syncPayload);
+        ch.close();
+      }
+    } catch (e) {}
     try {
       const map = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
       map[grp.id] = grp.subjects;
       localStorage.setItem('mentix_admin_subjects_v1', JSON.stringify(map));
+      Object.keys(sessionStorage).forEach(k => { if (k.startsWith('mentix_portal_cache_')) sessionStorage.removeItem(k); });
     } catch (e) {}
     if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
     document.getElementById('adm-subj-modal')?.remove();
@@ -1940,29 +2235,31 @@ window.AdminView = {
           <button type="button" onclick="document.getElementById('admin-group-modal-overlay')?.remove()" style="width:34px; height:34px; border-radius:50%; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-weight:900; cursor:pointer;">✕</button>
         </div>
 
-        <form onsubmit="window.AdminView.saveAdminGroup(event, '${group ? esc(group.id) : ''}')" style="padding:1.45rem 1.5rem; display:flex; flex-direction:column; gap:1.15rem;">
+        <form onsubmit="window.AdminView.saveAdminGroup(event, '${group ? esc(group.id) : ''}')" style="padding:1.2rem 1.35rem; display:flex; flex-direction:column; gap:0.9rem; box-sizing:border-box;">
           <div>
-            <label style="display:block; font-weight:850; font-size:0.86rem; margin-bottom:0.35rem; color:#1e293b;">🏛️ Nombre de la Institución / Organización *</label>
-            <input id="adm-grp-name" type="text" required value="${esc(group?.name || '')}" placeholder="Ej: Colegio San José, Universidad Nacional, Organización X..." style="width:100%; padding:0.75rem 0.95rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.95rem; font-weight:750; color:#0f172a; box-sizing:border-box;" />
+            <label style="display:block; font-weight:850; font-size:0.84rem; margin-bottom:0.3rem; color:#1e293b;">🏛️ Nombre de la Institución / Organización *</label>
+            <input id="adm-grp-name" type="text" required value="${esc(group?.name || '')}" placeholder="Ej: Colegio San José, Universidad Nacional, Organización X..." style="width:100%; padding:0.68rem 0.9rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.92rem; font-weight:750; color:#0f172a; box-sizing:border-box;" />
           </div>
 
-          <div style="padding:1rem 1.1rem; border-radius:16px; background:#eef2ff; border:1.5px solid #c7d2fe;">
-            <label style="display:block; font-weight:900; font-size:0.88rem; margin-bottom:0.35rem; color:#312e81;">
+          <div style="padding:0.85rem 1rem; border-radius:14px; background:#eef2ff; border:1.5px solid #c7d2fe;">
+            <label style="display:block; font-weight:900; font-size:0.84rem; margin-bottom:0.3rem; color:#312e81;">
               📧 Dominio de Correo Electrónico Autorizado *
             </label>
-            <input id="adm-grp-domain" type="text" required value="${esc(group?.institutionDomain || '')}" placeholder="Ej: @outlook.com, @colegio.edu.co" style="width:100%; padding:0.75rem 0.95rem; border-radius:12px; border:1.5px solid #a5b4fc; background:#ffffff; font-size:0.96rem; font-weight:850; color:#4338ca; box-sizing:border-box;" />
-            <div style="font-size:0.77rem; color:#4338ca; margin-top:0.4rem; line-height:1.45;">
+            <input id="adm-grp-domain" type="text" required value="${esc(group?.institutionDomain || '')}" placeholder="Ej: @outlook.com, @colegio.edu.co" style="width:100%; padding:0.68rem 0.9rem; border-radius:12px; border:1.5px solid #a5b4fc; background:#ffffff; font-size:0.92rem; font-weight:850; color:#4338ca; box-sizing:border-box;" />
+            <div style="font-size:0.75rem; color:#4338ca; margin-top:0.35rem; line-height:1.4;">
               🔒 Los usuarios autenticados con este dominio verán <strong>únicamente</strong> el cuestionario asignado abajo, sin matrículas manuales. Los usuarios generales nunca verán este cuestionario.
             </div>
           </div>
 
-          <div>
-            <label style="display:block; font-weight:850; font-size:0.86rem; margin-bottom:0.35rem; color:#1e293b;">🏛️ Imagen / Sede de la Institución *</label>
-            <input id="adm-grp-logo" type="text" required value="${esc(group?.logoUrl || '')}" placeholder="URL de la imagen o sede de la institución (obligatorio)" style="width:100%; padding:0.74rem 0.9rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.9rem; box-sizing:border-box;" />
-          </div>
-          <div>
-            <label style="display:block; font-weight:850; font-size:0.86rem; margin-bottom:0.35rem; color:#1e293b;">🎓 Logo / Insignia (reemplaza el birrete)</label>
-            <input id="adm-grp-icon-url" type="text" value="${esc(group?.iconUrl || '')}" placeholder="URL del logo pequeño junto al título (opcional)" style="width:100%; padding:0.74rem 0.9rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.9rem; box-sizing:border-box;" />
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:0.8rem;">
+            <div>
+              <label style="display:block; font-weight:850; font-size:0.82rem; margin-bottom:0.3rem; color:#1e293b;">🏛️ Imagen / Sede (opcional)</label>
+              <input id="adm-grp-logo" type="text" value="${esc(group?.logoUrl || '')}" placeholder="URL de la imagen o sede" style="width:100%; padding:0.66rem 0.85rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.86rem; box-sizing:border-box;" />
+            </div>
+            <div>
+              <label style="display:block; font-weight:850; font-size:0.82rem; margin-bottom:0.3rem; color:#1e293b;">🎓 Logo / Insignia (opcional)</label>
+              <input id="adm-grp-icon-url" type="text" value="${esc(group?.iconUrl || '')}" placeholder="URL del logo junto al título" style="width:100%; padding:0.66rem 0.85rem; border-radius:12px; border:1.5px solid #cbd5e1; font-size:0.86rem; box-sizing:border-box;" />
+            </div>
           </div>
 
           <input id="adm-grp-exam" type="hidden" value="${esc(selectedExamId)}" />
@@ -2026,13 +2323,17 @@ window.AdminView = {
     if (groupObj) {
       groupObj.name = name;
       groupObj.institutionDomain = domain;
-      groupObj.logoUrl = logoUrl;
-      groupObj.iconUrl = iconUrl;
-      groupObj.activeExamId = examId || null;
-      groupObj.assignedExamIds = examId ? [examId] : [];
+      if (logoUrl) groupObj.logoUrl = logoUrl;
+      if (iconUrl) groupObj.iconUrl = iconUrl;
+      if (examId) {
+        groupObj.activeExamId = examId;
+        groupObj.assignedExamIds = Array.from(new Set([...(Array.isArray(groupObj.assignedExamIds) ? groupObj.assignedExamIds : []), examId]));
+      }
       groupObj.isActive = isActive;
       groupObj.permanentAvailability = true;
       groupObj.scheduledAt = '';
+      groupObj.subjects = Array.isArray(groupObj.subjects) ? groupObj.subjects : [];
+      groupObj.students = Array.isArray(groupObj.students) ? groupObj.students : [];
       groupObj.updatedAt = Date.now();
     } else {
       groupObj = {
@@ -2040,6 +2341,8 @@ window.AdminView = {
         type: 'institutional_admin',
         name,
         institutionDomain: domain,
+        logoUrl,
+        iconUrl,
         activeExamId: examId || null,
         assignedExamIds: examId ? [examId] : [],
         isActive,
@@ -2047,9 +2350,13 @@ window.AdminView = {
         scheduledAt: '',
         students: [],
         createdBy: window.appState?.currentUser?.name || 'Admin',
+        approvalStatus: (String(window.appState?.currentUser?.role || '').toLowerCase() === 'superadmin') ? 'approved' : 'pending_approval',
         createdAt: Date.now(),
         updatedAt: Date.now()
       };
+      if (groupObj.approvalStatus === 'pending_approval') {
+        groupObj.isActive = false;
+      }
       window.appState.adminGroups.unshift(groupObj);
     }
 
@@ -2062,6 +2369,17 @@ window.AdminView = {
     if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
     document.getElementById('admin-group-modal-overlay')?.remove();
     const ok = await this.pushAdminGroupToCloud(groupObj);
+    if (window.supabaseService && typeof window.supabaseService.saveInstitution === 'function') {
+      await window.supabaseService.saveInstitution(groupObj);
+    }
+    if (!existingId && groupObj.approvalStatus === 'pending_approval' && window.supabaseService && typeof window.supabaseService.logAuditEvent === 'function') {
+      window.supabaseService.logAuditEvent('INSTITUTION_APPROVAL_REQUESTED', 'institutions', groupObj.id, {
+        name,
+        domain,
+        accessCode: groupObj.accessCode,
+        requestedBy: window.appState?.currentUser?.email || window.appState?.currentUser?.name || 'Usuario'
+      });
+    }
     // Publicar el código de registro para que los estudiantes puedan unirse desde cualquier dispositivo
     await this.mirrorAdminGroupCodeToCloud(groupObj);
     if (ok && typeof this.showToast === 'function') {
@@ -2073,7 +2391,11 @@ window.AdminView = {
     }
     if (!existingId) {
       setTimeout(() => {
-        alert(`🔑 Código de registro para los estudiantes de "${name}":\n\n${groupObj.accessCode}\n\nCompártelo: en Acceso → Grupo → Registrarme deben escribir este código y usar un correo ${domain}.`);
+        if (groupObj.approvalStatus === 'pending_approval') {
+          alert(`🔐 Solicitud enviada al Super Admin.\n\nLa institución "${name}" (${domain}) quedó pendiente de autorización.\nCódigo reservado: ${groupObj.accessCode}\n\nSe activará en cuanto el Super Admin la apruebe.`);
+        } else {
+          alert(`🔑 Código de registro para los estudiantes de "${name}":\n\n${groupObj.accessCode}\n\nCompártelo: en Acceso → Grupo → Registrarme deben escribir este código y usar un correo ${domain}.`);
+        }
       }, 250);
     }
   },
@@ -2344,7 +2666,7 @@ window.AdminView = {
               </div>
             ` : filtered.map(c => {
               const catName = c.categoryName || 'General';
-              const timeLimit = c.timePerQuestion === 0 ? 'Sin límite' : ((c.timePerQuestion || 20) + 's');
+              const timeLimit = ((c.timePerQuestion || 20) + 's');
               const qCount = c.questions?.length || 0;
               const inProc = isExamInProcess(c);
 

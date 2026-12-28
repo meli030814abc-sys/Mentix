@@ -297,9 +297,9 @@ window.HomeView = {
               try { sessionStorage.setItem('mentix_portal_cache_' + supaSyncKey, JSON.stringify(examsList)); } catch (e) {}
               const subjName = dbRes?.subject?.name || grp0.name || 'Tu Asignatura';
               const fallbackObj = examsList[0] || { id: 'pending_empty', title: subjName, _groupName: subjName, questions: [] };
-              const curIds = (window.InstitutionalExamView.availableExams || []).map(x => String(x?.id || '')).join(',');
-              const nextIds = examsList.map(x => String(x?.id || '')).join(',');
-              if (curIds !== nextIds) {
+              const curSig = (window.InstitutionalExamView.availableExams || []).map(x => `${x?.id || ''}:${x?.maxAttempts || x?.max_attempts || 1}:${x?.endsAt || x?.ends_at || ''}`).join(',');
+              const nextSig = examsList.map(x => `${x?.id || ''}:${x?.maxAttempts || x?.max_attempts || 1}:${x?.endsAt || x?.ends_at || ''}`).join(',');
+              if (curSig !== nextSig) {
                 if (window.appRouter && window.appRouter.currentView !== 'game') window.appRouter.navigate('game', {}, false);
                 if (window.InstitutionalExamView.phase === 'list' && window.InstitutionalExamView.activeTab === 'exam') {
                   window.InstitutionalExamView.start(fallbackObj, { fromGroup: true, availableExams: examsList, isLoading: false });
@@ -929,7 +929,7 @@ window.HomeView = {
     const numQuestions = Array.isArray(exam.questions) ? exam.questions.length : 0;
     const totalMins = Number(exam.examTimeLimit || exam.totalTimeMinutes || exam.durationMinutes || exam.timeLimit || 0);
     const perQ = Number(exam.timePerQuestion || 0);
-    const timeLabel = perQ > 0 ? `${perQ}s / preg.` : (totalMins > 0 ? `${totalMins} min` : 'Sin límite');
+    const timeLabel = totalMins > 0 ? `${totalMins} min` : (perQ > 0 ? `${perQ} s` : '10 min');
     const diffLabel = exam.difficulty || 'Estándar';
     const title = window.fixMojibake ? window.fixMojibake(exam.title) : (exam.title || 'Evaluación Institucional');
     const desc = window.fixMojibake ? window.fixMojibake(exam.description || 'Evaluación institucional exclusiva habilitada para tu organización.') : (exam.description || 'Evaluación institucional exclusiva habilitada para tu organización.');
@@ -1423,8 +1423,8 @@ window.HomeView = {
       : (projectType === 'video' ? `window.appRouter.openVideo('${challenge.id}')` : `window.appRouter.startChallengePreview('${challenge.id}')`);
 
     return `
-      <div class="challenge-card mx2-exam-card" onclick="${cardAction}" style="cursor: pointer;">
-        <div class="challenge-banner" style="background-image: url('${(window.CreatorView && typeof window.CreatorView.normalizeImageUrl === 'function' ? window.CreatorView.normalizeImageUrl(challenge.banner) : challenge.banner) || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600'}'); position: relative; height: 165px; border-radius: 16px 16px 0 0; overflow: hidden; display: flex; align-items: flex-end; padding: 1rem;">
+      <div class="challenge-card mx2-exam-card" onclick="${cardAction}" style="cursor: pointer; border-radius: 20px;">
+        <div class="challenge-banner" style="background-image: url('${(window.CreatorView && typeof window.CreatorView.normalizeImageUrl === 'function' ? window.CreatorView.normalizeImageUrl(challenge.banner) : challenge.banner) || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600'}'); position: relative; height: 165px; border-radius: 20px 20px 0 0; overflow: hidden; display: flex; align-items: flex-end; padding: 1rem;">
           
           <!-- Insignia Superior Izquierda: Tipo de Proyecto o Dificultad -->
           <div style="position: absolute; top: 0.75rem; left: 0.75rem; z-index: 4; display: flex; gap: 0.4rem; flex-wrap: wrap;">
@@ -1443,7 +1443,7 @@ window.HomeView = {
           <!-- Superior Derecha: Tiempo + Botón Eliminar -->
           <div style="position: absolute; top: 0.75rem; right: 0.75rem; display: flex; align-items: center; gap: 0.5rem; z-index: 4;">
             <div style="background: rgba(10, 15, 30, 0.92); border: 1.5px solid rgba(0, 245, 212, 0.4); border-radius: 9999px; padding: 0.35rem 0.75rem; display: flex; align-items: center; gap: 0.35rem; font-weight: 900; font-size: 0.85rem; color: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.4);">
-              <span style="font-size: 0.9rem;">⏱️</span> <span>${(() => { const p = Number(challenge.timePerQuestion || 0); const m = Number(challenge.examTimeLimit || challenge.totalTimeMinutes || challenge.durationMinutes || challenge.timeLimit || 0); return p > 0 ? (p + 's') : (m > 0 ? (m + ' min') : 'Sin límite'); })()}</span>
+              <span style="font-size: 0.9rem;">⏱️</span> <span>${(() => { const p = Number(challenge.timePerQuestion || 0); const m = Number(challenge.examTimeLimit || challenge.totalTimeMinutes || challenge.durationMinutes || challenge.timeLimit || 0); if (m > 0) return m >= 60 && m % 60 === 0 ? `${m / 60} h` : `${m} min`; if (p >= 60) return `${Math.floor(p / 60)} min${p % 60 ? ' ' + (p % 60) + ' s' : ''}`; if (p > 0) return `${p} s`; return '10 min'; })()}</span>
             </div>
             ${isOwner ? `
               <button 

@@ -956,6 +956,18 @@ class AppRouter {
     const mode = c.accessMode || (c.isPublic === false ? 'private' : 'public');
 
     if (!isOwner) {
+      // Validar fecha límite de la asignatura/grupo en universidades
+      const insts = Array.isArray(window.appState?.institutions) ? window.appState.institutions : [];
+      for (const inst of insts) {
+        const subjs = Array.isArray(inst?.subjects) ? inst.subjects : [];
+        const matchedSubj = subjs.find(s => s && (s.examId === c.id || (Array.isArray(s.examIds) && s.examIds.includes(c.id))));
+        const endVal = matchedSubj?.closeDate || matchedSubj?.endDate || matchedSubj?.fechaFin || inst?.closeDate || c.examEndDate || c.closeDate;
+        if (endVal && !Number.isNaN(new Date(endVal).getTime()) && Date.now() > new Date(endVal).getTime()) {
+          const reason = `🔒 Examen bloqueado.\n\nRazón: La fecha límite programada para esta asignatura${matchedSubj?.name ? ' (' + matchedSubj.name + ')' : ''} venció el ${new Date(endVal).toLocaleString()}.`;
+          alert(reason);
+          return;
+        }
+      }
       if (c.examStartDate && Date.now() < new Date(c.examStartDate).getTime()) {
         alert(`📅 Este examen aún no está abierto.\n\nFecha de inicio: ${new Date(c.examStartDate).toLocaleString()}`);
         return;
@@ -1846,6 +1858,79 @@ class AppRouter {
     }
   }
 
+  async promptGroupOtpVerification(email) {
+    if (!window.supabaseService || typeof window.supabaseService.sendEmailOtp !== 'function') return true;
+    const sendRes = await window.supabaseService.sendEmailOtp(email);
+    if (!sendRes.ok) {
+      alert('⚠️ ' + (sendRes.error || 'No se pudo enviar el código de verificación.'));
+      return false;
+    }
+    return new Promise((resolve) => {
+      document.getElementById('mentix-otp-modal')?.remove();
+      const overlay = document.createElement('div');
+      overlay.id = 'mentix-otp-modal';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(5,10,25,0.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:1rem;';
+      overlay.innerHTML = `
+        <div style="width:100%;max-width:440px;background:linear-gradient(160deg,#0f172a,#1e1b4b);border:1.5px solid rgba(56,189,248,0.4);border-radius:20px;padding:1.75rem;color:#f8fafc;box-shadow:0 24px 60px rgba(0,0,0,0.55);text-align:center;">
+          <div style="font-size:2.2rem;margin-bottom:0.4rem;">🔐</div>
+          <h3 style="margin:0 0 0.45rem;font-size:1.3rem;font-weight:900;color:#ffffff;">Revisa tu correo institucional</h3>
+          <p style="margin:0 0 1.25rem;font-size:0.88rem;color:#cbd5e1;line-height:1.5;">Hemos enviado un código de seguridad de seis dígitos a <strong>${email}</strong>. Ingrésalo para continuar.</p>
+          <div id="otp-boxes" style="display:flex;justify-content:center;gap:0.5rem;margin-bottom:1rem;">
+            ${[0,1,2,3,4,5].map(i => `<input type="text" inputmode="numeric" maxlength="1" data-idx="${i}" style="width:44px;height:52px;text-align:center;font-size:1.4rem;font-weight:900;border-radius:12px;border:1.5px solid rgba(139,92,246,0.6);background:#0b1120;color:#38bdf8;outline:none;" />`).join('')}
+          </div>
+          <div id="otp-err" style="min-height:1.2rem;font-size:0.82rem;color:#fca5a5;margin-bottom:0.75rem;"></div>
+          <button type="button" id="otp-verify-btn" style="width:100%;padding:0.85rem;border-radius:12px;border:none;background:linear-gradient(135deg,#8b5cf6,#06b6d4);color:#ffffff;font-weight:900;font-size:0.95rem;cursor:pointer;">Verificar y continuar</button>
+          <div style="margin-top:0.9rem;display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;">
+            <a href="javascript:void(0)" id="otp-resend-link" style="color:#38bdf8;text-decoration:none;font-weight:700;">¿No recibiste el código? Reenviar</a>
+            <a href="javascript:void(0)" id="otp-cancel-link" style="color:#94a3b8;text-decoration:none;">Cancelar</a>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+      const inputs = Array.from(overlay.querySelectorAll('#otp-boxes input'));
+      const errBox = overlay.querySelector('#otp-err');
+      inputs[0]?.focus();
+      inputs.forEach((inp, idx) => {
+        inp.addEventListener('input', () => {
+          inp.value = inp.value.replace(/\D/g, '').slice(-1);
+          if (inp.value && inputs[idx + 1]) inputs[idx + 1].focus();
+        });
+        inp.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Backspace' && !inp.value && inputs[idx - 1]) inputs[idx - 1].focus();
+        });
+        inp.addEventListener('paste', (ev) => {
+          const pasted = (ev.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+          if (pasted.length > 0) {
+            ev.preventDefault();
+            pasted.split('').forEach((ch, k) => { if (inputs[k]) inputs[k].value = ch; });
+            (inputs[Math.min(pasted.length, 5)]).focus();
+          }
+        });
+      });
+      overlay.querySelector('#otp-cancel-link').onclick = () => { overlay.remove(); resolve(false); };
+      overlay.querySelector('#otp-resend-link').onclick = async () => {
+        const r = await window.supabaseService.sendEmailOtp(email);
+        errBox.style.color = r.ok ? '#34d399' : '#fca5a5';
+        errBox.textContent = r.ok ? '✅ Nuevo código enviado.' : ('⚠️ ' + r.error);
+      };
+      overlay.querySelector('#otp-verify-btn').onclick = async () => {
+        const token = inputs.map(x => x.value).join('');
+        const vBtn = overlay.querySelector('#otp-verify-btn');
+        vBtn.disabled = true;
+        vBtn.textContent = 'Verificando...';
+        const res = await window.supabaseService.verifyEmailOtp(email, token);
+        if (res.ok) {
+          overlay.remove();
+          resolve(true);
+        } else {
+          vBtn.disabled = false;
+          vBtn.textContent = 'Verificar y continuar';
+          errBox.style.color = '#fca5a5';
+          errBox.textContent = '🚫 ' + (res.error || 'Código incorrecto.');
+        }
+      };
+    });
+  }
+
   async handleGroupLogin(e) {
     e.preventDefault();
     const code = (document.getElementById('grp-login-code')?.value || '').replace(/\D/g, '').trim();
@@ -1863,6 +1948,20 @@ class AppRouter {
     if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
 
     try {
+      // 0. Validar dominio institucional autorizado si la asignatura/institución lo exige
+      const preGrp = await this.findGroupByCode(code);
+      if (preGrp && preGrp.institutionDomain && window.supabaseService && typeof window.supabaseService.validateInstitutionalEmail === 'function') {
+        const domainCheck = window.supabaseService.validateInstitutionalEmail(email, preGrp.institutionDomain);
+        if (!domainCheck.valid) {
+          alert('🚫 ' + domainCheck.reason);
+          return;
+        }
+        if (preGrp.requireOtp) {
+          const otpOk = await this.promptGroupOtpVerification(email);
+          if (!otpOk) return;
+        }
+      }
+
       // 1. Buscar correo en Supabase (profiles)
       let foundUser = null;
       if (window.supabaseService && window.supabaseService.isConnected && window.supabaseService.client) {
@@ -1917,7 +2016,7 @@ class AppRouter {
           localStorage.setItem('te_reto_user', JSON.stringify(foundUser));
         } catch (err) {}
 
-        let grp = (window.appState?.groups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === code)
+        let grp = preGrp || (window.appState?.groups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === code)
           || (window.appState?.adminGroups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === code);
         if (!grp && window.supabaseService && typeof window.supabaseService.getAssignedExamsForStudentSubject === 'function') {
           try {
@@ -1938,7 +2037,7 @@ class AppRouter {
           }
           foundUser.groupId = grp.id;
           if (window.supabaseService && typeof window.supabaseService.enrollStudentInSubject === 'function') {
-            window.supabaseService.enrollStudentInSubject(grp.subjectId || grp.id, foundUser);
+            window.supabaseService.enrollStudentInSubject(grp._subjectId || grp.subjectId || grp.id, foundUser);
           }
         }
         if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
@@ -2620,38 +2719,69 @@ class AppRouter {
           }
         } catch (e) {}
       }
+      const applySupaInstThemes = (groupsArr, supaInsts) => {
+        if (!Array.isArray(groupsArr) || !Array.isArray(supaInsts)) return;
+        let themeMap = {};
+        try { themeMap = JSON.parse(localStorage.getItem('mentix_theme_modes_v1') || '{}'); } catch (e) {}
+        groupsArr.forEach(g => {
+          const gUuid = (window.supabaseService && typeof window.supabaseService.toUuid === 'function' && g.id) ? window.supabaseService.toUuid(g.id) : '';
+          const match = supaInsts.find(si =>
+            String(si.id) === String(g.id) ||
+            (gUuid && String(si.id) === gUuid) ||
+            (g.code && si.code && String(si.code) === String(g.code))
+          );
+          if (match) {
+            if (match.logo_url) g.logoUrl = match.logo_url;
+            if (match.icon_url) g.iconUrl = match.icon_url;
+            const supaMode = match.settings?.student_theme_mode;
+            if (supaMode) {
+              g.studentThemeMode = supaMode;
+              themeMap[`inst:${String(g.id)}`] = supaMode;
+            }
+            const subjModes = match.settings?.subject_theme_modes || {};
+            if (Array.isArray(g.subjects)) {
+              g.subjects.forEach(s => {
+                if (!s) return;
+                const sm = subjModes[String(s.id)] || (s.code && subjModes[String(s.code)]) || supaMode || s.studentThemeMode;
+                if (sm) {
+                  s.studentThemeMode = sm;
+                  if (s.id) themeMap[`subj:${String(s.id)}`] = sm;
+                  if (s.code) themeMap[`code:${String(s.code)}`] = sm;
+                }
+              });
+            }
+          }
+        });
+        try { localStorage.setItem('mentix_theme_modes_v1', JSON.stringify(themeMap)); } catch (e) {}
+      };
       if (window.supabaseService && typeof window.supabaseService.getInstitutions === 'function') {
         try {
           const supaInsts = await window.supabaseService.getInstitutions();
           if (Array.isArray(supaInsts) && supaInsts.length > 0 && Array.isArray(window.appState?.adminGroups)) {
-            window.appState.adminGroups.forEach(g => {
-              const match = supaInsts.find(si => String(si.id) === String(g.id));
-              if (match && match.logo_url) g.logoUrl = match.logo_url;
-            });
+            applySupaInstThemes(window.appState.adminGroups, supaInsts);
           }
         } catch (e) {}
       }
       if (Array.isArray(adminGroupsList)) {
         const prevMap = {};
         const prevIconMap = {};
+        const prevThemeMap = {};
         (Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : []).forEach(pg => {
           if (pg && pg.id && pg.logoUrl) prevMap[String(pg.id)] = pg.logoUrl;
           if (pg && pg.id && pg.iconUrl) prevIconMap[String(pg.id)] = pg.iconUrl;
+          if (pg && pg.id && pg.studentThemeMode) prevThemeMap[String(pg.id)] = pg.studentThemeMode;
         });
         adminGroupsList.forEach(g => {
           if (g && g.id && !g.logoUrl && prevMap[String(g.id)]) g.logoUrl = prevMap[String(g.id)];
           if (g && g.id && !g.iconUrl && prevIconMap[String(g.id)]) g.iconUrl = prevIconMap[String(g.id)];
+          if (g && g.id && !g.studentThemeMode && prevThemeMap[String(g.id)]) g.studentThemeMode = prevThemeMap[String(g.id)];
         });
         window.appState.adminGroups = adminGroupsList;
         if (window.supabaseService && typeof window.supabaseService.getInstitutions === 'function') {
           try {
             const supaInsts = await window.supabaseService.getInstitutions();
             if (Array.isArray(supaInsts)) {
-              window.appState.adminGroups.forEach(g => {
-                const match = supaInsts.find(si => String(si.id) === String(g.id));
-                if (match && match.logo_url) g.logoUrl = match.logo_url;
-                if (match && match.icon_url) g.iconUrl = match.icon_url;
-              });
+              applySupaInstThemes(window.appState.adminGroups, supaInsts);
             }
           } catch (e) {}
         }
@@ -2939,14 +3069,43 @@ class AppRouter {
       });
     };
 
-    // 1. Primero revisar Grupos Institucionales del Admin (por dominio de correo institucional)
+    // 1. Primero revisar asignaturas dentro de Instituciones (por código de grupo/asignatura o matrícula)
+    const uCodeClean = String(u.groupCode || localStorage.getItem('mentix_student_group_code') || '').replace(/\D/g, '').trim();
+    const uEmailLow = String(u.email || '').trim().toLowerCase();
+    const adminGroupsAll = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    adminGroupsAll.forEach(g => {
+      if (!g || !Array.isArray(g.subjects)) return;
+      g.subjects.forEach(s => {
+        if (!s) return;
+        const sCode = String(s.code || '').replace(/\D/g, '').trim();
+        const codeMatch = uCodeClean && sCode && uCodeClean === sCode;
+        const idMatch = u.groupId && (String(u.groupId) === String(s.id));
+        const supaEnrolled = Array.isArray(window._supaSubjectEnrollmentsMap?.[String(s.id)]) ? window._supaSubjectEnrollmentsMap[String(s.id)] : [];
+        const stuMatch = (Array.isArray(s.students) && s.students.some(st => st && st.email && String(st.email).toLowerCase() === uEmailLow))
+          || supaEnrolled.some(st => st && (st.email || st.student_email) && String(st.email || st.student_email).toLowerCase() === uEmailLow);
+        if (uCodeClean ? (codeMatch) : (idMatch || stuMatch)) {
+          pushGroupExams({
+            ...g,
+            id: s.id,
+            name: `${g.name} — ${s.name}`,
+            accessCode: s.code,
+            activeExamId: s.examId,
+            assignedExamIds: Array.isArray(s.examIds) && s.examIds.length ? s.examIds : (s.examId ? [s.examId] : []),
+            scheduledAt: s.scheduledAt || g.scheduledAt
+          }, true);
+        }
+      });
+    });
+
+    if (uCodeClean && result.length > 0) return result;
+
+    // 2. Revisar Grupos Institucionales del Admin (por dominio de correo institucional)
     const adminMatched = this.getAdminGroupsForUser(u);
     if (adminMatched.length > 0) {
       adminMatched.forEach(grp => pushGroupExams(grp, true));
-      return result;
     }
 
-    // 2. Si no pertenece a un grupo institucional, revisar grupos docentes por código
+    // 3. Revisar grupos docentes por código
     const teacherGroups = Array.isArray(window.appState?.groups) ? window.appState.groups : [];
     teacherGroups.forEach(grp => {
       if (!grp || !this.isUserInGroup(u, grp)) return;
@@ -3265,6 +3424,65 @@ class AppRouter {
       alert('⚠️ Las contraseñas no coinciden.');
       return;
     }
+
+    // Validar formato de correo y dominio institucional si ingresa con código de grupo
+    if (window.supabaseService && typeof window.supabaseService.validateInstitutionalEmail === 'function') {
+      let allowedDomains = '';
+      if (groupCode) {
+        const regGrp = await this.findGroupByCode(groupCode);
+        if (regGrp && regGrp.institutionDomain) allowedDomains = regGrp.institutionDomain;
+      }
+      const domCheck = window.supabaseService.validateInstitutionalEmail(email, allowedDomains);
+      if (!domCheck.valid) {
+        alert('🚫 ' + domCheck.reason);
+        return;
+      }
+    }
+
+    // Verificar en Supabase (profiles) si el correo o usuario ya existen en la base de datos
+    if (window.supabaseService && window.supabaseService.isConnected && window.supabaseService.client) {
+      try {
+        const cleanEmail = email.toLowerCase();
+        const { data: existingProf } = await window.supabaseService.client
+          .from('profiles')
+          .select('id,email,username,full_name,role,avatar')
+          .or(`email.ilike.${cleanEmail},username.ilike.${username}`)
+          .limit(1)
+          .maybeSingle();
+        if (existingProf) {
+          if (groupCode) {
+            const grpUser = {
+              id: existingProf.id,
+              name: existingProf.full_name || existingProf.name || existingProf.username || cleanEmail.split('@')[0],
+              username: existingProf.username || cleanEmail.split('@')[0],
+              email: String(existingProf.email || cleanEmail).toLowerCase(),
+              role: existingProf.role || 'student',
+              avatar: existingProf.avatar || 'sofia',
+              groupCode,
+              _enteredViaGroupPortal: true,
+              isGuest: false
+            };
+            window.appState.currentUser = grpUser;
+            try {
+              localStorage.setItem('te_reto_session', '1');
+              localStorage.setItem('te_reto_user', JSON.stringify(grpUser));
+            } catch (err) {}
+            const regGrp = await this.findGroupByCode(groupCode);
+            if (regGrp && window.supabaseService && typeof window.supabaseService.enrollStudentInSubject === 'function') {
+              await window.supabaseService.enrollStudentInSubject(regGrp._subjectId || regGrp.id, grpUser);
+            }
+            this.closeModal('auth-modal');
+            if (typeof this.updateHeaderAuth === 'function') this.updateHeaderAuth();
+            if (window.HomeView && typeof window.HomeView.render === 'function') window.HomeView.render();
+            return;
+          }
+          alert('⚠️ Ya existe una cuenta registrada en la base de datos con ese correo o usuario. Inicia sesión.');
+          this.switchAuthTab('login');
+          return;
+        }
+      } catch (e) {}
+    }
+
     const exists = window.appState.users.find(u =>
       (u.email && u.email.toLowerCase() === email.toLowerCase()) ||
       (u.username && u.username.toLowerCase() === username.toLowerCase())
@@ -3722,8 +3940,15 @@ class AppRouter {
     // 3. Guardar borrado inmediatamente en Supabase Cloud (propagación en vivo a TODOS los estudiantes)
     if (window.supabaseService && window.supabaseService.isConnected && window.supabaseService.client) {
       try {
-        await window.supabaseService.client.from('question_categories').delete().eq('id', categoryId);
-      } catch (err) {}
+        const idsToDelete = Array.from(new Set([categoryId, targetId].filter(Boolean)));
+        const { error: delErr } = await window.supabaseService.client
+          .from('question_categories')
+          .delete()
+          .in('id', idsToDelete);
+        if (delErr) console.warn('Error eliminando categoría en Supabase:', delErr);
+      } catch (err) {
+        console.warn('Error eliminando categoría en Supabase:', err);
+      }
     }
     await this.saveGlobalCategoriesToSupabase(window.appState.categories, deletedIds);
 

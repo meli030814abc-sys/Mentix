@@ -1709,6 +1709,27 @@ function saveGlobalState(state) {
       window.dispatchEvent(new CustomEvent('mentix:projects-updated', { detail: { timestamp: Date.now() } }));
     }
   } catch (e) {}
+
+  // Sincronizar instituciones y sus asignaturas con Supabase con debounce (evita ráfagas de Egress)
+  try {
+    if (window.supabaseService && window.supabaseService.isConnected && Array.isArray(state.institutions)) {
+      clearTimeout(window._mentixInstSyncTimer);
+      window._mentixInstSyncTimer = setTimeout(async () => {
+        for (const inst of state.institutions) {
+          if (!inst || !inst.id) continue;
+          await window.supabaseService.saveInstitution(inst);
+          if (Array.isArray(inst.subjects)) {
+            for (const subj of inst.subjects) {
+              if (subj && subj.id) {
+                await window.supabaseService.saveSubject(subj, inst.id);
+              }
+            }
+          }
+        }
+        window.supabaseService.invalidateCache('institutions:');
+      }, 1500);
+    }
+  } catch (e) {}
 }
 
 /**

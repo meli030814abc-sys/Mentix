@@ -1383,6 +1383,11 @@ window.ExamDetailsView = {
     if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
 
     let cloudOk = false;
+    if (window.supabaseService && typeof window.supabaseService.saveChallengeToSupabase === 'function') {
+      try {
+        cloudOk = await window.supabaseService.saveChallengeToSupabase(exam);
+      } catch (e) {}
+    }
     try {
       const apiBase = window.appRouter && typeof window.appRouter.getApiBase === 'function' ? window.appRouter.getApiBase() : '';
       const res = await fetch(`${apiBase}/api/challenges`, {

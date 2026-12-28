@@ -3675,6 +3675,13 @@ window.ProjectsView = {
     const container = document.getElementById('view-projects');
     if (!container) return;
 
+    // Proteger reproducción de video activa contra re-renderizados en segundo plano
+    if (this.viewMode === 'landing' && container.querySelector('.inno-card-thumb-wrap[data-playing="1"]')) {
+      if (!this._videoDiag) this._videoDiag = { activeInstances: 1, initializations: 0, playAttempts: 0, errors: 0, blockedRerenders: 0, state: 'playing', source: '' };
+      this._videoDiag.blockedRerenders++;
+      return;
+    }
+
     const u = window.appState.currentUser;
     const isTeacherOrAdmin = this.isTeacherOrAdmin();
     const isAdmin = this.isAdminUser();
@@ -3879,6 +3886,8 @@ window.ProjectsView = {
       if (!c || !c.id) return false;
       if (c.deleted || c.is_deleted) return false;
       if (c.projectType === 'quiz') return false;
+      const cid = String(c.id);
+      if (cid.startsWith('reto_') || cid.startsWith('slides_') || cid.startsWith('mentix_global_')) return false;
       // Solo descartar cuestionarios gamificados puros de preguntas (Retos)
       if (!c.projectType && Array.isArray(c.questions) && c.questions.length > 0 && !c.isGovDataProject && !c.slides && !c.videoUrl && !c.docContent && !c.resourceWebUrl) {
         return false;
@@ -8402,7 +8411,7 @@ window.ProjectsView = {
     }
 
     const cfg = this.getLandingConfig();
-    const gp = (selected && selected.govdata) ? selected.govdata : {};
+    const gp = (selected && (selected.govdata || selected.govdata_payload)) ? (selected.govdata || selected.govdata_payload) : {};
     const vp = (selected && (selected.valueProp || selected.valueProposition)) ? (selected.valueProp || selected.valueProposition) : (gp.valueProp || {});
     const pub = (selected && (selected.landingConfig || selected.publication)) ? (selected.landingConfig || selected.publication) : {};
     const vid = (selected && (selected.videoConfig || selected.video)) ? (selected.videoConfig || selected.video) : {};
@@ -8482,7 +8491,7 @@ window.ProjectsView = {
 
     // Video dinámico del proyecto
     const vc = (selected && (selected.videoConfig || selected.video)) ? (selected.videoConfig || selected.video) : (gp.videoConfig || gp.video || {});
-    const videoUrl = (typeof vc === 'string' ? vc : (vc.url || vc.embedUrl || selected?.videoUrl || '')).trim();
+    const videoUrl = (typeof vc === 'string' ? vc : (vc.url || vc.embedUrl || selected?.videoUrl || gp.videoUrl || '')).trim();
     const hasVideo = Boolean(videoUrl && videoUrl.length >= 6);
 
     // Recursos, enlaces, presentaciones y activos visuales reales del proyecto (sin inventar datos ficticios)
@@ -8597,29 +8606,34 @@ window.ProjectsView = {
     if (hasVideo) {
       totalCardsCount++;
       const vTitle = vc.title || (selectedTitle ? `Video: ${selectedTitle}` : 'Video explicativo del proyecto');
+      const ytThumbMatch = videoUrl.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+      const ytThumbUrl = ytThumbMatch ? `https://img.youtube.com/vi/${ytThumbMatch[1]}/hqdefault.jpg` : '';
       const videoThumb = (vc.thumbnailUrl && vc.thumbnailUrl.trim())
         ? this.getSmartResourceCover({ title: vTitle, thumbnailUrl: vc.thumbnailUrl, url: videoUrl }, 'video', 0)
-        : (this.getSmartResourceCover({ title: vTitle, url: videoUrl }, 'video', 0) || mainCover);
+        : (ytThumbUrl || this.getSmartResourceCover({ title: vTitle, url: videoUrl }, 'video', 0) || mainCover);
       const vDesc = this.truncateCardText(vc.description || 'Conoce los objetivos y el alcance de la iniciativa.', 120);
       const vSearch = (vTitle + ' ' + vDesc + ' video explicativo multimedia').toLowerCase();
       const vFile = vc.fileName || 'Video oficial';
 
+      const vDuration = vc.duration ? `<span style="position:absolute; right:10px; bottom:10px; background:rgba(0,0,0,0.82); color:#fff; font-size:0.75rem; font-weight:700; padding:2px 7px; border-radius:6px; pointer-events:none;">${this.escapeHtml(vc.duration)}</span>` : '';
+      const encodedVideoUrl = encodeURIComponent(videoUrl);
+
       cardsHtml += `
         <article class="inno-resource-card" data-category="video" data-plp-search="${this.escapeHtml(vSearch)}">
-          <div class="inno-card-thumb-wrap" style="background-image:url('${this.escapeHtml(videoThumb)}'); background-size:cover; background-position:center; cursor:pointer;" onclick="window.ProjectsView.playLandingVideo()">
+          <div class="inno-card-thumb-wrap" style="aspect-ratio:16/9; background-image:url('${this.escapeHtml(videoThumb)}'); background-size:cover; background-position:center; cursor:pointer; border-radius:12px 12px 0 0; overflow:hidden; position:relative;" onclick="window.ProjectsView.mountInlineVideo(this, '${encodedVideoUrl}')">
             <span class="inno-card-tag" style="background:#0284c7;">▶ Video</span>
-            <div class="inno-card-play-btn">▶</div>
+            <div class="inno-card-play-btn" style="width:56px; height:56px; border-radius:50%; background:rgba(15,23,42,0.85); color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.35rem; box-shadow:0 6px 20px rgba(0,0,0,0.45);">▶</div>
+            ${vDuration}
           </div>
           <div class="inno-card-body">
             <div>
               <h4 class="inno-card-title">${this.escapeHtml(vTitle)}</h4>
               <p class="inno-card-desc">${this.escapeHtml(vDesc)}</p>
-              <span class="inno-why-card-link" style="margin-top:0.5rem; cursor:pointer;" onclick="window.ProjectsView.playLandingVideo()">Saber más →</span>
             </div>
             <div class="inno-card-footer">
               <span>🎬 ${this.escapeHtml(vFile)}</span>
-              <button type="button" class="inno-card-action-btn inno-res-btn-action" onclick="window.ProjectsView.playLandingVideo()" title="Reproducir">
-                <span>▶</span> Ver video
+              <button type="button" class="inno-card-action-btn inno-res-btn-action" onclick="window.ProjectsView.mountInlineVideo(this.closest('article').querySelector('.inno-card-thumb-wrap'), '${encodedVideoUrl}')" title="Reproducir">
+                <span>▶</span> Reproducir
               </button>
             </div>
           </div>
@@ -9753,6 +9767,58 @@ window.ProjectsView = {
     return { modal, body };
   },
 
+  mountInlineVideo(containerEl, encodedUrl) {
+    if (!containerEl || !encodedUrl || containerEl.dataset.playing === '1') return;
+    const rawUrl = decodeURIComponent(encodedUrl).trim();
+    if (!rawUrl) return;
+    if (!this._videoDiag) this._videoDiag = { activeInstances: 0, initializations: 0, playAttempts: 0, errors: 0, blockedRerenders: 0, state: 'idle', source: '' };
+    this._videoDiag.initializations++;
+    this._videoDiag.playAttempts++;
+    this._videoDiag.activeInstances = 1;
+    this._videoDiag.state = 'loading';
+    this._videoDiag.source = rawUrl.includes('youtu') ? 'youtube' : (rawUrl.includes('vimeo') ? 'vimeo' : 'html5');
+    if (typeof window.projectXVideoDiagnostics !== 'function') {
+      window.projectXVideoDiagnostics = () => Object.assign({}, window.ProjectsView._videoDiag);
+    }
+    containerEl.dataset.playing = '1';
+    containerEl.onclick = null;
+    containerEl.style.pointerEvents = 'auto';
+    containerEl.style.zIndex = '2';
+
+    const ytMatch = rawUrl.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    const vimeoMatch = rawUrl.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    const mediaStyle = 'width:100%; height:100%; border:0; display:block; border-radius:12px 12px 0 0; background:transparent;';
+
+    const showRetry = (msg) => {
+      containerEl.dataset.playing = '0';
+      containerEl.innerHTML = `
+        <div style="width:100%; height:100%; background:#0f172a; color:#f8fafc; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:1rem; text-align:center; gap:0.5rem;">
+          <span style="font-size:1.5rem;">⚠️</span>
+          <span style="font-size:0.85rem; color:#cbd5e1;">${this.escapeHtml(msg)}</span>
+          <button type="button" onclick="window.ProjectsView.mountInlineVideo(this.closest('.inno-card-thumb-wrap'), '${encodedUrl}')" style="background:#0284c7; color:#fff; border:none; border-radius:8px; padding:0.4rem 0.9rem; font-size:0.8rem; font-weight:700; cursor:pointer;">Reintentar</button>
+        </div>`;
+    };
+
+    if (ytMatch) {
+      containerEl.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&modestbranding=1&playsinline=1" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen style="${mediaStyle}"></iframe>`;
+    } else if (vimeoMatch) {
+      containerEl.innerHTML = `<iframe src="https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="${mediaStyle}"></iframe>`;
+    } else if (rawUrl.startsWith('data:video/') || rawUrl.match(/\.(mp4|webm|ogg)($|\?)/i) || rawUrl.includes('/storage/v1/object/')) {
+      const videoEl = document.createElement('video');
+      videoEl.controls = true;
+      videoEl.autoplay = true;
+      videoEl.playsInline = true;
+      videoEl.preload = 'metadata';
+      videoEl.style.cssText = `${mediaStyle} object-fit:contain; background:#000;`;
+      videoEl.src = rawUrl;
+      videoEl.onerror = () => showRetry('No se pudo cargar el video. Verifica la conexión o el enlace.');
+      containerEl.innerHTML = '';
+      containerEl.appendChild(videoEl);
+    } else {
+      containerEl.innerHTML = `<iframe src="${this.escapeHtml(rawUrl)}" allowfullscreen style="${mediaStyle}"></iframe>`;
+    }
+  },
+
   playLandingVideo() {
     const { modal, body } = this.getOrMountLightbox();
     if (!modal || !body) return;
@@ -9767,7 +9833,7 @@ window.ProjectsView = {
 
     const gp = selected?.govdata || selected?.govdata_payload || {};
     const vc = (selected && (selected.videoConfig || selected.video)) ? (selected.videoConfig || selected.video) : (gp.videoConfig || gp.video || {});
-    const rawUrl = (typeof vc === 'string' ? vc : (vc.url || vc.embedUrl || selected?.videoUrl || '')).trim();
+    const rawUrl = (typeof vc === 'string' ? vc : (vc.url || vc.embedUrl || selected?.videoUrl || gp.videoUrl || '')).trim();
     const projTitle = this.escapeHtml(vc.title || selected?.title || 'Proyecto');
 
     modal.style.cssText = 'position:fixed !important; top:0 !important; left:0 !important; right:0 !important; bottom:0 !important; width:100vw !important; height:100vh !important; margin:0 !important; padding:0 !important; z-index:9999999 !important; background:#030914 !important; display:flex !important; align-items:stretch !important; justify-content:stretch !important;';
@@ -10984,7 +11050,7 @@ Generado por Mentix - Plataforma de Proyectos y Retos
     if (!modal || !body) return;
 
     let selected = this.getMergedProjectRecord(this.selectedProjectId);
-    const gp = (selected && selected.govdata) ? selected.govdata : {};
+    const gp = (selected && (selected.govdata || selected.govdata_payload)) ? (selected.govdata || selected.govdata_payload) : {};
     const filterClean = (arr) => {
       const sanitized = (typeof window.sanitizeProjectSlides === 'function') ? window.sanitizeProjectSlides(arr || [], selected?.title) : (arr || []);
       return sanitized.filter(s => {

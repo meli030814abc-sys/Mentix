@@ -298,13 +298,15 @@ window.GameView = {
     const effectivePlayer = playerId || window.appState?.currentUser?.id || 'solo_player';
     const storageKey = `mentix_rand_attempt_${this.challenge.id}_${effectivePin}_${effectivePlayer}`;
     let selected = null;
-    try {
-      const cached = sessionStorage.getItem(storageKey);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) selected = parsed;
-      }
-    } catch (e) {}
+    if (effectivePin !== 'SOLO') {
+      try {
+        const cached = sessionStorage.getItem(storageKey);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length > 0) selected = parsed;
+        }
+      } catch (e) {}
+    }
 
     if (!selected) {
       selected = this.generateRandomizedQuestionSet(this.challenge, effectivePin, effectivePlayer);
@@ -458,6 +460,18 @@ window.GameView = {
     if (!resolved && window.appState?.challenges?.length > 0) resolved = window.appState.challenges[0];
 
     this.challenge = this.hydrateChallengeConfig(resolved);
+    this._soloStartedAt = Date.now();
+    this._soloSessionId = null;
+    if (this.challenge?.id && window.supabaseService && typeof window.supabaseService.startSoloSession === 'function') {
+      const u = window.appState?.currentUser || {};
+      window.supabaseService.startSoloSession({
+        userId: u.id || u.email || u.username || 'solo_player',
+        examId: this.challenge.id,
+        institutionId: this.challenge.institutionId || null,
+        totalQuestions: Array.isArray(this.challenge.questions) ? this.challenge.questions.length : 0,
+        metadata: { gameMode: gameMode || 'clasico', title: this.challenge.title || '' }
+      }).then(sid => { if (sid) this._soloSessionId = sid; });
+    }
     this.currentQuestionIndex = (options && typeof options.startIndex === 'number') ? options.startIndex : 0;
     this.applyRandomizationToCurrentSession('SOLO', window.appState?.currentUser?.id || 'solo_player');
     this.generateStudentQuestionOrder();
@@ -1315,7 +1329,7 @@ window.GameView = {
             <div class="pedagogical-case-red-line"></div>
             <div class="pedagogical-case-top-stats">
               <div class="pedagogical-case-timer-pill">
-                ${this.isUntimed ? '⏳ <span id="timer-text">Sin tiempo</span>' : `⏱️ <span id="timer-text">${this.timeLeft}</span>s`}
+                ${this.isUntimed ? '∞ <span id="timer-text">Sin límite</span>' : `⏱️ <span id="timer-text">${this.timeLeft}</span>s`}
               </div>
               ${!isHost ? `
                 <div class="pedagogical-case-score-pill">
@@ -1565,7 +1579,7 @@ window.GameView = {
         <div class="kahoot-host-stage">
           <!-- Temporizador Circular Morado a la Izquierda -->
           <div class="kahoot-host-circle-badge timer-badge" id="host-timer-circle">
-            <span id="host-timer-num">${this.isUntimed ? 'Sin tiempo' : this.timeLeft}</span>
+            <span id="host-timer-num">${this.isUntimed ? '∞ Sin límite' : this.timeLeft}</span>
           </div>
 
           <!-- Imagen / Media en el Centro -->
@@ -1700,7 +1714,7 @@ window.GameView = {
 
           <div style="display: flex; align-items: center; gap: 0.5rem;">
             <div class="badge-tag student-timer-badge" style="background: rgba(10, 20, 45, 0.85); border: 2px solid var(--timer-color, #00f5d4); color: var(--timer-color, #00f5d4) !important; font-weight: 900; font-size: 0.95rem; padding: 0.35rem 0.85rem; border-radius: 9999px; text-shadow: 0 0 10px var(--timer-glow, rgba(0, 245, 212, 0.8)); box-shadow: 0 4px 15px rgba(0,0,0,0.5);">
-              ${this.isUntimed ? '⏳ <span id="player-timer-num">Sin tiempo</span>' : `⏱️ <span id="player-timer-num">${this.timeLeft}</span>s`}
+              ${this.isUntimed ? '∞ <span id="player-timer-num">Sin límite</span>' : `⏱️ <span id="player-timer-num">${this.timeLeft}</span>s`}
             </div>
             <div class="badge-tag" style="background: rgba(10, 20, 45, 0.85); border: 1.5px solid #ffd166; color: #ffd166 !important; font-weight: 900; font-size: 0.95rem; padding: 0.35rem 0.9rem; border-radius: 9999px; text-shadow: 0 0 10px rgba(255, 209, 102, 0.6); box-shadow: 0 4px 15px rgba(0,0,0,0.5);">
               🏆 <span id="player-score-val">${window.realtimeEngine.localPlayer?.score || 0}</span> PTS
@@ -1896,7 +1910,7 @@ window.GameView = {
           </div>
 
           <div class="solo-timer-badge" style="font-size: 1.4rem; font-weight: 900; color: var(--timer-color, var(--neon-gold)) !important; background: rgba(0,0,0,0.55); padding: 0.4rem 1.1rem; border-radius: 9999px; border: 2px solid var(--timer-color, var(--border-color)); box-shadow: 0 0 15px var(--timer-glow, rgba(255, 183, 3, 0.35)); text-shadow: 0 0 10px var(--timer-glow, rgba(255, 183, 3, 0.8));">
-            ${this.isUntimed ? '⏳ <span id="timer-text">Sin tiempo</span>' : `⏱️ <span id="timer-text">${this.timeLeft}</span>s`}
+            ${this.isUntimed ? '∞ <span id="timer-text">Sin límite</span>' : `⏱️ <span id="timer-text">${this.timeLeft}</span>s`}
           </div>
         </div>
 
@@ -4265,6 +4279,13 @@ window.GameView = {
           pin: this.room.pin,
           room: this.room
         });
+        if (this.room._mpSessionId && window.supabaseService) {
+          window.supabaseService.updateMultiplayerSession(this.room._mpSessionId, {
+            room_status: 'completed',
+            finished_at: new Date().toISOString(),
+            current_players: Array.isArray(this.room.players) ? this.room.players.length : 0
+          });
+        }
       }
       window.appRouter.showPodium(this.room);
     } else {
@@ -4288,6 +4309,13 @@ window.GameView = {
           pin: this.room.pin,
           room: this.room
         });
+        if (this.room._mpSessionId && window.supabaseService) {
+          window.supabaseService.updateMultiplayerSession(this.room._mpSessionId, {
+            room_status: 'completed',
+            finished_at: new Date().toISOString(),
+            current_players: Array.isArray(this.room.players) ? this.room.players.length : 0
+          });
+        }
       }
       window.appRouter.showPodium(this.room);
     } else {
@@ -4324,10 +4352,27 @@ window.GameView = {
           pin: this.room.pin,
           room: this.room
         });
+        if (this.room._mpSessionId && window.supabaseService) {
+          window.supabaseService.updateMultiplayerSession(this.room._mpSessionId, {
+            room_status: 'completed',
+            finished_at: new Date().toISOString(),
+            current_players: Array.isArray(this.room.players) ? this.room.players.length : 0
+          });
+        }
       }
     }
     if (this.isSolo && window.ProfileView && typeof window.ProfileView.recordQuizCompletion === 'function') {
       window.ProfileView.recordQuizCompletion(this.challenge || this.room?.challenge, this.room?.players?.[0]);
+    }
+    if (this.isSolo && this._soloSessionId && window.supabaseService && typeof window.supabaseService.finishSoloSession === 'function') {
+      const p0 = this.room?.players?.[0] || {};
+      window.supabaseService.finishSoloSession(this._soloSessionId, {
+        status: 'completed',
+        score: Number(p0.score || 0),
+        answeredQuestions: this.currentQuestionIndex + 1,
+        durationSeconds: this._soloStartedAt ? Math.round((Date.now() - this._soloStartedAt) / 1000) : 0
+      });
+      this._soloSessionId = null;
     }
     window.appRouter.showPodium(this.room);
   },

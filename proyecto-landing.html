@@ -2633,10 +2633,46 @@
         if (activeProject) {
           healLandingProjectUrls(activeProject);
           applyProjectToLanding(activeProject);
+          if (activeProject.videoUrl) return;
+        }
+
+        // Si no se encontró en localStorage, consultar un único registro en Supabase (sin SELECT *)
+        if (reqId) {
+          const sbUrl = 'https://vgcjbieszxbqcqzdclqw.supabase.co/rest/v1';
+          const sbKey = 'sb_publishable_MFt3-s7R2p53164fPfF3Bg_v_6xz-k6';
+          const sbHeaders = { apikey: sbKey, Authorization: 'Bearer ' + sbKey };
+          fetch(`${sbUrl}/challenges?id=eq.${encodeURIComponent(reqId)}&select=id,title,description,banner,govdata_payload&limit=1`, { headers: sbHeaders })
+            .then(r => r.ok ? r.json() : [])
+            .then(rows => {
+              const rawFound = Array.isArray(rows) && rows[0] ? rows[0] : null;
+              if (rawFound) {
+                const found = Object.assign({}, rawFound, rawFound.govdata_payload || {});
+                healLandingProjectUrls(found);
+                try { localStorage.setItem('mentix_active_landing_project', JSON.stringify(found)); } catch (e) {}
+                applyProjectToLanding(found);
+                return true;
+              }
+              return false;
+            })
+            .then(ok => {
+              if (ok) return;
+              return fetch(`${sbUrl}/govdata_projects?id=eq.${encodeURIComponent(reqId)}&select=id,title,payload&limit=1`, { headers: sbHeaders })
+                .then(r => r.ok ? r.json() : [])
+                .then(rows => {
+                  const row = Array.isArray(rows) && rows[0] ? rows[0] : null;
+                  if (row) {
+                    const proj = Object.assign({ id: row.id, title: row.title }, row.payload || {});
+                    healLandingProjectUrls(proj);
+                    try { localStorage.setItem('mentix_active_landing_project', JSON.stringify(proj)); } catch (e) {}
+                    applyProjectToLanding(proj);
+                  }
+                });
+            })
+            .catch(err => console.warn('No se pudo cargar proyecto desde Supabase en landing:', err));
           return;
         }
 
-        // Si no se encontró en localStorage, buscar asíncronamente en data/challenges.json
+        // Respaldo estático si no hay reqId
         fetch('data/challenges.json?t=' + Date.now(), { cache: 'no-store' })
           .then(r => r.json())
           .then(list => {

@@ -1407,6 +1407,20 @@ class RealtimeEngine {
       localStorage.setItem(`te_reto_room_${pin}`, JSON.stringify(this.currentRoom));
       localStorage.setItem(`mentix_room_${pin}`, JSON.stringify(this.currentRoom));
     } catch(e) {}
+
+    // Registrar sala multijugador en Supabase (multiplayer_game_sessions)
+    if (window.supabaseService && typeof window.supabaseService.createMultiplayerSession === 'function') {
+      const hostU = window.appState?.currentUser || {};
+      window.supabaseService.createMultiplayerSession({
+        roomCode: pin,
+        hostUserId: hostU.id || hostU.email || hostU.username || 'host',
+        examId: safeChallenge.id || '',
+        institutionId: safeChallenge.institutionId || null,
+        metadata: { title: safeChallenge.title || '', gameMode, roomType: cleanRoomType }
+      }).then(sid => {
+        if (sid && this.currentRoom) this.currentRoom._mpSessionId = sid;
+      });
+    }
     
     // Broadcast de sala disponible con el modo de juego real seleccionado
     try {
@@ -1521,6 +1535,29 @@ class RealtimeEngine {
           this.localPlayer
         ]
       };
+      if (window.supabaseService && typeof window.supabaseService.joinMultiplayerParticipant === 'function') {
+        const uid = this.localPlayer?.email || this.localPlayer?.id || this.localPlayer?.nickname;
+        (async () => {
+          let sid = this.currentRoom._mpSessionId;
+          if (!sid && window.supabaseService.client) {
+            const { data } = await window.supabaseService.client
+              .from('multiplayer_game_sessions')
+              .select('id')
+              .eq('room_code', String(cleanPin))
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            sid = data?.id || null;
+            if (sid) this.currentRoom._mpSessionId = sid;
+          }
+          if (sid) {
+            await window.supabaseService.joinMultiplayerParticipant(sid, uid);
+            await window.supabaseService.updateMultiplayerSession(sid, {
+              current_players: this.currentRoom.players.length
+            });
+          }
+        })();
+      }
     } else {
       this.currentRoom = {
         pin: cleanPin,

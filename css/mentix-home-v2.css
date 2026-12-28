@@ -4280,3 +4280,52 @@ h1, h2, h3, h4, p,
   word-break: break-word !important;
   overflow-wrap: anywhere !important;
 }
+
+
+/* ==========================================================================
+   TARJETAS DE INSTITUCIONES RESPONSIVE (#view-admin — Escritorio, Tablet y Móvil)
+   ========================================================================== */
+#view-admin [style*="background:#DCE3F2"],
+#view-admin [style*="background: #DCE3F2"] {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+#view-admin .mentix-subj-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 1440px) {
+  #view-admin [style*="grid-template-columns:repeat(auto-fit"],
+  #view-admin [style*="grid-template-columns: repeat(auto-fit"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 768px) {
+  #view-admin [style*="background:#DCE3F2"],
+  #view-admin [style*="background: #DCE3F2"] {
+    padding: 0.9rem !important;
+    border-radius: 16px !important;
+  }
+  #view-admin [style*="background:#DCE3F2"] h3 {
+    font-size: clamp(1.25rem, 5vw, 1.75rem) !important;
+  }
+  #view-admin [style*="background:#DCE3F2"] img[alt="Logo"] {
+    height: auto !important;
+    max-height: 150px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+  }
+  #view-admin [style*="background:#DCE3F2"] > div:first-child > div:first-child {
+    flex-wrap: wrap !important;
+  }
+  #view-admin [style*="background:#DCE3F2"] [style*="display:flex"][style*="gap:"] {
+    flex-wrap: wrap !important;
+  }
+}

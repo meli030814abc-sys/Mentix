@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 🏛️ MENTIX — Evaluación Institucional Formal (Estilo EvalPro)
  * Interfaz exclusiva para exámenes asociados a dominios de correo institucionales:
  * - Hasta 4 opciones de respuesta por pregunta (A, B, C, D)
@@ -107,13 +107,36 @@ window.InstitutionalExamView = {
   },
 
   computeTotalSeconds(challenge, qCount) {
-    const globalMin = Number(challenge?.globalTimeMinutes || 0);
-    if (globalMin > 0) return globalMin * 60;
-    if (challenge?.timePerQuestion && Number(challenge.timePerQuestion) > 0) {
-      return Math.max(120, qCount * Number(challenge.timePerQuestion));
-    }
-    // Por defecto 2 minutos por pregunta (mínimo 15 min)
-    return Math.max(900, qCount * 120);
+    if (!challenge) return Math.max(300, qCount * 60);
+    const rawGlobalMin = Number(
+      challenge.globalTimeMinutes ||
+      challenge.global_time_minutes ||
+      challenge.timeLimitMinutes ||
+      challenge.time_limit_minutes ||
+      challenge.durationMinutes ||
+      challenge.duration_minutes ||
+      challenge.timeLimit ||
+      0
+    );
+    if (rawGlobalMin > 0) return Math.round(rawGlobalMin * 60);
+    const rawDurSec = Number(
+      challenge.duration_seconds ||
+      challenge.durationSeconds ||
+      challenge.time_limit_seconds ||
+      challenge.timeLimitSeconds ||
+      0
+    );
+    if (rawDurSec > 0) return Math.round(rawDurSec);
+    const perQ = Number(
+      challenge.timePerQuestion ||
+      challenge.time_per_question ||
+      challenge.question_duration_seconds ||
+      challenge.questionDurationSeconds ||
+      0
+    );
+    if (perQ > 0) return Math.max(60, qCount * perQ);
+    // Respaldo: 1 minuto por pregunta (mínimo 5 min) si no viene configurado
+    return Math.max(300, qCount * 60);
   },
 
   start(challenge, options = {}) {
@@ -282,12 +305,100 @@ window.InstitutionalExamView = {
         return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
       }
     }
-    return 'Sin límite';
+    return 'Sin fecha límite';
   },
 
-  renderExamListTab() {
+  renderExamListTab(isJuvenil2 = false) {
     const exams = this.availableExams || [];
     const esc = (s) => this.esc(s);
+    const renderJuvenil2Card = (ex, idx) => {
+      const qCount = Array.isArray(ex.questions) ? ex.questions.length : 0;
+      const mins = Math.round(this.computeTotalSeconds(ex, qCount) / 60);
+      const title = window.fixMojibake ? window.fixMojibake(ex.title || 'Evaluación Institucional') : (ex.title || 'Evaluación Institucional');
+      const cover = ex.banner || ex.mainImage || ex.image || 'assets/projects_ui/card_data_gov.png';
+      const canStart = qCount > 0;
+      const exSubjId = String(ex._subjectId || ex.subject_id || ex.subjectId || '');
+      const exGrpName = String(ex._groupName || '').trim().toLowerCase();
+      const examHist = this.getHistory().filter(h => {
+        if (String(h.examId) !== String(ex.id)) return false;
+        const hSubjId = String(h.subjectId || h.subject_id || '');
+        const hGrpName = String(h.groupName || h._groupName || '').trim().toLowerCase();
+        if (hSubjId && exSubjId) return hSubjId === exSubjId;
+        if (hGrpName && exGrpName) return hGrpName === exGrpName;
+        return false;
+      });
+      const matchedAdminSubj = (Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [])
+        .flatMap(ag => Array.isArray(ag?.subjects) ? ag.subjects : [])
+        .find(s => s && ((ex._groupCode && String(s.code) === String(ex._groupCode)) || (ex._groupName && String(s.name || '').trim().toLowerCase() === String(ex._groupName).trim().toLowerCase())));
+      const maxAttempts = Math.max(1, Number(ex.maxAttempts || ex.max_attempts || matchedAdminSubj?.maxAttempts || 1));
+      const attemptsUsed = examHist.length;
+      const lastAttempt = examHist[0] || null;
+      const annulledIds = (() => { try { const cu = window.appState?.currentUser; return JSON.parse(localStorage.getItem(`mentix_annulled_exams_${cu?.id || cu?.email || 'anon'}`) || '[]'); } catch (e) { return []; } })();
+      const subjExamKey = String(ex.id) + '__' + String(ex._groupName || '');
+      const wasAnnulled = !!(lastAttempt && lastAttempt.annulled && (!lastAttempt.groupName || lastAttempt.groupName === (ex._groupName || ''))) || annulledIds.includes(subjExamKey);
+      const isCompleted = (attemptsUsed >= maxAttempts) || (wasAnnulled && maxAttempts <= 1);
+      const pct = lastAttempt ? Math.min(100, Math.max(0, Number(lastAttempt.pct || 0))) : 0;
+      const circ = 100.53;
+      const dash = `${(pct / 100 * circ).toFixed(1)} ${circ}`;
+      const neonStyles = [
+        { border: '#22d3ee', glow: 'rgba(34,211,238,0.34)', ring: '#22d3ee' },
+        { border: '#c084fc', glow: 'rgba(192,132,252,0.36)', ring: '#c084fc' },
+        { border: '#34d399', glow: 'rgba(52,211,153,0.34)', ring: '#34d399' },
+        { border: '#f472b6', glow: 'rgba(244,114,182,0.34)', ring: '#f472b6' },
+        { border: '#fbbf24', glow: 'rgba(251,191,36,0.32)', ring: '#fbbf24' },
+        { border: '#60a5fa', glow: 'rgba(96,165,250,0.34)', ring: '#60a5fa' }
+      ];
+      const nc = neonStyles[idx % neonStyles.length];
+      const actionLabel = pct > 0 ? 'Continuar →' : 'Empezar →';
+      const btnHtml = isCompleted
+        ? (wasAnnulled
+          ? `<button type="button" onclick="window.InstitutionalExamView.viewIndividualResult('${esc(ex.id)}')" style="padding:0.56rem 1.1rem;border-radius:999px;border:1px solid rgba(252,165,165,0.45);background:linear-gradient(135deg,#ef4444,#b91c1c);color:#ffffff;font-size:0.84rem;font-weight:850;cursor:pointer;white-space:nowrap;box-shadow:0 6px 18px rgba(220,38,38,0.45),inset 0 1px 1px rgba(255,255,255,0.35);">Anulado</button>`
+          : `<button type="button" onclick="window.InstitutionalExamView.viewIndividualResult('${esc(ex.id)}')" style="padding:0.56rem 1.15rem;border-radius:999px;border:1px solid rgba(110,231,183,0.5);background:linear-gradient(135deg,#10b981,#0d9488);color:#ffffff;font-size:0.84rem;font-weight:850;cursor:pointer;white-space:nowrap;box-shadow:0 6px 18px rgba(16,185,129,0.48),inset 0 1px 1px rgba(255,255,255,0.35);">Ver nota →</button>`)
+        : (canStart
+          ? `<button type="button" onclick="window.InstitutionalExamView.selectExamToPresent(${idx})" style="padding:0.58rem 1.2rem;border-radius:999px;border:1px solid rgba(196,181,253,0.55);background:linear-gradient(135deg,#9333ea 0%,#7c3aed 48%,#4f46e5 100%);color:#ffffff;font-size:0.85rem;font-weight:850;cursor:pointer;white-space:nowrap;box-shadow:0 8px 22px rgba(124,58,237,0.58),inset 0 1px 1.5px rgba(255,255,255,0.4);transition:transform 0.18s ease,box-shadow 0.18s ease;" onmouseover="this.style.transform='translateY(-2px) scale(1.03)'" onmouseout="this.style.transform=''">${actionLabel}</button>`
+          : `<button type="button" disabled style="padding:0.56rem 1.05rem;border-radius:999px;border:1px solid rgba(148,163,184,0.32);background:rgba(30,41,59,0.82);color:#cbd5e1;font-size:0.82rem;font-weight:750;cursor:not-allowed;white-space:nowrap;box-shadow:inset 0 1px 1px rgba(255,255,255,0.12);">Próximamente</button>`);
+      return `
+        <div class="ieval-jv2-exam-card" style="position:relative;min-height:272px;border-radius:20px;border:2px solid ${nc.border};background:#0b0f26;padding:1.25rem 1.3rem;display:flex;flex-direction:column;justify-content:space-between;gap:0.85rem;overflow:hidden;box-shadow:0 0 18px ${nc.glow},0 14px 32px rgba(2,6,23,0.56);transition:transform 0.2s ease,box-shadow 0.2s ease;" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 0 28px ${nc.glow},0 18px 38px rgba(2,6,23,0.68)'" onmouseout="this.style.transform='';this.style.boxShadow='0 0 18px ${nc.glow},0 14px 32px rgba(2,6,23,0.56)'">
+          <img src="${esc(cover)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/projects_ui/card_data_gov.png';" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;filter:brightness(1.08) saturate(1.1);z-index:0;pointer-events:none;" />
+          <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(11,15,38,0.06) 0%, rgba(11,15,38,0.34) 36%, rgba(11,15,38,0.88) 64%, rgba(11,15,38,0.98) 100%);z-index:1;pointer-events:none;"></div>
+          <div style="position:relative;z-index:2;display:flex;justify-content:flex-end;">
+            <span style="padding:0.3rem 0.74rem;border-radius:999px;background:rgba(11,15,38,0.78);border:1px solid ${nc.border};color:#f8fafc;font-size:0.75rem;font-weight:750;backdrop-filter:blur(8px);display:inline-flex;align-items:center;gap:0.38rem;box-shadow:0 4px 12px rgba(0,0,0,0.35);">
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Stopwatch/3D/stopwatch_3d.png" alt="" width="15" height="15" style="object-fit:contain;" />
+              <span>${mins} min</span>
+              <span style="opacity:0.45;">·</span>
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Memo/3D/memo_3d.png" alt="" width="14" height="14" style="object-fit:contain;" />
+              <span>${qCount} preg.</span>
+            </span>
+          </div>
+          <div style="position:relative;z-index:2;display:flex;flex-direction:column;gap:0.7rem;">
+            <h3 style="margin:0;font-size:1.22rem;font-weight:850;color:#ffffff;line-height:1.28;min-height:2.56em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 2px 14px rgba(0,0,0,0.95);">${esc(title)}</h3>
+            <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+              <span style="display:inline-flex;align-items:center;gap:0.32rem;padding:0.22rem 0.6rem;border-radius:999px;background:rgba(15,23,42,0.78);border:1px solid rgba(148,163,184,0.28);font-size:0.72rem;color:#e2e8f0;font-weight:650;backdrop-filter:blur(6px);">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Counterclockwise%20arrows%20button/3D/counterclockwise_arrows_button_3d.png" alt="" width="13" height="13" style="object-fit:contain;" />
+                <span>Intentos: <strong style="color:#ffffff;">${attemptsUsed}/${maxAttempts}</strong></span>
+              </span>
+              <span style="display:inline-flex;align-items:center;gap:0.32rem;padding:0.22rem 0.6rem;border-radius:999px;background:rgba(15,23,42,0.78);border:1px solid rgba(148,163,184,0.28);font-size:0.72rem;color:#e2e8f0;font-weight:650;backdrop-filter:blur(6px);">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Calendar/3D/calendar_3d.png" alt="" width="13" height="13" style="object-fit:contain;" />
+                <span>${esc(this.formatAvailableUntil(ex))}</span>
+              </span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;padding-top:0.15rem;">
+              <div style="display:flex;align-items:center;gap:0.55rem;">
+                <svg width="44" height="44" viewBox="0 0 40 40" style="transform:rotate(-90deg);flex-shrink:0;">
+                  <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="3.8"/>
+                  <circle cx="20" cy="20" r="16" fill="none" stroke="${nc.ring}" stroke-width="3.8" stroke-dasharray="${dash}" stroke-linecap="round"/>
+                </svg>
+                <div style="display:flex;flex-direction:column;line-height:1.15;">
+                  <span style="font-size:0.72rem;color:#cbd5e1;font-weight:600;">Progreso</span>
+                  <span style="font-size:1.05rem;font-weight:900;color:#ffffff;">${pct}%</span>
+                </div>
+              </div>
+              ${btnHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    };
     const renderCard = (ex, idx) => {
       const qCount = Array.isArray(ex.questions) ? ex.questions.length : 0;
       const mins = Math.round(this.computeTotalSeconds(ex, qCount) / 60);
@@ -295,8 +406,20 @@ window.InstitutionalExamView = {
       const desc = ex.description || ex.shortDescription || 'Evalúa tus conocimientos con esta prueba institucional. Lee las instrucciones y presenta tu examen cuando estés listo(a).';
       const cover = ex.banner || ex.mainImage || ex.image || 'assets/projects_ui/card_data_gov.png';
       const canStart = qCount > 0;
-      const examHist = this.getHistory().filter(h => String(h.examId) === String(ex.id));
-      const maxAttempts = Math.max(1, Number(ex.maxAttempts || ex.max_attempts || 1));
+      const exSubjId2 = String(ex._subjectId || ex.subject_id || ex.subjectId || '');
+      const exGrpName2 = String(ex._groupName || '').trim().toLowerCase();
+      const examHist = this.getHistory().filter(h => {
+        if (String(h.examId) !== String(ex.id)) return false;
+        const hSubjId = String(h.subjectId || h.subject_id || '');
+        const hGrpName = String(h.groupName || h._groupName || '').trim().toLowerCase();
+        if (hSubjId && exSubjId2) return hSubjId === exSubjId2;
+        if (hGrpName && exGrpName2) return hGrpName === exGrpName2;
+        return false;
+      });
+      const matchedAdminSubj = (Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [])
+        .flatMap(ag => Array.isArray(ag?.subjects) ? ag.subjects : [])
+        .find(s => s && ((ex._groupCode && String(s.code) === String(ex._groupCode)) || (ex._groupName && String(s.name || '').trim().toLowerCase() === String(ex._groupName).trim().toLowerCase())));
+      const maxAttempts = Math.max(1, Number(ex.maxAttempts || ex.max_attempts || matchedAdminSubj?.maxAttempts || 1));
       const attemptsUsed = examHist.length;
       const lastAttempt = examHist[0] || null;
       const annulledIds = (() => { try { const cu = window.appState?.currentUser; return JSON.parse(localStorage.getItem(`mentix_annulled_exams_${cu?.id || cu?.email || 'anon'}`) || '[]'); } catch (e) { return []; } })();
@@ -369,9 +492,353 @@ window.InstitutionalExamView = {
       }
       grouped[groupIdxMap[gName]].items.push({ ex, idx });
     });
+    if (this._isMatureRender) {
+      const selSubj = this._jvSelectedSubject || null;
+      const activeGroup = selSubj ? grouped.find(g => g.name === selSubj) : null;
+      const histAll = this.getHistory();
+      if (activeGroup) {
+        const mCols = activeGroup.items.length === 1 ? '1fr' : (activeGroup.items.length === 2 ? 'repeat(2,minmax(0,1fr))' : 'repeat(3,minmax(0,1fr))');
+        return `
+          <div style="background:#ffffff;border:1px solid #dbe3ee;border-radius:14px;padding:1.4rem 1.6rem;box-shadow:0 2px 10px rgba(30,58,95,0.05);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-bottom:1.1rem;margin-bottom:1.25rem;border-bottom:1px solid #e2e8f0;">
+              <div>
+                <div style="font-size:0.7rem;font-weight:750;color:#2563eb;text-transform:uppercase;letter-spacing:0.09em;">Asignatura seleccionada</div>
+                <h2 style="margin:3px 0 0;font-size:1.35rem;font-weight:850;color:#0f172a;letter-spacing:-0.02em;">${esc(activeGroup.name)} <span style="font-size:0.9rem;font-weight:600;color:#64748b;">· ${activeGroup.items.length} ${activeGroup.items.length === 1 ? 'evaluación' : 'evaluaciones'}</span></h2>
+              </div>
+              <button type="button" onclick="window.InstitutionalExamView._jvSelectedSubject=null;window.InstitutionalExamView.render();" style="padding:0.5rem 1.05rem;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#1e3a5f;font-size:0.82rem;font-weight:750;cursor:pointer;">← Volver a asignaturas</button>
+            </div>
+            <div style="display:grid;grid-template-columns:${mCols};gap:1.15rem;">
+              ${activeGroup.items.map(({ ex, idx }) => {
+                const qCount = Array.isArray(ex.questions) ? ex.questions.length : 0;
+                const title = window.fixMojibake ? window.fixMojibake(ex.title || 'Evaluación') : (ex.title || 'Evaluación');
+                const canStart = qCount > 0;
+                const exSubjId = String(ex._subjectId || ex.subject_id || ex.subjectId || '');
+                const exGrpName = String(ex._groupName || '').trim().toLowerCase();
+                const examHist = histAll.filter(h => {
+                  if (String(h.examId) !== String(ex.id)) return false;
+                  const hSubjId = String(h.subjectId || h.subject_id || '');
+                  const hGrpName = String(h.groupName || h._groupName || '').trim().toLowerCase();
+                  if (hSubjId && exSubjId) return hSubjId === exSubjId;
+                  if (hGrpName && exGrpName) return hGrpName === exGrpName;
+                  return false;
+                });
+                const maxAttempts = Math.max(1, Number(ex.maxAttempts || ex.max_attempts || 1));
+                const attemptsUsed = examHist.length;
+                const lastAttempt = examHist[0] || null;
+                const pct = lastAttempt ? Math.min(100, Math.max(0, Number(lastAttempt.pct || 0))) : 0;
+                const dateLbl = this.formatAvailableUntil(ex) || 'Sin fecha límite';
+                const isExhausted = attemptsUsed >= maxAttempts;
+                const btnDisabled = !canStart || isExhausted;
+                const btnText = !canStart ? 'Próximamente' : (isExhausted ? 'Evaluación completada' : (attemptsUsed > 0 ? 'Continuar evaluación' : 'Presentar evaluación'));
+                return `
+                  <div style="background:#f8fafc;border:1px solid #e2e8f0;border-top:3px solid #1e3a5f;border-radius:12px;padding:1.3rem 1.4rem;display:flex;flex-direction:column;justify-content:space-between;gap:0.95rem;">
+                    <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+                        <span style="padding:0.18rem 0.55rem;border-radius:6px;background:#ffffff;border:1px solid #cbd5e1;color:#334155;font-size:0.7rem;font-weight:750;">Intentos: ${attemptsUsed}/${maxAttempts}</span>
+                        <span style="font-size:0.74rem;color:#64748b;font-weight:600;">${qCount} ${qCount === 1 ? 'pregunta' : 'preguntas'}</span>
+                      </div>
+                      <h3 style="margin:0;font-size:1.08rem;font-weight:800;color:#0f172a;line-height:1.3;">${esc(title)}</h3>
+                      <div style="font-size:0.78rem;color:#64748b;font-weight:500;">${esc(dateLbl)}</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:0.45rem;">
+                      <div style="width:100%;height:7px;border-radius:999px;background:#e2e8f0;overflow:hidden;">
+                        <div style="width:${pct}%;height:100%;border-radius:999px;background:#1e3a5f;"></div>
+                      </div>
+                      <div style="font-size:0.76rem;color:#64748b;font-weight:600;">${pct}% completado</div>
+                    </div>
+                    <button type="button" ${btnDisabled ? 'disabled' : ''} onclick="window.InstitutionalExamView.selectExamToPresent(${idx})" style="width:100%;padding:0.68rem 1rem;border-radius:8px;border:none;background:${btnDisabled ? '#cbd5e1' : '#0f172a'};color:#ffffff;font-size:0.84rem;font-weight:750;cursor:${btnDisabled ? 'not-allowed' : 'pointer'};">
+                      ${btnText}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+      const subjCols = grouped.length === 1 ? '1fr' : (grouped.length === 2 ? 'repeat(2,minmax(0,1fr))' : 'repeat(3,minmax(0,1fr))');
+      return `
+        <div style="display:flex;flex-direction:column;gap:1rem;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;">
+            <h2 style="margin:0;font-size:1.12rem;font-weight:850;color:#0f172a;letter-spacing:-0.015em;">Mis Asignaturas <span style="font-size:0.88rem;font-weight:600;color:#64748b;">(${grouped.length})</span></h2>
+          </div>
+          ${grouped.length === 0 ? `<div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:2rem;text-align:center;color:#64748b;font-size:0.9rem;">No tienes asignaturas asignadas aún.</div>` : `
+            <div style="display:grid;grid-template-columns:${subjCols};gap:1.15rem;">
+              ${grouped.map(g => {
+                const gNameNorm = String(g.name || '').trim().toLowerCase();
+                const doneCount = g.items.filter(it => {
+                  const exId = String(it.ex.id);
+                  const exSubjId = String(it.ex._subjectId || it.ex.subject_id || it.ex.subjectId || '');
+                  return histAll.some(h => {
+                    if (String(h.examId) !== exId) return false;
+                    const hSubjId = String(h.subjectId || h.subject_id || '');
+                    const hGrpName = String(h.groupName || h._groupName || '').trim().toLowerCase();
+                    if (hSubjId && exSubjId) return hSubjId === exSubjId;
+                    if (hGrpName && gNameNorm) return hGrpName === gNameNorm;
+                    return false;
+                  });
+                }).length;
+                const pct = g.items.length > 0 ? Math.round((doneCount / g.items.length) * 100) : 0;
+                const firstDate = this.formatAvailableUntil(g.items[0]?.ex || {}) || 'Período vigente';
+                return `
+                  <div style="background:#ffffff;border:1px solid #dbe3ee;border-top:3px solid #1e3a5f;border-radius:12px;padding:1.4rem 1.5rem;display:flex;flex-direction:column;justify-content:space-between;gap:1rem;box-shadow:0 2px 8px rgba(30,58,95,0.05);">
+                    <div style="display:flex;flex-direction:column;gap:0.55rem;">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+                        <span style="padding:0.2rem 0.62rem;border-radius:6px;background:#f1f5f9;border:1px solid #e2e8f0;color:#475569;font-size:0.72rem;font-weight:750;">Módulo Académico</span>
+                        <span style="font-size:0.76rem;color:#64748b;font-weight:700;">${g.items.length} ${g.items.length === 1 ? 'evaluación' : 'evaluaciones'}</span>
+                      </div>
+                      <h3 style="margin:0;font-size:1.2rem;font-weight:850;color:#0f172a;line-height:1.25;">${esc(g.name)}</h3>
+                      <div style="font-size:0.8rem;color:#64748b;font-weight:500;">${esc(firstDate)}</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:0.48rem;">
+                      <div style="width:100%;height:7px;border-radius:999px;background:#e2e8f0;overflow:hidden;">
+                        <div style="width:${pct}%;height:100%;border-radius:999px;background:#1e3a5f;"></div>
+                      </div>
+                      <div style="font-size:0.78rem;color:#64748b;font-weight:600;">${pct}% completado</div>
+                    </div>
+                    <button type="button" onclick="window.InstitutionalExamView._jvSelectedSubject='${esc(g.name)}';window.InstitutionalExamView.render();" style="width:100%;padding:0.72rem 1rem;border-radius:8px;border:none;background:#0f172a;color:#ffffff;font-size:0.86rem;font-weight:750;cursor:pointer;">
+                      Ver asignatura
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+    if (isJuvenil2) {
+      const selSubj = this._jvSelectedSubject || null;
+      const activeGroup = selSubj ? grouped.find(g => g.name === selSubj) : null;
+      if (activeGroup) {
+        const upCols = activeGroup.items.length === 1 ? '1fr' : (activeGroup.items.length === 2 ? 'repeat(2,minmax(0,1fr))' : (activeGroup.items.length === 3 ? 'repeat(3,minmax(0,1fr))' : 'repeat(auto-fit,minmax(210px,1fr))'));
+        return `
+          <div class="ieval-exam-list" style="background:linear-gradient(155deg,rgba(28,35,84,0.9) 0%,rgba(15,23,54,0.94) 100%);border:1.5px solid rgba(56,189,248,0.45);border-radius:20px;padding:1.3rem 1.4rem;margin-bottom:1.3rem;box-shadow:0 16px 38px rgba(2,6,23,0.58),inset 0 1px 0 rgba(255,255,255,0.12);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:1.05rem;flex-wrap:wrap;">
+              <div style="font-weight:900;font-size:1.15rem;color:#ffffff;display:flex;align-items:center;gap:0.55rem;">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Books/3D/books_3d.png" alt="" width="24" height="24" style="object-fit:contain;" />
+                <span>${esc(activeGroup.name)}</span>
+                <span style="font-size:0.84rem;font-weight:700;color:#94a3b8;">· Exámenes (${activeGroup.items.length})</span>
+              </div>
+              <button type="button" onclick="window.InstitutionalExamView._jvSelectedSubject=null;window.InstitutionalExamView.render();" style="padding:0.42rem 0.95rem;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.75);color:#38bdf8;font-size:0.8rem;font-weight:800;cursor:pointer;">← Volver a asignaturas</button>
+            </div>
+            <div style="display:grid;grid-template-columns:${upCols};gap:1.1rem;">
+              ${activeGroup.items.map(it => renderJuvenil2Card(it.ex, it.idx)).join('')}
+            </div>
+          </div>
+        `;
+      }
+      const subjCols = 'repeat(auto-fill,minmax(290px,380px))';
+      const neonPalette = [
+        { border: '#22d3ee', glow: 'rgba(34,211,238,0.34)', ring: '#22d3ee' },
+        { border: '#c084fc', glow: 'rgba(192,132,252,0.36)', ring: '#c084fc' },
+        { border: '#34d399', glow: 'rgba(52,211,153,0.34)', ring: '#34d399' },
+        { border: '#f472b6', glow: 'rgba(244,114,182,0.34)', ring: '#f472b6' }
+      ];
+      return `
+        <div class="ieval-exam-list" style="background:linear-gradient(155deg,rgba(28,35,84,0.9) 0%,rgba(15,23,54,0.94) 100%);border:1.5px solid rgba(56,189,248,0.45);border-radius:20px;padding:1.3rem 1.4rem;margin-bottom:1.3rem;box-shadow:0 16px 38px rgba(2,6,23,0.58),inset 0 1px 0 rgba(255,255,255,0.12);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:1.05rem;">
+            <div style="font-weight:900;font-size:1.15rem;color:#ffffff;display:flex;align-items:center;gap:0.55rem;">
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Glowing%20star/3D/glowing_star_3d.png" alt="" width="24" height="24" style="object-fit:contain;" />
+              <span>Mis Asignaturas</span>
+              <span style="font-size:0.84rem;font-weight:700;color:#94a3b8;">(${grouped.length})</span>
+            </div>
+          </div>
+          ${grouped.length === 0 ? `<div style="font-size:0.86rem;color:#94a3b8;padding:1rem;text-align:center;">No tienes asignaturas asignadas aún.</div>` : `
+            <div style="display:grid;grid-template-columns:${subjCols};gap:1.1rem;">
+              ${grouped.map((g, gIdx) => {
+                const nc = neonPalette[gIdx % neonPalette.length];
+                const firstEx = g.items[0]?.ex || {};
+                const subjMatch = (Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [])
+                  .flatMap(ag => Array.isArray(ag?.subjects) ? ag.subjects : [])
+                  .find(s => s && (String(s.name || '').trim().toLowerCase() === String(g.name || '').trim().toLowerCase() || (firstEx._groupCode && String(s.code) === String(firstEx._groupCode))));
+                const cov = subjMatch?.bannerUrl || firstEx.banner || firstEx.mainImage || firstEx.image || 'assets/projects_ui/card_data_gov.png';
+                const hist = this.getHistory();
+                const gNameNorm = String(g.name || '').trim().toLowerCase();
+                const doneCount = g.items.filter(it => {
+                  const exId = String(it.ex.id);
+                  const exSubjId = String(it.ex._subjectId || it.ex.subject_id || it.ex.subjectId || '');
+                  return hist.some(h => {
+                    if (String(h.examId) !== exId) return false;
+                    const hSubjId = String(h.subjectId || h.subject_id || '');
+                    const hGrpName = String(h.groupName || h._groupName || '').trim().toLowerCase();
+                    if (hSubjId && exSubjId) return hSubjId === exSubjId;
+                    if (hGrpName && gNameNorm) return hGrpName === gNameNorm;
+                    return false;
+                  });
+                }).length;
+                const pct = g.items.length > 0 ? Math.round((doneCount / g.items.length) * 100) : 0;
+                const circ = 100.53;
+                const dash = `${(pct / 100 * circ).toFixed(1)} ${circ}`;
+                return `
+                  <div class="ieval-jv2-exam-card" style="position:relative;min-height:265px;border-radius:20px;border:2px solid ${nc.border};background:#0b0f26;padding:1.4rem;display:flex;flex-direction:column;justify-content:space-between;gap:1rem;overflow:hidden;box-shadow:0 0 18px ${nc.glow},0 12px 30px rgba(2,6,23,0.52);">
+                    <img src="${esc(cov)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/projects_ui/card_data_gov.png';" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;filter:brightness(1.18) saturate(1.12);z-index:0;pointer-events:none;" />
+                    <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(11,15,38,0.0) 0%, rgba(11,15,38,0.16) 38%, rgba(11,15,38,0.84) 70%, rgba(11,15,38,0.96) 100%);z-index:1;pointer-events:none;"></div>
+                    <div style="position:relative;z-index:2;display:flex;justify-content:flex-end;">
+                      <span style="padding:0.28rem 0.72rem;border-radius:999px;background:rgba(11,15,38,0.75);border:1px solid ${nc.border};color:#f8fafc;font-size:0.74rem;font-weight:750;backdrop-filter:blur(6px);display:inline-flex;align-items:center;gap:0.35rem;">
+                        <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Memo/3D/memo_3d.png" alt="" width="14" height="14" style="object-fit:contain;" />
+                        <span>${g.items.length} ${g.items.length === 1 ? 'examen' : 'exámenes'}</span>
+                      </span>
+                    </div>
+                    <div style="position:relative;z-index:2;display:flex;flex-direction:column;gap:0.9rem;">
+                      <h3 style="margin:0;font-size:1.5rem;font-weight:900;color:#ffffff;line-height:1.22;text-shadow:0 2px 12px rgba(0,0,0,0.95);">${esc(g.name)}</h3>
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;">
+                        <div style="display:flex;align-items:center;gap:0.55rem;">
+                          <svg width="44" height="44" viewBox="0 0 40 40" style="transform:rotate(-90deg);flex-shrink:0;">
+                            <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="3.8"/>
+                            <circle cx="20" cy="20" r="16" fill="none" stroke="${nc.ring}" stroke-width="3.8" stroke-dasharray="${dash}" stroke-linecap="round"/>
+                          </svg>
+                          <div style="display:flex;flex-direction:column;line-height:1.15;">
+                            <span style="font-size:0.72rem;color:#cbd5e1;font-weight:600;">Progreso</span>
+                            <span style="font-size:1.05rem;font-weight:900;color:#ffffff;">${pct}%</span>
+                          </div>
+                        </div>
+                        <button type="button" onclick="window.InstitutionalExamView._jvSelectedSubject='${esc(g.name)}';window.InstitutionalExamView.render();" style="padding:0.6rem 1.25rem;border-radius:999px;border:1px solid rgba(196,181,253,0.55);background:linear-gradient(135deg,#9333ea 0%,#7c3aed 48%,#4f46e5 100%);color:#ffffff;font-size:0.86rem;font-weight:850;cursor:pointer;white-space:nowrap;box-shadow:0 8px 22px rgba(124,58,237,0.58),inset 0 1px 1.5px rgba(255,255,255,0.4);">Ver asignatura →</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
     const sectionsHtml = grouped.map((g, gIdx) => {
       const grad = neonGrads[gIdx % neonGrads.length];
       const safeName = esc(g.name);
+      if (this._isMatureRender) {
+      const selSubj = this._jvSelectedSubject || null;
+      const activeGroup = selSubj ? grouped.find(g => g.name === selSubj) : null;
+      const histAll = this.getHistory();
+      if (activeGroup) {
+        const mCols = activeGroup.items.length === 1 ? '1fr' : (activeGroup.items.length === 2 ? 'repeat(2,minmax(0,1fr))' : 'repeat(3,minmax(0,1fr))');
+        return `
+          <div style="background:#ffffff;border:1px solid #dbe3ee;border-radius:14px;padding:1.4rem 1.6rem;box-shadow:0 2px 10px rgba(30,58,95,0.05);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-bottom:1.1rem;margin-bottom:1.25rem;border-bottom:1px solid #e2e8f0;">
+              <div>
+                <div style="font-size:0.7rem;font-weight:750;color:#2563eb;text-transform:uppercase;letter-spacing:0.09em;">Asignatura seleccionada</div>
+                <h2 style="margin:3px 0 0;font-size:1.35rem;font-weight:850;color:#0f172a;letter-spacing:-0.02em;">${esc(activeGroup.name)} <span style="font-size:0.9rem;font-weight:600;color:#64748b;">· ${activeGroup.items.length} ${activeGroup.items.length === 1 ? 'evaluación' : 'evaluaciones'}</span></h2>
+              </div>
+              <button type="button" onclick="window.InstitutionalExamView._jvSelectedSubject=null;window.InstitutionalExamView.render();" style="padding:0.5rem 1.05rem;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#1e3a5f;font-size:0.82rem;font-weight:750;cursor:pointer;">← Volver a asignaturas</button>
+            </div>
+            <div style="display:grid;grid-template-columns:${mCols};gap:1.15rem;">
+              ${activeGroup.items.map(({ ex, idx }) => {
+                const qCount = Array.isArray(ex.questions) ? ex.questions.length : 0;
+                const title = window.fixMojibake ? window.fixMojibake(ex.title || 'Evaluación') : (ex.title || 'Evaluación');
+                const canStart = qCount > 0;
+                const exSubjId = String(ex._subjectId || ex.subject_id || ex.subjectId || '');
+                const exGrpName = String(ex._groupName || '').trim().toLowerCase();
+                const examHist = histAll.filter(h => {
+                  if (String(h.examId) !== String(ex.id)) return false;
+                  const hSubjId = String(h.subjectId || h.subject_id || '');
+                  const hGrpName = String(h.groupName || h._groupName || '').trim().toLowerCase();
+                  if (hSubjId && exSubjId) return hSubjId === exSubjId;
+                  if (hGrpName && exGrpName) return hGrpName === exGrpName;
+                  return false;
+                });
+                const maxAttempts = Math.max(1, Number(ex.maxAttempts || ex.max_attempts || 1));
+                const attemptsUsed = examHist.length;
+                const lastAttempt = examHist[0] || null;
+                const pct = lastAttempt ? Math.min(100, Math.max(0, Number(lastAttempt.pct || 0))) : 0;
+                const dateLbl = this.formatAvailableUntil(ex) || 'Sin fecha límite';
+                const isExhausted = attemptsUsed >= maxAttempts;
+                const btnDisabled = !canStart || isExhausted;
+                const btnText = !canStart ? 'Próximamente' : (isExhausted ? 'Evaluación completada' : (attemptsUsed > 0 ? 'Continuar evaluación' : 'Presentar evaluación'));
+                return `
+                  <div style="background:#f8fafc;border:1px solid #e2e8f0;border-top:3px solid #1e3a5f;border-radius:12px;padding:1.3rem 1.4rem;display:flex;flex-direction:column;justify-content:space-between;gap:0.95rem;">
+                    <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+                        <span style="padding:0.18rem 0.55rem;border-radius:6px;background:#ffffff;border:1px solid #cbd5e1;color:#334155;font-size:0.7rem;font-weight:750;">Intentos: ${attemptsUsed}/${maxAttempts}</span>
+                        <span style="font-size:0.74rem;color:#64748b;font-weight:600;">${qCount} ${qCount === 1 ? 'pregunta' : 'preguntas'}</span>
+                      </div>
+                      <h3 style="margin:0;font-size:1.08rem;font-weight:800;color:#0f172a;line-height:1.3;">${esc(title)}</h3>
+                      <div style="font-size:0.78rem;color:#64748b;font-weight:500;">${esc(dateLbl)}</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:0.45rem;">
+                      <div style="width:100%;height:7px;border-radius:999px;background:#e2e8f0;overflow:hidden;">
+                        <div style="width:${pct}%;height:100%;border-radius:999px;background:#1e3a5f;"></div>
+                      </div>
+                      <div style="font-size:0.76rem;color:#64748b;font-weight:600;">${pct}% completado</div>
+                    </div>
+                    <button type="button" ${btnDisabled ? 'disabled' : ''} onclick="window.InstitutionalExamView.selectExamToPresent(${idx})" style="width:100%;padding:0.68rem 1rem;border-radius:8px;border:none;background:${btnDisabled ? '#cbd5e1' : '#0f172a'};color:#ffffff;font-size:0.84rem;font-weight:750;cursor:${btnDisabled ? 'not-allowed' : 'pointer'};">
+                      ${btnText}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+      const subjCols = grouped.length === 1 ? '1fr' : (grouped.length === 2 ? 'repeat(2,minmax(0,1fr))' : 'repeat(3,minmax(0,1fr))');
+      return `
+        <div style="display:flex;flex-direction:column;gap:1rem;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;">
+            <h2 style="margin:0;font-size:1.12rem;font-weight:850;color:#0f172a;letter-spacing:-0.015em;">Mis Asignaturas <span style="font-size:0.88rem;font-weight:600;color:#64748b;">(${grouped.length})</span></h2>
+          </div>
+          ${grouped.length === 0 ? `<div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:2rem;text-align:center;color:#64748b;font-size:0.9rem;">No tienes asignaturas asignadas aún.</div>` : `
+            <div style="display:grid;grid-template-columns:${subjCols};gap:1.15rem;">
+              ${grouped.map(g => {
+                const gNameNorm = String(g.name || '').trim().toLowerCase();
+                const doneCount = g.items.filter(it => {
+                  const exId = String(it.ex.id);
+                  const exSubjId = String(it.ex._subjectId || it.ex.subject_id || it.ex.subjectId || '');
+                  return histAll.some(h => {
+                    if (String(h.examId) !== exId) return false;
+                    const hSubjId = String(h.subjectId || h.subject_id || '');
+                    const hGrpName = String(h.groupName || h._groupName || '').trim().toLowerCase();
+                    if (hSubjId && exSubjId) return hSubjId === exSubjId;
+                    if (hGrpName && gNameNorm) return hGrpName === gNameNorm;
+                    return false;
+                  });
+                }).length;
+                const pct = g.items.length > 0 ? Math.round((doneCount / g.items.length) * 100) : 0;
+                const firstDate = this.formatAvailableUntil(g.items[0]?.ex || {}) || 'Período vigente';
+                return `
+                  <div style="background:#ffffff;border:1px solid #dbe3ee;border-top:3px solid #1e3a5f;border-radius:12px;padding:1.4rem 1.5rem;display:flex;flex-direction:column;justify-content:space-between;gap:1rem;box-shadow:0 2px 8px rgba(30,58,95,0.05);">
+                    <div style="display:flex;flex-direction:column;gap:0.55rem;">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+                        <span style="padding:0.2rem 0.62rem;border-radius:6px;background:#f1f5f9;border:1px solid #e2e8f0;color:#475569;font-size:0.72rem;font-weight:750;">Módulo Académico</span>
+                        <span style="font-size:0.76rem;color:#64748b;font-weight:700;">${g.items.length} ${g.items.length === 1 ? 'evaluación' : 'evaluaciones'}</span>
+                      </div>
+                      <h3 style="margin:0;font-size:1.2rem;font-weight:850;color:#0f172a;line-height:1.25;">${esc(g.name)}</h3>
+                      <div style="font-size:0.8rem;color:#64748b;font-weight:500;">${esc(firstDate)}</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:0.48rem;">
+                      <div style="width:100%;height:7px;border-radius:999px;background:#e2e8f0;overflow:hidden;">
+                        <div style="width:${pct}%;height:100%;border-radius:999px;background:#1e3a5f;"></div>
+                      </div>
+                      <div style="font-size:0.78rem;color:#64748b;font-weight:600;">${pct}% completado</div>
+                    </div>
+                    <button type="button" onclick="window.InstitutionalExamView._jvSelectedSubject='${esc(g.name)}';window.InstitutionalExamView.render();" style="width:100%;padding:0.72rem 1rem;border-radius:8px;border:none;background:#0f172a;color:#ffffff;font-size:0.86rem;font-weight:750;cursor:pointer;">
+                      Ver asignatura
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+    if (isJuvenil2) {
+        return `
+          <div class="ieval-exam-list" style="background:linear-gradient(155deg,rgba(28,35,84,0.9) 0%,rgba(15,23,54,0.94) 100%);border:1.5px solid rgba(56,189,248,0.45);border-radius:20px;padding:1.3rem 1.4rem;margin-bottom:1.3rem;box-shadow:0 16px 38px rgba(2,6,23,0.58),inset 0 1px 0 rgba(255,255,255,0.12);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:1.05rem;">
+              <div style="font-weight:900;font-size:1.15rem;color:#ffffff;display:flex;align-items:center;gap:0.55rem;">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Glowing%20star/3D/glowing_star_3d.png" alt="" width="24" height="24" style="object-fit:contain;" />
+                <span>Mis Exámenes</span>
+                <span style="font-size:0.84rem;font-weight:700;color:#94a3b8;">· ${safeName} (${g.items.length})</span>
+              </div>
+              <span style="font-size:0.84rem;color:#38bdf8;font-weight:750;">Ver todas →</span>
+            </div>
+            <div style="display:grid;grid-template-columns:${g.items.length === 1 ? '1fr' : (g.items.length === 2 ? 'repeat(2,minmax(0,1fr))' : (g.items.length === 3 ? 'repeat(3,minmax(0,1fr))' : 'repeat(auto-fit,minmax(210px,1fr))'))};gap:1.1rem;">
+              ${g.items.map(it => renderJuvenil2Card(it.ex, it.idx)).join('')}
+            </div>
+          </div>
+        `;
+      }
       return `
         <div style="margin-bottom:2rem;">
           <div class="ieval-list-head" style="align-items:baseline; flex-wrap:wrap; gap:10px; margin-bottom:0.75rem;">
@@ -418,7 +885,7 @@ window.InstitutionalExamView = {
       <div class="ieval-ready-wrap">
         <div class="ieval-ready-card">
           <div class="ieval-ready-ico">🚀</div>
-          <h2>¡Estás listo!</h2>
+          <h2 style="color:#0f172a !important; -webkit-text-fill-color:#0f172a !important;">¡Estás listo!</h2>
           <p class="ieval-ready-sub">Vas a presentar <strong>${this.esc(title)}</strong></p>
           <div class="ieval-ready-stats">
             <div><strong>${total}</strong><span>Preguntas</span></div>
@@ -454,12 +921,22 @@ window.InstitutionalExamView = {
         this.secondsLeft--;
         const el = document.getElementById('inst-eval-timer-text');
         if (el) el.textContent = this.formatTime(this.secondsLeft);
-        const ring = document.getElementById('inst-eval-timer-ring');
-        if (ring && this.totalSeconds > 0) {
-          const r = 46;
-          const circ = 2 * Math.PI * r;
-          const pct = Math.max(0, Math.min(1, this.secondsLeft / this.totalSeconds));
-          ring.setAttribute('stroke-dashoffset', (circ * (1 - pct)).toFixed(2));
+        const minEl = document.getElementById('inst-eval-timer-min');
+        const secEl = document.getElementById('inst-eval-timer-sec');
+        if (minEl && secEl) {
+          const mm = String(Math.floor(this.secondsLeft / 60)).padStart(2, '0');
+          const ss = String(this.secondsLeft % 60).padStart(2, '0');
+          minEl.textContent = mm;
+          secEl.textContent = ss;
+        }
+        const bar = document.getElementById('inst-eval-timer-bar');
+        const pctEl = document.getElementById('inst-eval-timer-pct');
+        const dotEl = document.getElementById('inst-eval-timer-dot');
+        if (this.totalSeconds > 0) {
+          const pct = Math.max(0, Math.min(100, Math.round((this.secondsLeft / this.totalSeconds) * 100)));
+          if (bar) bar.style.width = `${pct}%`;
+          if (pctEl) pctEl.textContent = `${pct}% restante`;
+          if (dotEl) dotEl.style.left = `calc(${Math.max(2, Math.min(97, pct))}% - 8px)`;
         }
       } else {
         this.finishExam(true);
@@ -516,8 +993,14 @@ window.InstitutionalExamView = {
   },
 
   setTab(tab) {
+    if (tab === 'exam' && (this.isFinished || this.phase === 'ready')) {
+      this.stopTimer();
+      this.isFinished = false;
+      this.phase = 'list';
+    }
     this.activeTab = tab;
     this.render();
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
   },
 
   confirmFinish() {
@@ -565,6 +1048,8 @@ window.InstitutionalExamView = {
     this._wasAnnulled = false;
     this.lastResult = {
       examId: this.challenge?.id || '',
+      subjectId: String(this.challenge?._subjectId || this.challenge?.subject_id || this.challenge?.subjectId || ''),
+      groupName: String(this.challenge?._groupName || this._jvSelectedSubject || ''),
       examTitle: this.challenge?.title || 'Evaluación Institucional',
       correct,
       total,
@@ -604,12 +1089,19 @@ window.InstitutionalExamView = {
     this.render();
   },
 
+  logout() {
+    this.exitToHome();
+  },
+
   exitToHome() {
     if (this.fromGroup) {
-      if (!confirm('¿Deseas cerrar sesión?')) return;
+      if (!confirm('¿Deseas salir del portal y volver a la página principal de MENTIX?')) return;
       this.stopTimer();
       this.fromGroup = false;
-      if (window.appRouter) window.appRouter.logout(true);
+      if (window.appRouter) {
+        window.appRouter.logout(true);
+        window.appRouter.navigate('home');
+      }
       return;
     }
     if (!this.isFinished && Object.keys(this.answers).length > 0) {
@@ -1297,39 +1789,424 @@ window.InstitutionalExamView = {
       : `<span style="font-size:2rem;">🎓</span>`;
 
     const focusExamMode = this.activeTab === 'exam' && this.phase === 'exam';
+    const adminGroups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    const firstEx = (Array.isArray(this.availableExams) && this.availableExams[0]) || this.challenge || null;
+    const activeGroupCode = String(
+      this.groupCode ||
+      firstEx?._groupCode ||
+      this.challenge?._groupCode ||
+      u?.activeGroupCode ||
+      u?.groupCode ||
+      u?.registeredGroupCode ||
+      ''
+    ).trim();
+    const activeGroupName = String(
+      firstEx?._groupName ||
+      this.challenge?._groupName ||
+      ''
+    ).trim().toLowerCase();
+    const activeSubjectId = String(
+      this.subjectId ||
+      firstEx?.subjectId ||
+      this.challenge?.subjectId ||
+      ''
+    ).trim();
+    const activeExamIds = new Set(
+      [this.challenge?.id, ...(Array.isArray(this.availableExams) ? this.availableExams.map(e => e?.id) : [])]
+        .filter(Boolean)
+        .map(x => String(x))
+    );
+    let matchedSubj = null;
+    let activeInst = null;
+    for (const g of adminGroups) {
+      if (!g) continue;
+      const subjs = Array.isArray(g.subjects) ? g.subjects : [];
+      const foundS = subjs.find(s => s && (
+        (activeSubjectId && String(s.id) === activeSubjectId) ||
+        (activeGroupCode && String(s.code || '').trim() === activeGroupCode) ||
+        (activeGroupName && String(s.name || '').trim().toLowerCase() === activeGroupName) ||
+        (s.examId && activeExamIds.has(String(s.examId))) ||
+        (Array.isArray(s.examIds) && s.examIds.some(eid => activeExamIds.has(String(eid))))
+      ));
+      if (foundS) { matchedSubj = foundS; activeInst = g; break; }
+      if (!activeInst && (firstEx?.institutionId || this.challenge?.institutionId) && String(g.id) === String(firstEx?.institutionId || this.challenge?.institutionId)) {
+        activeInst = g;
+      }
+    }
+    const urlTheme = new URLSearchParams(window.location.search || '').get('theme');
+    let syncedThemeMap = {};
+    try { syncedThemeMap = JSON.parse(localStorage.getItem('mentix_theme_modes_v1') || '{}'); } catch (e) {}
+    const instUuid = (activeInst?.id && window.supabaseService && typeof window.supabaseService.toUuid === 'function')
+      ? window.supabaseService.toUuid(activeInst.id)
+      : '';
+    const syncedTheme =
+      (activeSubjectId && syncedThemeMap[`subj:${activeSubjectId}`]) ||
+      (matchedSubj?.id && syncedThemeMap[`subj:${String(matchedSubj.id)}`]) ||
+      (activeGroupCode && syncedThemeMap[`code:${activeGroupCode}`]) ||
+      (matchedSubj?.code && syncedThemeMap[`code:${String(matchedSubj.code)}`]) ||
+      (activeGroupName && syncedThemeMap[`name:${activeGroupName}`]) ||
+      (matchedSubj?.name && syncedThemeMap[`name:${String(matchedSubj.name).trim().toLowerCase()}`]) ||
+      (activeInst?.id && syncedThemeMap[`inst:${String(activeInst.id)}`]) ||
+      (instUuid && syncedThemeMap[`inst:${instUuid}`]) ||
+      null;
+    const effectiveThemeMode = (syncedTheme === 'juvenil' || syncedTheme === 'juvenil_2' || syncedTheme === 'maduro')
+      ? syncedTheme
+      : ((urlTheme === 'juvenil' || urlTheme === 'juvenil_2' || urlTheme === 'maduro')
+        ? urlTheme
+        : (matchedSubj?.studentThemeMode || activeInst?.studentThemeMode || 'maduro'));
+    if (!this._themeSyncBound) {
+      this._themeSyncBound = true;
+      const refreshStudentExamsLive = async () => {
+        const curEx = (Array.isArray(this.availableExams) && this.availableExams[0]) || this.challenge || null;
+        const curUser = window.appState?.currentUser || {};
+        const curCode = String(this.groupCode || curEx?._groupCode || curUser.activeGroupCode || curUser.groupCode || '').trim();
+        const curGroupId = String(this.subjectId || curUser.groupId || '').trim();
+        const curEmail = String(curUser.email || '').trim();
+        if ((!curCode && !curGroupId && !curEmail) || !window.supabaseService || typeof window.supabaseService.getAssignedExamsForStudentSubject !== 'function') return;
+        try {
+          if (typeof window.supabaseService.invalidateCache === 'function') {
+            window.supabaseService.invalidateCache('subject_exams:');
+          }
+          const res = await window.supabaseService.getAssignedExamsForStudentSubject(curCode, curGroupId, curEmail);
+          if (res && Array.isArray(res.exams)) {
+            this.availableExams = res.exams;
+            if (res.exams[0] && (!this.challenge || this.phase === 'list')) {
+              this.challenge = res.exams[0];
+            }
+            try {
+              const supaSyncKey = `${curCode}|${curGroupId}|${curEmail}`;
+              sessionStorage.setItem('mentix_portal_cache_' + supaSyncKey, JSON.stringify(res.exams));
+            } catch (e) {}
+            this.render();
+          }
+        } catch (e) {}
+      };
+      const applyLiveThemeSync = (payload = null) => {
+        const vg = document.getElementById('view-game');
+        if (!vg || !vg.classList.contains('active')) return;
+        if (payload && payload.type === 'subject_update') {
+          refreshStudentExamsLive();
+          return;
+        }
+        this.render();
+      };
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === 'mentix_theme_sync_ping' || ev.key === 'mentix_theme_modes_v1') applyLiveThemeSync();
+        if (ev.key === 'mentix_subject_sync_ping' && ev.newValue) {
+          try { applyLiveThemeSync(JSON.parse(ev.newValue)); } catch (e) { applyLiveThemeSync(); }
+        }
+      });
+      if (typeof BroadcastChannel !== 'undefined') {
+        try {
+          const ch = new BroadcastChannel('mentix_theme_sync');
+          ch.onmessage = (ev) => applyLiveThemeSync(ev?.data || null);
+        } catch (e) {}
+      }
+      const pullThemeFromSupabase = async (force = false) => {
+        if (!window.supabaseService || typeof window.supabaseService.getInstitutions !== 'function') return;
+        try {
+          if (force) window.supabaseService.invalidateCache('institutions:');
+          const insts = await window.supabaseService.getInstitutions();
+          if (Array.isArray(insts) && insts.length > 0) {
+            const tMap = JSON.parse(localStorage.getItem('mentix_theme_modes_v1') || '{}');
+            let changed = false;
+            const instModeById = {};
+            insts.forEach(si => {
+              const m = si.settings?.student_theme_mode;
+              if (m) {
+                instModeById[String(si.id)] = m;
+                if (tMap[`inst:${String(si.id)}`] !== m) { tMap[`inst:${String(si.id)}`] = m; changed = true; }
+              }
+              const sm = si.settings?.subject_theme_modes || {};
+              Object.keys(sm).forEach(k => {
+                if (k.startsWith('name:')) {
+                  if (tMap[k] !== sm[k]) { tMap[k] = sm[k]; changed = true; }
+                } else {
+                  if (tMap[`subj:${k}`] !== sm[k]) { tMap[`subj:${k}`] = sm[k]; changed = true; }
+                  if (tMap[`code:${k}`] !== sm[k]) { tMap[`code:${k}`] = sm[k]; changed = true; }
+                }
+              });
+            });
+            // Resolver por TODOS los códigos/nombres de las asignaturas activas del estudiante en tabla subjects de Supabase
+            const allEx = Array.isArray(this.availableExams) && this.availableExams.length ? this.availableExams : (this.challenge ? [this.challenge] : []);
+            const codeSet = new Set();
+            const nameSet = new Set();
+            const baseCode = String(this.groupCode || window.appState?.currentUser?.activeGroupCode || window.appState?.currentUser?.groupCode || '').trim();
+            if (baseCode) codeSet.add(baseCode);
+            allEx.forEach(ex => {
+              if (!ex) return;
+              if (ex._groupCode) codeSet.add(String(ex._groupCode).trim());
+              if (ex._groupName) nameSet.add(String(ex._groupName).trim());
+            });
+            const codesArr = Array.from(codeSet).filter(Boolean);
+            const namesArr = Array.from(nameSet).filter(Boolean);
+            if (window.supabaseService.client && (codesArr.length || namesArr.length)) {
+              try {
+                let subjRows = [];
+                if (codesArr.length) {
+                  const { data: byCode } = await window.supabaseService.client
+                    .from('subjects')
+                    .select('id,name,access_code,code,institution_id')
+                    .in('access_code', codesArr);
+                  if (Array.isArray(byCode)) subjRows.push(...byCode);
+                }
+                if (namesArr.length) {
+                  const { data: byName } = await window.supabaseService.client
+                    .from('subjects')
+                    .select('id,name,access_code,code,institution_id')
+                    .in('name', namesArr);
+                  if (Array.isArray(byName)) subjRows.push(...byName);
+                }
+                if (subjRows.length > 0) {
+                  const bestRow = subjRows.find(r => r && instModeById[String(r.institution_id)]) || subjRows[0];
+                  if (bestRow) {
+                    const instObj = insts.find(si => String(si.id) === String(bestRow.institution_id));
+                    const sm = instObj?.settings?.subject_theme_modes || {};
+                    const resolvedMode =
+                      sm[String(bestRow.id)] ||
+                      (bestRow.access_code && sm[String(bestRow.access_code)]) ||
+                      (bestRow.code && sm[String(bestRow.code)]) ||
+                      (bestRow.name && sm[`name:${String(bestRow.name).trim().toLowerCase()}`]) ||
+                      instModeById[String(bestRow.institution_id)] ||
+                      null;
+                    if (resolvedMode) {
+                      subjRows.forEach(sr => {
+                        if (!sr) return;
+                        if (sr.id && tMap[`subj:${String(sr.id)}`] !== resolvedMode) { tMap[`subj:${String(sr.id)}`] = resolvedMode; changed = true; }
+                        if (sr.access_code && tMap[`code:${String(sr.access_code)}`] !== resolvedMode) { tMap[`code:${String(sr.access_code)}`] = resolvedMode; changed = true; }
+                        if (sr.name) {
+                          const nk = `name:${String(sr.name).trim().toLowerCase()}`;
+                          if (tMap[nk] !== resolvedMode) { tMap[nk] = resolvedMode; changed = true; }
+                        }
+                      });
+                      codesArr.forEach(c => { if (tMap[`code:${c}`] !== resolvedMode) { tMap[`code:${c}`] = resolvedMode; changed = true; } });
+                      namesArr.forEach(n => { const nk = `name:${n.toLowerCase()}`; if (tMap[nk] !== resolvedMode) { tMap[nk] = resolvedMode; changed = true; } });
+                      if (bestRow.institution_id && tMap[`inst:${String(bestRow.institution_id)}`] !== resolvedMode) {
+                        tMap[`inst:${String(bestRow.institution_id)}`] = resolvedMode;
+                        changed = true;
+                      }
+                    }
+                  }
+                }
+              } catch (e) {}
+            }
+            if (changed) {
+              localStorage.setItem('mentix_theme_modes_v1', JSON.stringify(tMap));
+              applyLiveThemeSync();
+            }
+          }
+        } catch (e) {}
+      };
+      pullThemeFromSupabase(true);
+      if (this._themePollTimer) clearInterval(this._themePollTimer);
+      this._themePollTimer = setInterval(() => {
+        const vg = document.getElementById('view-game');
+        if (!vg || !vg.classList.contains('active')) return;
+        if (this.activeTab === 'exam' && this.phase === 'taking') return;
+        pullThemeFromSupabase(true);
+      }, 4000);
+      window.addEventListener('focus', () => {
+        const now = Date.now();
+        if (this._lastThemeFocusSync && (now - this._lastThemeFocusSync) < 3000) return;
+        this._lastThemeFocusSync = now;
+        pullThemeFromSupabase(true);
+        refreshStudentExamsLive();
+      });
+    }
+    const isMatureTheme = effectiveThemeMode === 'maduro';
+    const isJuvenilTheme = effectiveThemeMode === 'juvenil_2';
+    const jvHist = this.getHistory();
+    const jvCerts = jvHist.filter(h => Number(h.pct || 0) >= 50).length;
+    const jvPoints = jvHist.reduce((sum, h) => sum + (Number(h.score || 0) * 100 || Math.round(Number(h.pct || 0) * 10)), 0);
+    const jvRank = jvHist.length > 0 ? `#${Math.max(1, 20 - Math.min(19, Math.floor(jvPoints / 150)))}` : '—';
     container.innerHTML = `
-      <div class="ieval-shell" style="${focusExamMode ? 'grid-template-columns:1fr;' : ''}">
+      ${isMatureTheme ? `<style>
+        .ieval-theme-mature { background:#f4f6f9 !important; font-family:'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif !important; color:#1e293b !important; }
+        .ieval-theme-mature .ieval-sidebar { background:linear-gradient(180deg,#1e3a5f 0%,#162d4c 100%) !important; border-right:1px solid #264873 !important; box-shadow:4px 0 22px rgba(22,45,76,0.12) !important; }
+        .ieval-theme-mature .ieval-brand-title { color:#ffffff !important; letter-spacing:-0.015em !important; font-weight:800 !important; }
+        .ieval-theme-mature .ieval-brand-sub { color:#93c5fd !important; font-weight:600 !important; letter-spacing:0.08em !important; text-transform:uppercase !important; font-size:0.65rem !important; }
+        .ieval-theme-mature .ieval-nav-btn { border-radius:8px !important; font-weight:600 !important; font-size:0.88rem !important; color:#cbd5e1 !important; padding:0.62rem 0.9rem !important; transition:background 0.16s ease, color 0.16s ease, border-color 0.16s ease !important; border-left:3px solid transparent !important; }
+        .ieval-theme-mature .ieval-nav-btn:hover { background:rgba(255,255,255,0.08) !important; color:#ffffff !important; }
+        .ieval-theme-mature .ieval-nav-btn.is-active { background:rgba(255,255,255,0.14) !important; color:#ffffff !important; box-shadow:none !important; border-left:3px solid #38bdf8 !important; font-weight:700 !important; }
+        .ieval-theme-mature .ieval-main { background:#f4f6f9 !important; }
+        .ieval-theme-mature .ieval-main h2, .ieval-theme-mature .ieval-main h3 { color:#0f172a !important; letter-spacing:-0.018em !important; }
+        .ieval-theme-mature .ieval-hero-v2 { background:linear-gradient(125deg,#1e3a5f 0%,#244b7a 60%,#1d4ed8 100%) !important; border:1px solid rgba(147,197,253,0.35) !important; border-radius:14px !important; box-shadow:0 10px 26px rgba(30,58,95,0.18) !important; color:#ffffff !important; }
+        .ieval-theme-mature .ieval-hero-v2 h1, .ieval-theme-mature .ieval-hero-v2 h2 { color:#ffffff !important; letter-spacing:-0.02em !important; }
+        .ieval-theme-mature .ieval-hero-v2 p { color:#dbeafe !important; }
+        .ieval-theme-mature .ieval-card, .ieval-theme-mature .ieval-exam-card { background:#ffffff !important; border-radius:12px !important; box-shadow:0 1px 3px rgba(15,23,42,0.06), 0 6px 18px rgba(30,58,95,0.05) !important; border:1px solid #dbe3ee !important; border-top:3px solid #2563eb !important; transition:transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease !important; }
+        .ieval-theme-mature .ieval-exam-card:hover { transform:translateY(-2px) !important; border-color:#93c5fd !important; box-shadow:0 12px 26px rgba(30,58,95,0.11) !important; }
+        .ieval-theme-mature button.ieval-btn-primary, .ieval-theme-mature .ieval-exam-card button { background:#1e3a5f !important; color:#ffffff !important; border:none !important; border-radius:8px !important; font-weight:700 !important; letter-spacing:0.01em !important; box-shadow:none !important; transition:background 0.16s ease !important; }
+        .ieval-theme-mature button.ieval-btn-primary:hover, .ieval-theme-mature .ieval-exam-card button:hover { background:#2563eb !important; }
+      </style>` : (isJuvenilTheme ? `<style>
+        .ieval-theme-juvenil { background:radial-gradient(circle at 18% 12%, rgba(99,102,241,0.18), transparent 45%), #060d24 !important; color:#f8fafc !important; }
+        .ieval-theme-juvenil .ieval-sidebar { background:linear-gradient(180deg,#0b1332 0%,#070d24 100%) !important; border-right:1px solid rgba(56,189,248,0.22) !important; }
+        .ieval-theme-juvenil .ieval-brand-title { color:#ffffff !important; }
+        .ieval-theme-juvenil .ieval-brand-sub { color:#38bdf8 !important; }
+        .ieval-theme-juvenil .ieval-nav-btn { color:#cbd5e1 !important; border-radius:14px !important; }
+        .ieval-theme-juvenil .ieval-nav-btn.is-active { background:linear-gradient(135deg,#6366f1,#0ea5e9) !important; color:#ffffff !important; box-shadow:0 6px 18px rgba(14,165,233,0.35) !important; }
+        .ieval-theme-juvenil .ieval-main { background:transparent !important; }
+        .ieval-theme-juvenil .ieval-card, .ieval-theme-juvenil .ieval-exam-card { background:rgba(15,23,42,0.86) !important; border:1.5px solid rgba(56,189,248,0.26) !important; color:#f8fafc !important; border-radius:18px !important; box-shadow:0 10px 28px rgba(2,6,23,0.45) !important; }
+        .ieval-theme-juvenil .ieval-exam-card h3, .ieval-theme-juvenil .ieval-exam-card strong, .ieval-theme-juvenil .ieval-main h2, .ieval-theme-juvenil .ieval-main h3 { color:#ffffff !important; }
+        .ieval-theme-juvenil .ieval-exam-card p, .ieval-theme-juvenil .ieval-exam-card span { color:#cbd5e1; }
+        .ieval-juvenil-right { width:290px; padding:1.25rem; border-left:1px solid rgba(56,189,248,0.2); background:rgba(9,16,42,0.75); display:flex; flex-direction:column; gap:1rem; }
+        .ieval-jv-quick-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.75rem; margin-bottom:1.25rem; }
+        .ieval-jv-quick-card { background:linear-gradient(145deg,rgba(30,41,59,0.9),rgba(15,23,42,0.95)); border:1.5px solid rgba(139,92,246,0.35); border-radius:16px; padding:0.85rem; cursor:pointer; transition:transform 0.18s, border-color 0.18s; text-align:left; color:#f8fafc; }
+        .ieval-jv-quick-card:hover { transform:translateY(-2px); border-color:#38bdf8; }
+        @media (max-width: 1120px) { .ieval-juvenil-right { display:none !important; } .ieval-jv-quick-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+      </style>` : '')}
+      <div class="ieval-shell ${isMatureTheme ? 'ieval-theme-mature' : (isJuvenilTheme ? 'ieval-theme-juvenil' : '')}" style="${focusExamMode ? 'grid-template-columns:1fr;' : (isJuvenilTheme ? 'grid-template-columns:250px 1fr 290px;' : '')}">
         <!-- Barra Lateral Izquierda (Estilo EvalPro) -->
         <aside class="ieval-sidebar" style="${focusExamMode ? 'display:none;' : ''}">
-          <div class="ieval-brand">
-            <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Brain/3D/brain_3d.png" alt="MENTIX" style="width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(99,102,241,0.45));" onerror="this.outerHTML='<svg class=&quot;ieval-brand-logo&quot; width=&quot;46&quot; height=&quot;46&quot; viewBox=&quot;0 0 40 36&quot;><defs><radialGradient id=&quot;mBrL&quot; cx=&quot;32%&quot; cy=&quot;28%&quot; r=&quot;70%&quot;><stop offset=&quot;0%&quot; stop-color=&quot;#e0f2fe&quot;/><stop offset=&quot;40%&quot; stop-color=&quot;#38bdf8&quot;/><stop offset=&quot;100%&quot; stop-color=&quot;#1e3a8a&quot;/></radialGradient><radialGradient id=&quot;mBrR&quot; cx=&quot;32%&quot; cy=&quot;28%&quot; r=&quot;70%&quot;><stop offset=&quot;0%&quot; stop-color=&quot;#fae8ff&quot;/><stop offset=&quot;40%&quot; stop-color=&quot;#c084fc&quot;/><stop offset=&quot;100%&quot; stop-color=&quot;#701a75&quot;/></radialGradient></defs><path d=&quot;M19.5 5C14.5 5 11 8 10.5 12 6.8 12.8 4.5 15.8 4.5 19.5c0 3 1.8 5.5 4.4 6.7.5 3.2 3.3 5.3 6.6 5.3 1.6 0 3-.6 4-1.6V5z&quot; fill=&quot;url(#mBrL)&quot;/><path d=&quot;M20.5 5C25.5 5 29 8 29.5 12c3.7.8 6 3.8 6 7.5 0 3-1.8 5.5-4.4 6.7-.5 3.2-3.3 5.3-6.6 5.3-1.6 0-3-.6-4-1.6V5z&quot; fill=&quot;url(#mBrR)&quot;/></svg>'" />
-            <div>
-              <div class="ieval-brand-title">MENTIX</div>
-              <div class="ieval-brand-sub">Pruebas en Línea</div>
-            </div>
+          <div class="ieval-brand" style="${isJuvenilTheme ? 'flex-direction:column;text-align:center;gap:0.35rem;padding:0.5rem 0 0.75rem;' : ''}">
+            ${isJuvenilTheme ? `
+              <svg width="86" height="76" viewBox="0 0 120 106" style="overflow:visible;filter:drop-shadow(0 0 12px rgba(99,102,241,0.75)) drop-shadow(0 0 20px rgba(217,70,239,0.55));">
+                <defs>
+                  <linearGradient id="jvBrL" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#6366f1"/>
+                    <stop offset="48%" stop-color="#3b82f6"/>
+                    <stop offset="100%" stop-color="#22d3ee"/>
+                  </linearGradient>
+                  <linearGradient id="jvBrR" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#e879f9"/>
+                    <stop offset="52%" stop-color="#c084fc"/>
+                    <stop offset="100%" stop-color="#a855f7"/>
+                  </linearGradient>
+                </defs>
+                <!-- Hemisferio Izquierdo (Azul Neón) -->
+                <g fill="none" stroke="url(#jvBrL)" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M56 14 C46 10, 35 16, 33 25 C23 26, 17 34, 18 43 C11 47, 10 58, 16 65 C15 74, 22 82, 31 82 C34 91, 46 95, 55 88 L56 85 L56 14 Z" stroke-width="3.4"/>
+                  <path d="M46 21 C41 25, 42 32, 48 34 C52 35, 54 32, 55 29" stroke-width="2.5"/>
+                  <path d="M33 26 C35 32, 31 38, 25 39" stroke-width="2.5"/>
+                  <path d="M22 45 C28 44, 34 48, 34 55 C34 60, 29 64, 23 63" stroke-width="2.5"/>
+                  <path d="M55 42 C46 41, 41 47, 42 54 C43 60, 49 62, 55 60" stroke-width="2.5"/>
+                  <path d="M18 65 C25 69, 34 67, 39 73 C42 77, 40 83, 34 83" stroke-width="2.5"/>
+                  <path d="M55 71 C48 70, 44 76, 46 82 C48 86, 52 87, 55 85" stroke-width="2.5"/>
+                  <path d="M36 42 C40 46, 38 54, 44 58" stroke-width="2.2"/>
+                </g>
+                <!-- Hemisferio Derecho (Magenta-Violeta Neón) -->
+                <g fill="none" stroke="url(#jvBrR)" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M64 14 C74 10, 85 16, 87 25 C97 26, 103 34, 102 43 C109 47, 110 58, 104 65 C105 74, 98 82, 89 82 C86 91, 74 95, 65 88 L64 85 L64 14 Z" stroke-width="3.4"/>
+                  <path d="M74 21 C79 25, 78 32, 72 34 C68 35, 66 32, 65 29" stroke-width="2.5"/>
+                  <path d="M87 26 C85 32, 89 38, 95 39" stroke-width="2.5"/>
+                  <path d="M98 45 C92 44, 86 48, 86 55 C86 60, 91 64, 97 63" stroke-width="2.5"/>
+                  <path d="M65 42 C74 41, 79 47, 78 54 C77 60, 71 62, 65 60" stroke-width="2.5"/>
+                  <path d="M102 65 C95 69, 86 67, 81 73 C78 77, 80 83, 86 83" stroke-width="2.5"/>
+                  <path d="M65 71 C72 70, 76 76, 74 82 C72 86, 68 87, 65 85" stroke-width="2.5"/>
+                  <path d="M84 42 C80 46, 82 54, 76 58" stroke-width="2.2"/>
+                </g>
+              </svg>
+              <div>
+                <div class="ieval-brand-title" style="font-size:1.72rem;font-weight:950;letter-spacing:0.08em;color:#ffffff !important;line-height:1.1;">MENTIX</div>
+                <div class="ieval-brand-sub" style="font-size:0.72rem;color:#cbd5e1 !important;margin-top:0.2rem;letter-spacing:0.02em;">Evalúa • Aprende • Avanza</div>
+              </div>
+            ` : `
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Brain/3D/brain_3d.png" alt="MENTIX" style="width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(99,102,241,0.45));" onerror="this.outerHTML='<svg class=&quot;ieval-brand-logo&quot; width=&quot;46&quot; height=&quot;46&quot; viewBox=&quot;0 0 40 36&quot;><defs><radialGradient id=&quot;mBrL&quot; cx=&quot;32%&quot; cy=&quot;28%&quot; r=&quot;70%&quot;><stop offset=&quot;0%&quot; stop-color=&quot;#e0f2fe&quot;/><stop offset=&quot;40%&quot; stop-color=&quot;#38bdf8&quot;/><stop offset=&quot;100%&quot; stop-color=&quot;#1e3a8a&quot;/></radialGradient><radialGradient id=&quot;mBrR&quot; cx=&quot;32%&quot; cy=&quot;28%&quot; r=&quot;70%&quot;><stop offset=&quot;0%&quot; stop-color=&quot;#fae8ff&quot;/><stop offset=&quot;40%&quot; stop-color=&quot;#c084fc&quot;/><stop offset=&quot;100%&quot; stop-color=&quot;#701a75&quot;/></radialGradient></defs><path d=&quot;M19.5 5C14.5 5 11 8 10.5 12 6.8 12.8 4.5 15.8 4.5 19.5c0 3 1.8 5.5 4.4 6.7.5 3.2 3.3 5.3 6.6 5.3 1.6 0 3-.6 4-1.6V5z&quot; fill=&quot;url(#mBrL)&quot;/><path d=&quot;M20.5 5C25.5 5 29 8 29.5 12c3.7.8 6 3.8 6 7.5 0 3-1.8 5.5-4.4 6.7-.5 3.2-3.3 5.3-6.6 5.3-1.6 0-3-.6-4-1.6V5z&quot; fill=&quot;url(#mBrR)&quot;/></svg>'" />
+              <div>
+                <div class="ieval-brand-title">MENTIX</div>
+                <div class="ieval-brand-sub">Pruebas en Línea</div>
+              </div>
+            `}
           </div>
 
-          <button type="button" class="ieval-nav-btn ${this.activeTab === 'exam' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('exam')">
-            ${this.navIcon('play')}<span>Presentar prueba</span>
-          </button>
-          <button type="button" class="ieval-nav-btn ${this.activeTab === 'results' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('results')">
-            ${this.navIcon('chart')}<span>Mis resultados</span>
-          </button>
-          <button type="button" class="ieval-nav-btn ${this.activeTab === 'history' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('history')">
-            ${this.navIcon('clock')}<span>Historial</span>
-          </button>
-          <button type="button" class="ieval-nav-btn ${this.activeTab === 'certificates' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('certificates')">
-            ${this.navIcon('award')}<span>Certificados</span>
-          </button>
-          <button type="button" class="ieval-nav-btn ${this.activeTab === 'invitations' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('invitations')">
-            ${this.navIcon('mail')}<span>Invitaciones</span>
-          </button>
-          <button type="button" class="ieval-nav-btn ${this.activeTab === 'help' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('help')">
-            ${this.navIcon('help')}<span>Ayuda</span>
+          ${isJuvenilTheme ? `
+            <button type="button" class="ieval-nav-btn ${this.activeTab === 'exam' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('exam')">
+              ${this.navIcon('play')}<span>Inicio</span>
+            </button>
+            <button type="button" class="ieval-nav-btn" onclick="window.InstitutionalExamView.setTab('exam'); setTimeout(()=>document.querySelector('.ieval-exam-list')?.scrollIntoView({behavior:'smooth'}),80);">
+              ${this.navIcon('clock')}<span>Mis Exámenes</span>
+            </button>
+            <button type="button" class="ieval-nav-btn ${this.activeTab === 'results' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('results')">
+              ${this.navIcon('chart')}<span>Mis Resultados</span>
+            </button>
+            <button type="button" class="ieval-nav-btn ${this.activeTab === 'certificates' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('certificates')">
+              ${this.navIcon('award')}<span>Mis Certificados</span>
+            </button>
+            <button type="button" class="ieval-nav-btn ${this.activeTab === 'ranking' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('ranking')">
+              ${this.navIcon('award')}<span>Ranking</span>
+            </button>
+            <button type="button" class="ieval-nav-btn ${this.activeTab === 'profile' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('profile')">
+              ${this.navIcon('clock')}<span>Mi Perfil</span>
+            </button>
+            <button type="button" class="ieval-nav-btn ${this.activeTab === 'invitations' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('invitations')">
+              ${this.navIcon('mail')}<span>Invitaciones</span>
+            </button>
+            <button type="button" class="ieval-nav-btn ${this.activeTab === 'help' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('help')">
+              ${this.navIcon('help')}<span>Ayuda</span>
+            </button>
+          ` : `
+            <button type="button" class="ieval-nav-btn ${this.activeTab === 'exam' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('exam')">
+              ${this.navIcon('play')}<span>Presentar prueba</span>
+            </button>
+            <button type="button" class="ieval-nav-btn ${this.activeTab === 'results' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('results')">
+              ${this.navIcon('chart')}<span>Mis resultados</span>
+            </button>
+            <button type="button" class="ieval-nav-btn ${this.activeTab === 'history' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('history')">
+              ${this.navIcon('clock')}<span>Historial</span>
+            </button>
+            <button type="button" class="ieval-nav-btn ${this.activeTab === 'certificates' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('certificates')">
+              ${this.navIcon('award')}<span>Certificados</span>
+            </button>
+            <button type="button" class="ieval-nav-btn ${this.activeTab === 'invitations' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('invitations')">
+              ${this.navIcon('mail')}<span>Invitaciones</span>
+            </button>
+            <button type="button" class="ieval-nav-btn ${this.activeTab === 'help' ? 'is-active' : ''}" onclick="window.InstitutionalExamView.setTab('help')">
+              ${this.navIcon('help')}<span>Ayuda</span>
+            </button>
+          `}
+          ${isJuvenilTheme ? `
+            <div style="margin-top:0.75rem;background:linear-gradient(160deg,rgba(49,46,129,0.75),rgba(15,23,42,0.9));border:1px solid rgba(139,92,246,0.4);border-radius:16px;padding:0.85rem;text-align:center;">
+              <div style="margin-bottom:0.25rem;"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Trophy/3D/trophy_3d.png" alt="" width="34" height="34" style="object-fit:contain;" /></div>
+              <div style="font-size:0.78rem;font-weight:800;color:#ffffff;line-height:1.3;">Tu conocimiento no tiene límites</div>
+              <button type="button" onclick="window.InstitutionalExamView.setTab('exam')" style="margin-top:0.55rem;width:100%;padding:0.42rem;border-radius:10px;border:none;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-size:0.72rem;font-weight:800;cursor:pointer;">¡Sigue avanzando! →</button>
+            </div>
+          ` : ''}
+          <button type="button" class="ieval-nav-btn" onclick="window.InstitutionalExamView.exitToHome()" style="margin-top:auto; color:#ef4444;">
+            ${this.navIcon('logout')}<span>Salir</span>
           </button>
         </aside>
         <main class="ieval-main">
-          ${this.activeTab === 'results' ? `
+          ${isMatureTheme ? (() => {
+            const mHist = this.getHistory();
+            const mTotal = Array.isArray(this.availableExams) ? this.availableExams.length : 0;
+            const mDoneIds = new Set(mHist.map(h => String(h.examId)));
+            const mDone = mTotal > 0 ? Math.min(mTotal, Array.from(mDoneIds).length) : mHist.length;
+            const mAvgPct = mHist.length ? Math.round(mHist.reduce((s, h) => s + Number(h.pct || 0), 0) / mHist.length) : 0;
+            const mGrade = ((mAvgPct / 100) * 5).toFixed(1);
+            const mComp = mTotal > 0 ? Math.round((mDone / mTotal) * 100) : 0;
+            const mTabTitles = {
+              exam: ['Panel Académico', 'Gestiona tus asignaturas, evaluaciones programadas y desempeño institucional.'],
+              results: ['Calificaciones y Desempeño', 'Consulta tus resultados consolidados y el histórico por evaluación.'],
+              history: ['Historial Académico', 'Registro detallado de todos los intentos realizados.'],
+              certs: ['Certificados', 'Descarga tus constancias y certificaciones institucionales.'],
+              invitations: ['Invitaciones Académicas', 'Gestiona tus solicitudes y vinculaciones a nuevas asignaturas.'],
+              help: ['Ayuda y Normativa', 'Lineamientos oficiales y soporte técnico institucional.']
+            };
+            const [mTitle, mSub] = mTabTitles[this.activeTab] || mTabTitles.exam;
+            return `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;background:#ffffff;border:1px solid #dbe3ee;border-top:3px solid #1e3a5f;border-radius:14px;padding:1.45rem 1.85rem;margin-bottom:1.25rem;box-shadow:0 2px 10px rgba(30,58,95,0.06);">
+              <div style="min-width:260px;flex:1;">
+                <div style="font-size:0.7rem;font-weight:750;color:#2563eb;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.28rem;">Institución / ${mTitle}</div>
+                <h1 style="margin:0 0 0.25rem;font-size:1.65rem;font-weight:850;color:#0f172a;letter-spacing:-0.025em;line-height:1.15;">${mTitle}</h1>
+                <p style="margin:0;font-size:0.88rem;color:#475569;font-weight:500;line-height:1.42;">${mSub}</p>
+              </div>
+              <div style="display:flex;align-items:stretch;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;flex-shrink:0;">
+                <div style="padding:0.7rem 1.15rem;text-align:center;">
+                  <div style="font-size:0.65rem;font-weight:750;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;">Promedio</div>
+                  <div style="font-size:1.28rem;font-weight:900;color:#1e3a5f;margin-top:2px;">${mGrade} <span style="font-size:0.78rem;color:#64748b;font-weight:700;">/ 5.0</span></div>
+                </div>
+                <div style="width:1px;background:#e2e8f0;"></div>
+                <div style="padding:0.7rem 1.15rem;text-align:center;">
+                  <div style="font-size:0.65rem;font-weight:750;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;">Evaluaciones</div>
+                  <div style="font-size:1.28rem;font-weight:900;color:#0f172a;margin-top:2px;">${mTotal || mHist.length}</div>
+                </div>
+                <div style="width:1px;background:#e2e8f0;"></div>
+                <div style="padding:0.7rem 1.15rem;text-align:center;">
+                  <div style="font-size:0.65rem;font-weight:750;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;">Cumplimiento</div>
+                  <div style="font-size:1.28rem;font-weight:900;color:#2563eb;margin-top:2px;">${mComp}%</div>
+                </div>
+              </div>
+            </div>`;
+          })() : (isJuvenilTheme && this.activeTab !== 'exam' ? this.renderJuvenil2SubBanner(this.activeTab) : (this.activeTab === 'results' ? `
           <div class="ieval-hero-v2" style="background:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.30' stroke-width='1.8'%3E%3Cpath d='M25 140c15-25 40-25 50 0-20 12-38 10-50 0z'/%3E%3Cpath d='M135 45c12-20 32-20 40 0-16 10-30 8-40 0z'/%3E%3Cpath d='M130 135h16v18h-16zM146 135h16v18h-16z'/%3E%3Cpath d='M35 30h14v16H35zM49 30h14v16H49z'/%3E%3C/g%3E%3C/svg%3E&quot;), linear-gradient(125deg, #064e3b 0%, #059669 52%, #00D084 100%); min-height:220px; padding:1rem 2.25rem; border:2px solid #00D084; color:#ffffff; box-shadow:0 16px 38px rgba(0,208,132,0.28);">
             <div class="ieval-hero-v2-left" style="gap:1.4rem;">
               <div style="width:215px;height:215px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:transparent;border:none;box-shadow:none;padding:4px;">
@@ -1474,6 +2351,60 @@ window.InstitutionalExamView = {
               </div>
             </div>
           </div>
+          ` : (isJuvenilTheme && this.activeTab === 'exam' && this.phase === 'list' ? `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem;flex-wrap:wrap;">
+            <style>
+              .ieval-jv2-search-box { flex:1; min-width:240px; max-width:440px; display:flex; align-items:center; gap:0.65rem; background:linear-gradient(135deg,rgba(22,25,62,0.92),rgba(13,18,44,0.94)); border:1.5px solid rgba(139,92,246,0.42); border-radius:999px; padding:0.55rem 1.05rem; box-shadow:0 6px 20px rgba(2,6,23,0.42), inset 0 1px 0 rgba(255,255,255,0.08); transition:border-color 0.22s ease, box-shadow 0.22s ease; }
+              .ieval-jv2-search-box:focus-within { border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,0.18), 0 8px 24px rgba(2,6,23,0.5); }
+              #ieval-jv2-search-input::placeholder { color:#94a3b8 !important; opacity:1 !important; }
+              .ieval-jv2-exam-card { transition: transform 0.24s cubic-bezier(0.22,1,0.36,1), box-shadow 0.24s ease, border-color 0.24s ease !important; }
+              .ieval-jv2-exam-card:hover { transform: translateY(-5px) scale(1.01) !important; box-shadow: 0 0 26px rgba(124,58,237,0.42), 0 18px 38px rgba(2,6,23,0.68) !important; }
+              .ieval-jv2-exam-card > img { transition: transform 0.45s cubic-bezier(0.22,1,0.36,1); }
+              .ieval-jv2-exam-card:hover > img { transform: scale(1.06); }
+              .ieval-jv2-exam-card button { transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease; }
+              .ieval-jv2-exam-card button:hover { transform: translateY(-1px); filter: brightness(1.1); }
+              .ieval-jv2-exam-card button:active { transform: translateY(0) scale(0.98); }
+            </style>
+            <div class="ieval-jv2-search-box">
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Magnifying%20glass%20tilted%20left/3D/magnifying_glass_tilted_left_3d.png" alt="" width="20" height="20" style="object-fit:contain;flex-shrink:0;" />
+              <input id="ieval-jv2-search-input" type="search" class="ieval-jv2-search-input" placeholder="Buscar exámenes, asignaturas..." style="background:transparent !important;background-color:transparent !important;background-image:none !important;border:none !important;box-shadow:none !important;padding:0 !important;margin:0 !important;color:#f8fafc !important;outline:none !important;width:100% !important;font-size:0.88rem !important;font-weight:500 !important;-webkit-appearance:none !important;appearance:none !important;" oninput="window.InstitutionalExamView._jvSearch=this.value.toLowerCase(); document.querySelectorAll('.ieval-exam-card, .ieval-jv2-exam-card').forEach(c=>{c.style.display=c.textContent.toLowerCase().includes(window.InstitutionalExamView._jvSearch)?'':'none';});" />
+            </div>
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+              <span style="width:36px;height:36px;border-radius:50%;background:rgba(30,41,59,0.9);border:1px solid rgba(56,189,248,0.3);display:inline-flex;align-items:center;justify-content:center;"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Bell/3D/bell_3d.png" alt="" width="18" height="18" style="object-fit:contain;" /></span>
+              <div style="display:flex;align-items:center;gap:0.5rem;">
+                ${avatarHtml}
+                <div>
+                  <div style="font-weight:800;font-size:0.86rem;color:#fff;">${this.esc(u?.name || 'Estudiante')}</div>
+                  <div style="font-size:0.72rem;color:#94a3b8;">Estudiante</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="position:relative; background:linear-gradient(105deg, #1b0745 0%, #24105c 40%, #0c2663 78%, #0a1f52 100%); border:1.5px solid rgba(139,92,246,0.65); border-radius:20px; padding:0 3.2rem 0 3.6rem; height:335px; min-height:335px; display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:1.15rem; box-shadow:0 16px 40px rgba(15,23,42,0.55), inset 0 0 24px rgba(139,92,246,0.22); overflow:hidden;">
+            <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); width:28px; height:28px; border-radius:50%; background:rgba(15,23,42,0.55); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; display:inline-flex; align-items:center; justify-content:center; font-size:1.1rem; font-weight:900; pointer-events:none; z-index:4;">‹</span>
+            <div style="flex:0 0 auto; max-width:48%; position:relative; z-index:3;">
+              <div style="display:inline-flex; align-items:center; gap:0.4rem; padding:0.28rem 0.85rem; border-radius:999px; background:rgba(139,92,246,0.22); border:1px solid rgba(167,139,250,0.45); color:#e0e7ff; font-size:0.78rem; font-weight:800; letter-spacing:0.04em; text-transform:uppercase; margin-bottom:0.75rem; backdrop-filter:blur(6px);">
+                <span>✨ Tu espacio de aprendizaje</span>
+              </div>
+              <h2 style="margin:0 0 0.7rem; font-size:3.15rem; font-weight:950; color:#ffffff !important; line-height:1.04; letter-spacing:-0.025em; text-shadow:0 4px 22px rgba(0,0,0,0.45); white-space:nowrap;">¡Bienvenido a <span style="background:linear-gradient(90deg,#38bdf8 0%,#818cf8 55%,#c084fc 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; font-style:italic; padding-right:0.12em;">Mentix!</span></h2>
+              <p style="margin:0 0 1.5rem; font-size:1.26rem; color:#e2e8f0 !important; font-weight:500; line-height:1.5; max-width:470px; text-shadow:0 2px 10px rgba(0,0,0,0.5);">Evalúa tus conocimientos, demuestra tu potencial y <strong style="color:#ffffff;font-weight:800;">alcanza tus metas</strong>.</p>
+              <button type="button" onclick="document.querySelector('.ieval-exam-list')?.scrollIntoView({behavior:'smooth'})" style="padding:0.98rem 2.2rem; border-radius:14px; border:1px solid rgba(196,181,253,0.5); background:linear-gradient(135deg,#9333ea 0%,#7c3aed 48%,#4f46e5 100%); color:#ffffff; font-weight:900; font-size:1.1rem; letter-spacing:0.01em; cursor:pointer; box-shadow:0 10px 28px rgba(124,58,237,0.55), inset 0 1px 1px rgba(255,255,255,0.35); transition:transform 0.18s ease, box-shadow 0.18s ease;" onmouseover="this.style.transform='translateY(-2px) scale(1.02)'" onmouseout="this.style.transform=''">▶ Explorar mis exámenes</button>
+            </div>
+            <div style="flex:1; height:100%; display:flex; align-items:flex-end; justify-content:center; overflow:visible; position:relative; z-index:1; min-width:260px; margin-left:-2.5rem;">
+              <img src="assets/img/mentix-juvenil2-banner.jpg?v=1" alt="Estudiantes Mentix" style="height:134%; width:auto; max-width:none; object-fit:contain; object-position:center bottom; transform:translateY(2%); -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 30%, #000 94%, transparent 100%); mask-image:linear-gradient(90deg, transparent 0%, #000 30%, #000 94%, transparent 100%); pointer-events:none;" />
+            </div>
+            <div style="flex:0 0 auto; position:relative; z-index:3; text-align:right; color:#e0f2fe; font-weight:900; font-size:1.68rem; line-height:1.38; font-style:italic; letter-spacing:-0.01em; text-shadow:0 4px 16px rgba(0,0,0,0.65); padding-right:0.25rem;">
+              <div>Aprende</div>
+              <div style="color:#c4b5fd;">Compite</div>
+              <div style="background:linear-gradient(90deg,#38bdf8,#22d3ee); -webkit-background-clip:text; -webkit-text-fill-color:transparent; border-bottom:3px solid #38bdf8; padding-bottom:3px;">Destaca</div>
+            </div>
+            <span style="position:absolute; right:12px; top:50%; transform:translateY(-50%); width:28px; height:28px; border-radius:50%; background:rgba(15,23,42,0.55); border:1px solid rgba(56,189,248,0.35); color:#e2e8f0; display:inline-flex; align-items:center; justify-content:center; font-size:1.1rem; font-weight:900; pointer-events:none; z-index:4;">›</span>
+            <div style="position:absolute; bottom:10px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:6px; z-index:3;">
+              <span style="width:16px; height:5px; border-radius:999px; background:#ffffff;"></span>
+              <span style="width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,0.4);"></span>
+              <span style="width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,0.4);"></span>
+            </div>
+          </div>
           ` : `
           <div class="ieval-hero-v2" style="padding:0.5rem 2.25rem 0 1.25rem; height:248px; min-height:248px;">
             <div class="ieval-hero-v2-left" style="gap:1.25rem;">
@@ -1503,15 +2434,186 @@ window.InstitutionalExamView = {
               </div>
             </div>
           </div>
-          `}
+          `)))}
 
-          ${this.activeTab === 'exam' ? (this.phase === 'list' ? this.renderExamListTab() : (this.phase === 'ready' ? this.renderReadyScreen() : this.renderExamTab(examTitle, total, answeredCount, progressPct, answeredPct))) : ''}
+          ${isJuvenilTheme && this.activeTab === 'exam' && this.phase === 'list' ? `
+            <div class="ieval-jv-quick-grid">
+              <button type="button" class="ieval-jv-quick-card" style="background:linear-gradient(135deg,#064e3b,#0d9488);border-color:#34d399;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;" onclick="window.InstitutionalExamView.setTab('results')">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                  <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Bar%20chart/3D/bar_chart_3d.png" alt="" width="34" height="34" style="object-fit:contain;" />
+                  <div>
+                    <div style="font-weight:900;font-size:0.9rem;">Ver Resultados</div>
+                    <div style="font-size:0.74rem;color:#ccfbf1;">Analiza tu desempeño (${jvHist.length} completados)</div>
+                  </div>
+                </div>
+                <span style="font-weight:900;">›</span>
+              </button>
+              <button type="button" class="ieval-jv-quick-card" style="background:linear-gradient(135deg,#78350f,#b45309);border-color:#fbbf24;display:flex;align-items:center;justify-content:space-between;gap:0.75rem;" onclick="window.InstitutionalExamView.setTab('certificates')">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                  <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Sports%20medal/3D/sports_medal_3d.png" alt="" width="34" height="34" style="object-fit:contain;" />
+                  <div>
+                    <div style="font-weight:900;font-size:0.9rem;">Obtener Certificado</div>
+                    <div style="font-size:0.74rem;color:#fef3c7;">Certifica tus logros (${jvCerts} obtenidos)</div>
+                  </div>
+                </div>
+                <span style="font-weight:900;">›</span>
+              </button>
+            </div>
+          ` : ''}
+
+          ${(() => { this._isMatureRender = isMatureTheme; return this.activeTab === 'exam' ? (this.phase === 'list' ? this.renderExamListTab(isJuvenilTheme) : (this.phase === 'ready' ? this.renderReadyScreen() : this.renderExamTab(examTitle, total, answeredCount, progressPct, answeredPct))) : ''; })()}
           ${this.activeTab === 'results' ? this.renderResultsTab(examTitle) : ''}
           ${this.activeTab === 'history' ? this.renderHistoryTab() : ''}
           ${this.activeTab === 'certificates' ? this.renderCertificatesTab(userName) : ''}
+          ${this.activeTab === 'ranking' ? this.renderRankingTab() : ''}
           ${this.activeTab === 'invitations' ? this.renderInvitationsTab() : ''}
+          ${this.activeTab === 'profile' ? this.renderProfileTab() : ''}
           ${this.activeTab === 'help' ? this.renderHelpTab(examTitle, total) : ''}
+
+          ${isJuvenilTheme && this.activeTab === 'exam' && this.phase === 'list' ? (() => {
+            const nowMs = Date.now();
+            const doneExamIds = new Set(jvHist.map(h => String(h.examId || '')));
+            const monthsEs = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+            const upcomingExams = (this.availableExams || []).filter(ex => {
+              if (!ex || doneExamIds.has(String(ex.id || ''))) return false;
+              const rawStart = ex.starts_at || ex.startsAt || ex.available_from || ex.availableFrom || null;
+              const rawEnd = ex.availableUntil || ex.available_until || ex.ends_at || ex.endsAt || null;
+              const startMs = rawStart ? Date.parse(rawStart) : NaN;
+              const endMs = rawEnd ? Date.parse(rawEnd) : NaN;
+              return (Number.isFinite(startMs) && startMs > nowMs) || (Number.isFinite(endMs) && endMs > nowMs);
+            });
+            return `
+            <div style="margin-top:1.15rem;">
+              <div style="background:linear-gradient(155deg,rgba(36,20,74,0.88) 0%,rgba(19,17,48,0.92) 100%);border:1.5px solid rgba(192,132,252,0.42);border-radius:20px;padding:1.15rem 1.3rem;box-shadow:0 14px 34px rgba(2,6,23,0.52),inset 0 1px 0 rgba(255,255,255,0.1);">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.9rem;">
+                  <div style="font-weight:900;font-size:1.08rem;color:#ffffff;display:flex;align-items:center;gap:0.55rem;">
+                    <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Calendar/3D/calendar_3d.png" alt="" width="24" height="24" style="object-fit:contain;" />
+                    <span>Próximos Exámenes</span>
+                  </div>
+                  <span style="font-size:0.82rem;color:#38bdf8;font-weight:750;">Ver calendario →</span>
+                </div>
+                ${upcomingExams.length > 0 ? (() => {
+                  const upList = upcomingExams.slice(0, 6);
+                  const upCols = upList.length === 1 ? '1fr' : (upList.length === 2 ? 'repeat(2,minmax(0,1fr))' : (upList.length === 3 ? 'repeat(3,minmax(0,1fr))' : 'repeat(auto-fit,minmax(240px,1fr))'));
+                  return `<div style="display:grid;grid-template-columns:${upCols};gap:0.9rem;">${upList.map(ex => {
+                  const rawDate = ex.starts_at || ex.startsAt || ex.available_from || ex.availableFrom || ex.availableUntil || ex.available_until || ex.ends_at || ex.endsAt;
+                  const dt = new Date(rawDate);
+                  const dayNum = String(dt.getDate()).padStart(2, '0');
+                  const monLbl = monthsEs[dt.getMonth()];
+                  const timeStr = dt.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: true });
+                  const qCount = Array.isArray(ex.questions) ? ex.questions.length : 0;
+                  const idx = (this.availableExams || []).indexOf(ex);
+                  const subjName = ex._groupName || matchedSubj?.name || 'Asignatura';
+                  const exTitle = window.fixMojibake ? window.fixMojibake(ex.title || 'Evaluación') : (ex.title || 'Evaluación');
+                  const mins = Math.round(this.computeTotalSeconds(ex, qCount) / 60);
+                  const onClickDetail = qCount > 0
+                    ? `window.InstitutionalExamView.selectExamToPresent(${idx})`
+                    : `window.showToast ? window.showToast('📅 ${this.esc(exTitle)} programado para el ${dayNum} ${monLbl} (${mins} min).', 'info') : alert('Programado para el ${dayNum} ${monLbl}.')`;
+                  return `
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:0.9rem;padding:0.9rem 1rem;background:linear-gradient(135deg,rgba(30,27,75,0.85),rgba(15,23,42,0.9));border:1px solid rgba(139,92,246,0.34);border-radius:16px;min-width:0;">
+                    <div style="display:flex;align-items:center;gap:0.9rem;min-width:0;">
+                      <div style="width:58px;height:62px;border-radius:14px;background:linear-gradient(155deg,#4f46e5,#7c3aed);border:1px solid rgba(196,181,253,0.48);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 6px 16px rgba(99,102,241,0.42),inset 0 1px 1px rgba(255,255,255,0.32);">
+                        <span style="font-size:1.25rem;font-weight:950;color:#ffffff;line-height:1.05;">${dayNum}</span>
+                        <span style="font-size:0.75rem;font-weight:750;color:#e0e7ff;line-height:1.1;margin-top:2px;">${monLbl}</span>
+                      </div>
+                      <div style="min-width:0;">
+                        <div style="font-weight:850;font-size:0.96rem;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${this.esc(subjName)}</div>
+                        <div style="font-size:0.85rem;color:#cbd5e1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${this.esc(exTitle)}</div>
+                        <div style="font-size:0.76rem;color:#94a3b8;margin-top:0.25rem;display:flex;align-items:center;gap:0.35rem;">
+                          <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Alarm%20clock/3D/alarm_clock_3d.png" alt="" width="15" height="15" style="object-fit:contain;" />
+                          <span>${this.esc(timeStr)}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <button type="button" onclick="${onClickDetail}" style="padding:0.56rem 1.2rem;border-radius:999px;border:1px solid rgba(196,181,253,0.52);background:linear-gradient(135deg,#9333ea 0%,#7c3aed 48%,#4f46e5 100%);color:#ffffff;font-weight:850;font-size:0.82rem;cursor:pointer;white-space:nowrap;box-shadow:0 8px 20px rgba(124,58,237,0.5),inset 0 1px 1.5px rgba(255,255,255,0.38);flex-shrink:0;">Ver detalles →</button>
+                  </div>`;
+                }).join('')}</div>`;
+                })() : `
+                  <div style="padding:1.15rem 1.2rem;background:linear-gradient(135deg,rgba(30,27,75,0.45),rgba(15,23,42,0.55));border:1px dashed rgba(139,92,246,0.35);border-radius:16px;font-size:0.86rem;color:#cbd5e1;display:flex;align-items:center;justify-content:center;gap:0.65rem;">
+                    <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Tear-off%20calendar/3D/tear-off_calendar_3d.png" alt="" width="26" height="26" style="object-fit:contain;" />
+                    <span>No tienes exámenes programados para una fecha próxima por ahora.</span>
+                  </div>
+                `}
+              </div>
+            </div>`;
+          })() : ''}
         </main>
+        ${isJuvenilTheme && !focusExamMode ? `
+        <aside class="ieval-juvenil-right" style="gap:1rem;">
+          <div style="background:linear-gradient(180deg,#16153a 0%,#10112c 100%);border:1.5px solid rgba(139,92,246,0.42);border-radius:20px;padding:1.15rem;box-shadow:0 12px 32px rgba(2,6,23,0.55);display:flex;flex-direction:column;gap:0.95rem;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-weight:900;font-size:1.06rem;color:#ffffff;letter-spacing:-0.01em;">Tu Perfil</span>
+              <button type="button" onclick="window.InstitutionalExamView.setTab('profile')" style="padding:0.3rem 0.85rem;border-radius:999px;border:1px solid rgba(167,139,250,0.48);background:linear-gradient(135deg,rgba(124,58,237,0.45),rgba(79,70,229,0.5));color:#e0e7ff;font-size:0.74rem;font-weight:750;cursor:pointer;display:inline-flex;align-items:center;gap:0.3rem;">✏️ Editar</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.85rem;">
+              <div style="width:66px;height:66px;border-radius:50%;overflow:hidden;border:2.5px solid rgba(56,189,248,0.7);box-shadow:0 0 16px rgba(56,189,248,0.32);flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#1e293b;">
+                <div style="transform:scale(1.65);display:flex;align-items:center;justify-content:center;">${avatarHtml}</div>
+              </div>
+              <div style="min-width:0;">
+                <div style="font-weight:900;font-size:1rem;color:#ffffff;line-height:1.25;">${this.esc(u?.name || 'Estudiante')}</div>
+                <div style="font-size:0.78rem;color:#94a3b8;font-weight:600;margin-top:3px;">Estudiante</div>
+              </div>
+            </div>
+            <div style="background:rgba(30,27,75,0.78);border:1px solid rgba(139,92,246,0.34);border-radius:999px;padding:0.48rem 0.85rem;font-size:0.74rem;color:#e0f2fe;font-weight:700;display:flex;align-items:center;justify-content:center;gap:0.4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Classical%20building/3D/classical_building_3d.png" alt="" width="16" height="16" style="object-fit:contain;flex-shrink:0;" />
+              <span style="overflow:hidden;text-overflow:ellipsis;">${this.esc(activeInst?.name || matchedSubj?.name || 'Estudiante MENTIX')}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:0.2rem 0;">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:3px;border-right:1px solid rgba(148,163,184,0.16);padding:0.2rem 0.25rem;">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Star/3D/star_3d.png" alt="" width="24" height="24" style="object-fit:contain;" />
+                <div style="font-size:1.05rem;font-weight:900;color:#ffffff;margin-top:2px;">${jvPoints}</div>
+                <div style="font-size:0.7rem;color:#94a3b8;font-weight:600;">Puntos</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:3px;border-right:1px solid rgba(148,163,184,0.16);padding:0.2rem 0.25rem;">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Trophy/3D/trophy_3d.png" alt="" width="24" height="24" style="object-fit:contain;" />
+                <div style="font-size:1.05rem;font-weight:900;color:#ffffff;margin-top:2px;">${jvCerts}</div>
+                <div style="font-size:0.7rem;color:#94a3b8;font-weight:600;">Logros</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:0.2rem 0.25rem;">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Bar%20chart/3D/bar_chart_3d.png" alt="" width="24" height="24" style="object-fit:contain;" />
+                <div style="font-size:1.05rem;font-weight:900;color:#ffffff;margin-top:2px;">${jvRank}</div>
+                <div style="font-size:0.7rem;color:#94a3b8;font-weight:600;">Ranking</div>
+              </div>
+            </div>
+            <div style="position:relative;overflow:hidden;background:linear-gradient(125deg,#5b21b6 0%,#4338ca 48%,#0284c7 84%,#22d3ee 100%);border:1px solid rgba(167,139,250,0.48);border-radius:16px;padding:1.05rem 1.05rem;color:#ffffff;display:flex;align-items:center;gap:0.75rem;box-shadow:0 8px 24px rgba(56,189,248,0.28);">
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Rocket/3D/rocket_3d.png" alt="" width="40" height="40" style="object-fit:contain;flex-shrink:0;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.35));position:relative;z-index:2;" />
+              <div style="font-weight:850;font-size:0.9rem;line-height:1.3;position:relative;z-index:2;max-width:135px;">¡Tú puedes llegar más lejos!</div>
+              <svg viewBox="0 0 90 54" width="84" height="50" style="position:absolute;right:-4px;bottom:-4px;opacity:0.65;pointer-events:none;z-index:1;">
+                <path d="M6 48 L30 28 L46 36 L78 8 M62 8 L78 8 L78 24" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+
+          <div style="background:linear-gradient(180deg,#151538 0%,#0f1029 100%);border:1.5px solid rgba(139,92,246,0.34);border-radius:18px;padding:1.05rem 1.1rem;box-shadow:0 10px 26px rgba(2,6,23,0.48);">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.85rem;">
+              <div style="font-weight:900;font-size:0.96rem;color:#ffffff;">Actividad Reciente</div>
+              <button type="button" onclick="window.InstitutionalExamView.setTab('history')" style="background:none;border:none;color:#38bdf8;font-size:0.76rem;font-weight:750;cursor:pointer;padding:0;">Ver todas →</button>
+            </div>
+            ${jvHist.length === 0 ? `
+              <div style="padding:0.75rem 0.6rem;border-radius:12px;background:rgba(30,41,59,0.42);border:1px dashed rgba(139,92,246,0.28);font-size:0.78rem;color:#94a3b8;line-height:1.45;text-align:center;">
+                Presenta una evaluación para registrar tu avance aquí.
+              </div>
+            ` : jvHist.slice(0, 3).map(h => `
+              <div style="padding:0.55rem 0;border-bottom:1px solid rgba(148,163,184,0.12);font-size:0.78rem;display:flex;align-items:center;gap:0.65rem;">
+                <span style="width:28px;height:28px;border-radius:50%;background:rgba(16,185,129,0.2);border:1px solid rgba(52,211,153,0.4);color:#34d399;display:inline-flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:900;flex-shrink:0;">✓</span>
+                <div style="min-width:0;flex:1;">
+                  <div style="font-weight:800;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Examen completado</div>
+                  <div style="color:#38bdf8;font-weight:700;font-size:0.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${this.esc(h.title || 'Evaluación')}</div>
+                </div>
+                <span style="font-size:0.7rem;color:#94a3b8;font-weight:700;white-space:nowrap;">${h.pct || 0}%</span>
+              </div>
+            `).join('')}
+          </div>
+
+          <div style="position:relative;overflow:hidden;min-height:126px;background:radial-gradient(circle at 22% 55%,rgba(168,85,247,0.52),transparent 58%),linear-gradient(125deg,#0b0e2e 0%,#1e1554 52%,#4c1d95 85%,#6d28d9 100%);border:1.5px solid rgba(139,92,246,0.48);border-radius:18px;padding:1.1rem 1.15rem;display:flex;align-items:center;gap:0.95rem;box-shadow:0 12px 30px rgba(2,6,23,0.55);">
+            <div style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;">
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Trophy/3D/trophy_3d.png" alt="" width="64" height="64" style="object-fit:contain;filter:drop-shadow(0 0 18px rgba(251,191,36,0.7));position:relative;z-index:2;" />
+              <div style="width:54px;height:10px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(168,85,247,0.85) 0%,rgba(56,189,248,0.25) 65%,transparent 100%);margin-top:-4px;z-index:1;"></div>
+            </div>
+            <div style="font-size:0.95rem;font-weight:900;color:#ffffff;line-height:1.32;text-shadow:0 2px 10px rgba(0,0,0,0.65);position:relative;z-index:2;">Grandes logros comienzan con un solo examen</div>
+          </div>
+        </aside>
+        ` : ''}
       </div>
     `;
   },
@@ -1533,16 +2635,36 @@ window.InstitutionalExamView = {
     const letters = ['A', 'B', 'C', 'D'];
     const isLast = this.currentIndex === total - 1;
     return `
+      <style>
+        html, body, .ieval-shell, .ieval-juvenil-shell, .ieval-main, #view-game { background: #f4f6fb !important; background-image: none !important; color: #0f172a !important; font-family: 'Inter', system-ui, -apple-system, sans-serif !important; -webkit-font-smoothing: antialiased !important; text-rendering: optimizeLegibility !important; }
+        .ieval-shell, .ieval-juvenil-shell, .ieval-main { max-width: none !important; width: 100% !important; padding: 1rem 2rem !important; box-sizing: border-box !important; }
+        .ieval-grid, .ieval-juvenil-shell .ieval-grid { grid-template-columns: 1fr 370px !important; gap: 2rem !important; max-width: none !important; width: 100% !important; margin: 0 auto !important; }
+        .ieval-card, .ieval-juvenil-shell .ieval-card { background: #ffffff !important; border: 1.5px solid #e2e8f0 !important; color: #0f172a !important; padding: 2.6rem 3rem !important; box-shadow: 0 8px 26px rgba(15,23,42,0.06) !important; border-radius: 22px !important; }
+        .ieval-card h3, .ieval-juvenil-shell .ieval-card h3 { color: #0f172a !important; font-size: 1.65rem !important; font-weight: 850 !important; line-height: 1.42 !important; }
+        .ieval-card p, .ieval-juvenil-shell .ieval-card p { color: #334155 !important; font-size: 1.12rem !important; }
+        .ieval-option, .ieval-juvenil-shell .ieval-option { background: #f8fafc !important; color: #0f172a !important; border: 1.5px solid #cbd5e1 !important; padding: 1.4rem 1.7rem !important; font-size: 1.2rem !important; font-weight: 600 !important; border-radius: 16px !important; }
+        .ieval-option strong, .ieval-juvenil-shell .ieval-option strong { color: #1e1b4b !important; }
+        .ieval-option span, .ieval-juvenil-shell .ieval-option span { color: #0f172a !important; }
+        .ieval-option:hover, .ieval-juvenil-shell .ieval-option:hover { background: #eef2ff !important; border-color: #6366f1 !important; }
+        .ieval-option.is-selected, .ieval-juvenil-shell .ieval-option.is-selected { background: #eef2ff !important; border-color: #4f46e5 !important; color: #1e1b4b !important; box-shadow: 0 0 0 3px rgba(79,70,229,0.14) !important; }
+        .ieval-option.is-selected span, .ieval-juvenil-shell .ieval-option.is-selected span { color: #1e1b4b !important; }
+        .ieval-qnum, .ieval-juvenil-shell .ieval-qnum { background: #f8fafc !important; color: #0f172a !important; border: 1.5px solid #cbd5e1 !important; font-weight: 800 !important; min-height: 48px !important; font-size: 1.05rem !important; }
+        .ieval-qnum.is-current, .ieval-juvenil-shell .ieval-qnum.is-current { border-color: #4f46e5 !important; background: #eef2ff !important; color: #4338ca !important; }
+        .ieval-qnum.is-answered, .ieval-juvenil-shell .ieval-qnum.is-answered { background: #10b981 !important; border-color: #059669 !important; color: #ffffff !important; }
+        .ieval-btn-next, .ieval-btn-finish { color: #ffffff !important; font-weight: 800 !important; padding: 1rem 2.1rem !important; font-size: 1.1rem !important; }
+        .ieval-btn-prev { color: #0f172a !important; font-weight: 700 !important; background: #f1f5f9 !important; border: 1.5px solid #cbd5e1 !important; padding: 1rem 1.85rem !important; font-size: 1.06rem !important; }
+        .ieval-btn-prev:disabled { color: #94a3b8 !important; background: #f8fafc !important; }
+      </style>
       <div class="ieval-grid">
-        <section class="ieval-card">
+        <section class="ieval-card" style="background:#ffffff !important;border:1.5px solid #e2e8f0 !important;color:#0f172a !important;box-shadow:0 8px 26px rgba(15,23,42,0.06) !important;">
           ${!q ? '' : `
             <!-- Enunciado de la Pregunta -->
-            <div style="display:flex; align-items:flex-start; gap:0.9rem; margin-bottom:1.35rem;">
-              <div style="width:38px; height:38px; border-radius:50%; background:#ede9fe; color:#4f46e5; font-weight:950; font-size:1rem; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <div style="display:flex; align-items:flex-start; gap:1rem; margin-bottom:1.65rem;">
+              <div style="width:44px; height:44px; border-radius:50%; background:#ede9fe; color:#4f46e5 !important; font-weight:950; font-size:1.15rem; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
                 ${this.currentIndex + 1}
               </div>
               <div style="flex:1; min-width:0;">
-                <h3 style="margin:0; font-size:1.18rem; font-weight:850; color:#0f172a; line-height:1.45;">
+                <h3 style="margin:0; font-size:1.65rem !important; font-weight:850 !important; color:#0f172a !important; -webkit-text-fill-color:#0f172a !important; line-height:1.42 !important;">
                   ${this.esc(q.text)}
                 </h3>
                 ${q.image ? `<img src="${this.esc(q.image)}" alt="" style="max-width:100%; max-height:240px; border-radius:14px; margin-top:0.85rem; border:1px solid #e2e8f0;" />` : ''}
@@ -1596,52 +2718,82 @@ window.InstitutionalExamView = {
 
         <!-- Columna Derecha: Tiempo, Progreso y Navegación -->
         <aside style="display:flex; flex-direction:column; gap:1rem;">
-          <!-- Tiempo Restante (Temporizador Circular Neón) -->
-          <div class="ieval-card" style="padding:1.15rem 1.25rem; background:radial-gradient(circle at 30% 20%, #09357a 0%, #031333 75%, #01091b 100%); border:1.5px solid rgba(56,189,248,0.45); color:#ffffff; display:flex; flex-direction:column; align-items:center; gap:0.75rem; position:relative; box-shadow:0 12px 30px rgba(3,19,51,0.3);">
-            <div style="width:100%; display:flex; align-items:center; justify-content:space-between;">
-              <span style="font-size:0.76rem; font-weight:850; color:#7dd3fc; text-transform:uppercase; letter-spacing:0.6px;">Tiempo restante</span>
-              <button
-                type="button"
-                onclick="window.InstitutionalExamView.togglePause()"
-                title="${this.isPaused ? 'Reanudar' : 'Pausar'}"
-                style="width:34px; height:34px; border-radius:10px; border:1.5px solid rgba(56,189,248,0.45); background:rgba(255,255,255,0.1); color:#ffffff; font-weight:900; cursor:pointer; font-size:0.88rem;"
-              >
-                ${this.isPaused ? '▶' : '⏸'}
-              </button>
-            </div>
-            ${(() => {
-              const r = 46;
-              const circ = 2 * Math.PI * r;
-              const pct = this.totalSeconds > 0 ? Math.max(0, Math.min(1, this.secondsLeft / this.totalSeconds)) : 1;
-              const offset = circ * (1 - pct);
-              return `
-                <div style="position:relative; width:114px; height:114px; display:flex; align-items:center; justify-content:center;">
-                  <svg viewBox="0 0 110 110" width="114" height="114" style="position:absolute; inset:0; transform:rotate(-90deg); overflow:visible;">
-                    <circle cx="55" cy="55" r="${r}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6"/>
-                    <circle id="inst-eval-timer-ring" cx="55" cy="55" r="${r}" fill="none" stroke="#00e5ff" stroke-width="6.5" stroke-linecap="round"
-                      stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"
-                      style="filter:drop-shadow(0 0 8px rgba(0,229,255,0.8)); transition:stroke-dashoffset 0.5s linear;"/>
-                  </svg>
-                  <div style="position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; text-align:center;">
-                    <svg viewBox="0 0 24 24" width="20" height="20" style="margin-bottom:2px; filter:drop-shadow(0 0 6px rgba(0,229,255,0.75));">
-                      <path d="M6 2h12v3.2c0 1.8-.9 3.4-2.4 4.4L13.5 11l2.1 1.4c1.5 1 2.4 2.6 2.4 4.4V20H6v-3.2c0-1.8.9-3.4 2.4-4.4L10.5 11 8.4 9.6C6.9 8.6 6 7 6 5.2V2z" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
-                      <path d="M8.5 5h7L12 8.8 8.5 5zm0 13.5L12 15l3.5 3.5h-7z" fill="#00e5ff"/>
-                    </svg>
-                    <div id="inst-eval-timer-text" style="font-size:1.32rem; font-weight:950; color:#ffffff; line-height:1; font-variant-numeric:tabular-nums; text-shadow:0 2px 10px rgba(0,229,255,0.5);">
-                      ${this.formatTime(this.secondsLeft)}
-                    </div>
-                    <div style="width:38px; height:2px; margin-top:4px; border-radius:999px; background:linear-gradient(90deg, transparent, #00e5ff, transparent); box-shadow:0 0 6px rgba(0,229,255,0.8);"></div>
+          <!-- Tiempo Restante (Flip-Clock 3D Premium Aprobado) -->
+          <div style="padding:2px; border-radius:24px; background:linear-gradient(135deg,#a78bfa 0%,#818cf8 45%,#38bdf8 100%); box-shadow:0 14px 34px rgba(79,70,229,0.12);">
+            <div class="ieval-card" style="padding:1.35rem 1.4rem !important; background:#ffffff !important; border:none !important; color:#0f172a !important; display:flex; flex-direction:column; gap:1.1rem; position:relative; box-shadow:none !important; border-radius:22px !important;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:0.65rem;">
+                <div style="display:flex; align-items:center; gap:0.55rem; min-width:0;">
+                  <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Stopwatch/3D/stopwatch_3d.png" alt="" width="28" height="28" style="object-fit:contain; flex-shrink:0;" />
+                  <div style="display:flex; flex-direction:column; gap:2px; min-width:0;">
+                    <span style="font-size:0.78rem; font-weight:950; color:#0f172a !important; text-transform:uppercase; letter-spacing:0.05em; line-height:1.1; white-space:nowrap;">Tiempo restante</span>
+                    <span style="display:inline-flex; align-items:center; gap:0.3rem; width:fit-content; padding:0.14rem 0.5rem; border-radius:999px; background:${this.isPaused ? '#fef3c7' : '#dcfce7'}; font-size:0.62rem; font-weight:900; color:${this.isPaused ? '#92400e' : '#047857'} !important; text-transform:uppercase; letter-spacing:0.04em; white-space:nowrap;">
+                      <span style="width:6px; height:6px; border-radius:50%; background:${this.isPaused ? '#f59e0b' : '#10b981'}; display:inline-block;"></span>
+                      ${this.isPaused ? 'En pausa' : 'En vivo'}
+                    </span>
                   </div>
                 </div>
-              `;
-            })()}
+                <button
+                  type="button"
+                  onclick="window.InstitutionalExamView.togglePause()"
+                  title="${this.isPaused ? 'Reanudar' : 'Pausar'}"
+                  style="padding:0.42rem 0.9rem; border-radius:999px; border:1.5px solid #e2e8f0; background:#f8fafc; color:#0f172a; font-weight:800; cursor:pointer; font-size:0.76rem; white-space:nowrap; flex-shrink:0; transition:all 0.15s ease;"
+                >
+                  ${this.isPaused ? '▶ Seguir' : '⏸ Pausar'}
+                </button>
+              </div>
+              ${(() => {
+                const mm = String(Math.floor(this.secondsLeft / 60)).padStart(2, '0');
+                const ss = String(this.secondsLeft % 60).padStart(2, '0');
+                const pct = this.totalSeconds > 0 ? Math.max(0, Math.min(100, Math.round((this.secondsLeft / this.totalSeconds) * 100))) : 100;
+                const statusLabel = this.isPaused ? 'En pausa' : (pct <= 20 ? 'Últimos minutos' : 'Tiempo activo');
+                const statusColor = this.isPaused ? '#d97706' : (pct <= 20 ? '#dc2626' : '#059669');
+                return `
+                  <div id="inst-eval-timer-text" style="display:none;">${this.formatTime(this.secondsLeft)}</div>
+                  <div style="display:flex; align-items:center; justify-content:center; gap:0.65rem;">
+                    <div style="position:relative; flex:1; height:112px; border-radius:18px; background:linear-gradient(160deg,#4338ca 0%,#6366f1 42%,#9333ea 100%); border:1.5px solid rgba(196,181,253,0.45); display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 12px 24px rgba(99,102,241,0.34), inset 0 2px 3px rgba(255,255,255,0.35); overflow:hidden;">
+                      <span style="position:absolute; left:0; right:0; top:0; height:48%; background:linear-gradient(180deg,rgba(255,255,255,0.22) 0%,rgba(255,255,255,0.04) 100%); pointer-events:none;"></span>
+                      <span style="position:absolute; left:0; right:0; top:50%; height:1.5px; background:rgba(15,23,42,0.2); pointer-events:none;"></span>
+                      <span style="position:absolute; left:-3px; top:calc(50% - 7px); width:7px; height:14px; border-radius:4px; background:rgba(30,27,75,0.35);"></span>
+                      <span style="position:absolute; right:-3px; top:calc(50% - 7px); width:7px; height:14px; border-radius:4px; background:rgba(30,27,75,0.35);"></span>
+                      <span id="inst-eval-timer-min" style="font-size:3.1rem; font-weight:950; color:#ffffff !important; line-height:0.95; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; position:relative; z-index:2; text-shadow:0 3px 10px rgba(0,0,0,0.22);">${mm}</span>
+                      <span style="font-size:0.68rem; font-weight:850; color:rgba(255,255,255,0.88) !important; text-transform:uppercase; letter-spacing:0.14em; margin-top:4px; position:relative; z-index:2;">Min</span>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:12px; align-items:center; justify-content:center;">
+                      <span style="width:9px; height:9px; border-radius:50%; background:linear-gradient(135deg,#6366f1,#38bdf8); box-shadow:0 0 8px rgba(99,102,241,0.45);"></span>
+                      <span style="width:9px; height:9px; border-radius:50%; background:linear-gradient(135deg,#6366f1,#38bdf8); box-shadow:0 0 8px rgba(56,189,248,0.45);"></span>
+                    </div>
+                    <div style="position:relative; flex:1; height:112px; border-radius:18px; background:linear-gradient(160deg,#0369a1 0%,#0284c7 45%,#06b6d4 100%); border:1.5px solid rgba(186,230,253,0.45); display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 12px 24px rgba(2,132,199,0.34), inset 0 2px 3px rgba(255,255,255,0.35); overflow:hidden;">
+                      <span style="position:absolute; left:0; right:0; top:0; height:48%; background:linear-gradient(180deg,rgba(255,255,255,0.22) 0%,rgba(255,255,255,0.04) 100%); pointer-events:none;"></span>
+                      <span style="position:absolute; left:0; right:0; top:50%; height:1.5px; background:rgba(15,23,42,0.2); pointer-events:none;"></span>
+                      <span style="position:absolute; left:-3px; top:calc(50% - 7px); width:7px; height:14px; border-radius:4px; background:rgba(12,74,110,0.35);"></span>
+                      <span style="position:absolute; right:-3px; top:calc(50% - 7px); width:7px; height:14px; border-radius:4px; background:rgba(12,74,110,0.35);"></span>
+                      <span id="inst-eval-timer-sec" style="font-size:3.1rem; font-weight:950; color:#ffffff !important; line-height:0.95; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; position:relative; z-index:2; text-shadow:0 3px 10px rgba(0,0,0,0.22);">${ss}</span>
+                      <span style="font-size:0.68rem; font-weight:850; color:rgba(255,255,255,0.88) !important; text-transform:uppercase; letter-spacing:0.14em; margin-top:4px; position:relative; z-index:2;">Seg</span>
+                    </div>
+                  </div>
+                  <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                    <div style="position:relative; width:100%; height:9px; border-radius:999px; background:#eef2ff;">
+                      <div id="inst-eval-timer-bar" style="width:${pct}%; height:100%; background:linear-gradient(90deg,#7c3aed 0%,#2563eb 52%,#06b6d4 100%); border-radius:999px; transition:width 0.5s linear;"></div>
+                      <span id="inst-eval-timer-dot" style="position:absolute; top:50%; left:calc(${Math.max(2, Math.min(97, pct))}% - 8px); transform:translateY(-50%); width:16px; height:16px; border-radius:50%; background:#06b6d4; border:3px solid #ffffff; box-shadow:0 0 10px rgba(6,182,212,0.75); transition:left 0.5s linear;"></span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.74rem; font-weight:750;">
+                      <span id="inst-eval-timer-pct" style="color:#64748b !important;">${pct}% restante</span>
+                      <span style="display:inline-flex; align-items:center; gap:0.32rem; color:${statusColor} !important;">
+                        <span style="width:7px; height:7px; border-radius:50%; background:${statusColor}; display:inline-block;"></span>
+                        ${statusLabel}
+                      </span>
+                    </div>
+                  </div>
+                `;
+              })()}
+            </div>
           </div>
 
           <!-- Progreso General -->
-          <div class="ieval-card" style="padding:1.15rem 1.25rem;">
+          <div class="ieval-card" style="padding:1.15rem 1.25rem;background:#ffffff !important;border:1.5px solid #e2e8f0 !important;color:#0f172a !important;box-shadow:0 8px 26px rgba(15,23,42,0.06) !important;">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.6rem;">
-              <span style="font-size:0.88rem; font-weight:900; color:#0f172a;">Progreso general</span>
-              <span style="font-size:0.78rem; font-weight:800; color:#64748b;">${answeredCount} de ${total} preguntas</span>
+              <span style="font-size:0.88rem; font-weight:900; color:#0f172a !important;">Progreso general</span>
+              <span style="font-size:0.78rem; font-weight:800; color:#475569 !important;">${answeredCount} de ${total} preguntas</span>
             </div>
             <div style="width:100%; height:9px; border-radius:999px; background:#e2e8f0; overflow:hidden;">
               <div style="width:${answeredPct}%; height:100%; background:linear-gradient(90deg,#10b981,#34d399); border-radius:999px; transition:width 0.25s ease;"></div>
@@ -1649,8 +2801,8 @@ window.InstitutionalExamView = {
           </div>
 
           <!-- Navegación de Preguntas -->
-          <div class="ieval-card" style="padding:1.15rem 1.25rem;">
-            <div style="font-size:0.9rem; font-weight:900; color:#0f172a; margin-bottom:0.85rem;">
+          <div class="ieval-card" style="padding:1.15rem 1.25rem;background:#ffffff !important;border:1.5px solid #e2e8f0 !important;color:#0f172a !important;box-shadow:0 8px 26px rgba(15,23,42,0.06) !important;">
+            <div style="font-size:0.9rem; font-weight:900; color:#0f172a !important; margin-bottom:0.85rem;">
               Navegación de preguntas
             </div>
             <div class="ieval-qnav-grid" style="margin-bottom:0.95rem;">
@@ -1699,6 +2851,210 @@ window.InstitutionalExamView = {
     const gapPct = Math.max(0, goalPct - avgPct);
     const errPct = totalQuestions > 0 ? Math.round((totalErrors / totalQuestions) * 100) : 0;
     const corPct = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
+
+    if (this._isMatureRender) {
+      const esc = (s) => this.esc(s);
+      const chrono = allResults.slice().reverse().slice(-8);
+      const grade5 = ((avgPct / 100) * 5).toFixed(1);
+      const chartW = 560, chartH = 232, padL = 42, padR = 24, padT = 22, padB = 34;
+      const plotW = chartW - padL - padR;
+      const plotH = chartH - padT - padB;
+      const barStep = chrono.length > 0 ? (plotW / chrono.length) : plotW;
+      const barW = Math.min(44, Math.max(18, barStep * 0.48));
+      const pts = chrono.map((h, i) => {
+        const cx = padL + barStep * i + barStep / 2;
+        const p = Math.min(100, Math.max(0, Number(h.pct || 0)));
+        const y = padT + plotH - (p / 100) * plotH;
+        const bh = Math.max(4, (p / 100) * plotH);
+        return { cx, y, bh, p, label: `Eval ${i + 1}`, title: h.examTitle || 'Evaluación' };
+      });
+      const goalY = padT + plotH - (Math.min(100, Math.max(0, goalPct)) / 100) * plotH;
+      const splinePath = pts.length > 1
+        ? pts.reduce((acc, pt, i) => {
+            if (i === 0) return `M${pt.cx.toFixed(1)},${pt.y.toFixed(1)}`;
+            const prev = pts[i - 1];
+            const mx = ((prev.cx + pt.cx) / 2).toFixed(1);
+            return `${acc} C${mx},${prev.y.toFixed(1)} ${mx},${pt.y.toFixed(1)} ${pt.cx.toFixed(1)},${pt.y.toFixed(1)}`;
+          }, '')
+        : '';
+      // 240-degree executive arc gauge (radius 56, center 80,82)
+      const gR = 56, gCx = 80, gCy = 82;
+      const arcSpan = 240;
+      const startDeg = 150;
+      const polar = (deg, r = gR) => {
+        const rad = (deg * Math.PI) / 180;
+        return [gCx + r * Math.cos(rad), gCy + r * Math.sin(rad)];
+      };
+      const arcPath = (pctVal) => {
+        const clamped = Math.min(100, Math.max(0.5, pctVal));
+        const endDeg = startDeg + (clamped / 100) * arcSpan;
+        const [x1, y1] = polar(startDeg);
+        const [x2, y2] = polar(endDeg);
+        const large = ((clamped / 100) * arcSpan) > 180 ? 1 : 0;
+        return `M${x1.toFixed(1)},${y1.toFixed(1)} A${gR},${gR} 0 ${large} 1 ${x2.toFixed(1)},${y2.toFixed(1)}`;
+      };
+      const gaugeTicks = [0, 20, 40, 60, 80, 100].map(v => {
+        const d = startDeg + (v / 100) * arcSpan;
+        const [ix, iy] = polar(d, gR - 10);
+        const [ox, oy] = polar(d, gR - 5);
+        return `<line x1="${ix.toFixed(1)}" y1="${iy.toFixed(1)}" x2="${ox.toFixed(1)}" y2="${oy.toFixed(1)}" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/>`;
+      }).join('');
+      return `
+        <div style="display:flex;flex-direction:column;gap:1.15rem;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;">
+            <div style="background:#ffffff;border:1px solid #dbe3ee;border-top:3px solid #1e3a5f;border-radius:12px;padding:1.15rem 1.25rem;box-shadow:0 2px 8px rgba(30,58,95,0.04);">
+              <div style="font-size:0.7rem;font-weight:750;color:#64748b;text-transform:uppercase;letter-spacing:0.07em;">Promedio General</div>
+              <div style="font-size:1.75rem;font-weight:900;color:#0f172a;margin-top:4px;line-height:1.1;">${grade5} <span style="font-size:0.88rem;color:#64748b;font-weight:600;">/ 5.0</span></div>
+              <div style="font-size:0.76rem;color:#475569;margin-top:4px;">Equivalente a ${avgPct}%</div>
+            </div>
+            <div style="background:#ffffff;border:1px solid #dbe3ee;border-top:3px solid #2563eb;border-radius:12px;padding:1.15rem 1.25rem;box-shadow:0 2px 8px rgba(30,58,95,0.04);">
+              <div style="font-size:0.7rem;font-weight:750;color:#64748b;text-transform:uppercase;letter-spacing:0.07em;">Evaluaciones</div>
+              <div style="font-size:1.75rem;font-weight:900;color:#0f172a;margin-top:4px;line-height:1.1;">${totalExams}</div>
+              <div style="font-size:0.76rem;color:#475569;margin-top:4px;">${inProg.length} en curso</div>
+            </div>
+            <div style="background:#ffffff;border:1px solid #dbe3ee;border-top:3px solid #0d9488;border-radius:12px;padding:1.15rem 1.25rem;box-shadow:0 2px 8px rgba(30,58,95,0.04);">
+              <div style="font-size:0.7rem;font-weight:750;color:#64748b;text-transform:uppercase;letter-spacing:0.07em;">Precisión Global</div>
+              <div style="font-size:1.75rem;font-weight:900;color:#0f172a;margin-top:4px;line-height:1.1;">${corPct}%</div>
+              <div style="font-size:0.76rem;color:#475569;margin-top:4px;">${totalCorrect} de ${totalQuestions} ítems</div>
+            </div>
+            <div style="background:#ffffff;border:1px solid #dbe3ee;border-top:3px solid #334155;border-radius:12px;padding:1.15rem 1.25rem;box-shadow:0 2px 8px rgba(30,58,95,0.04);">
+              <div style="font-size:0.7rem;font-weight:750;color:#64748b;text-transform:uppercase;letter-spacing:0.07em;">Mejor Resultado</div>
+              <div style="font-size:1.75rem;font-weight:900;color:#0f172a;margin-top:4px;line-height:1.1;">${bestPct}%</div>
+              <div style="font-size:0.76rem;color:#475569;margin-top:4px;">Meta institucional: ${goalPct}%</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr);gap:1.15rem;">
+            <div style="background:#ffffff;border:1px solid #dbe3ee;border-radius:14px;padding:1.35rem 1.5rem;box-shadow:0 4px 16px rgba(30,58,95,0.06);">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.9rem;">
+                <div>
+                  <div style="font-size:1.02rem;font-weight:850;color:#0f172a;letter-spacing:-0.015em;">Trayectoria Académica · Barras & Tendencia</div>
+                  <div style="font-size:0.76rem;color:#64748b;">Comparativa por evaluación frente a la meta institucional (${goalPct}%)</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.65rem;font-size:0.7rem;font-weight:750;color:#475569;">
+                  <span style="display:inline-flex;align-items:center;gap:0.3rem;"><span style="width:9px;height:9px;border-radius:2px;background:#2563eb;display:inline-block;"></span>Nota</span>
+                  <span style="display:inline-flex;align-items:center;gap:0.3rem;"><span style="width:12px;height:2.5px;background:#0d9488;display:inline-block;border-radius:2px;"></span>Tendencia</span>
+                  <span style="display:inline-flex;align-items:center;gap:0.3rem;"><span style="width:12px;height:0;border-top:2px dashed #f59e0b;display:inline-block;"></span>Meta</span>
+                </div>
+              </div>
+              ${pts.length === 0 ? `<div style="padding:3.2rem 1rem;text-align:center;color:#64748b;font-size:0.86rem;">Aún no hay evaluaciones finalizadas para graficar.</div>` : `
+                <svg viewBox="0 0 ${chartW} ${chartH}" style="width:100%;height:auto;display:block;">
+                  <defs>
+                    <linearGradient id="matureBarGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#2563eb"/>
+                      <stop offset="100%" stop-color="#1e3a5f"/>
+                    </linearGradient>
+                    <linearGradient id="matureBarLow" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#94a3b8"/>
+                      <stop offset="100%" stop-color="#64748b"/>
+                    </linearGradient>
+                  </defs>
+                  ${[0, 25, 50, 75, 100].map(v => {
+                    const gy = (padT + plotH - (v / 100) * plotH).toFixed(1);
+                    return `
+                      <line x1="${padL}" y1="${gy}" x2="${chartW - padR}" y2="${gy}" stroke="#edf2f7" stroke-width="1"/>
+                      <text x="${padL - 8}" y="${Number(gy) + 4}" text-anchor="end" fill="#64748b" font-size="10.5" font-weight="650">${v}%</text>
+                    `;
+                  }).join('')}
+                  <line x1="${padL}" y1="${goalY.toFixed(1)}" x2="${chartW - padR}" y2="${goalY.toFixed(1)}" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="5 4"/>
+                  <rect x="${(chartW - padR - 64).toFixed(1)}" y="${(goalY - 11).toFixed(1)}" width="62" height="17" rx="4" fill="#fffbeb" stroke="#fcd34d" stroke-width="1"/>
+                  <text x="${(chartW - padR - 33).toFixed(1)}" y="${(goalY + 1).toFixed(1)}" text-anchor="middle" fill="#b45309" font-size="9.5" font-weight="800">Meta ${goalPct}%</text>
+                  ${pts.map(pt => `
+                    <rect x="${(pt.cx - barW / 2).toFixed(1)}" y="${(padT + plotH - pt.bh).toFixed(1)}" width="${barW.toFixed(1)}" height="${pt.bh.toFixed(1)}" rx="7" fill="${pt.p >= 60 ? 'url(#matureBarGrad)' : 'url(#matureBarLow)'}" opacity="0.92"/>
+                  `).join('')}
+                  ${splinePath ? `<path d="${splinePath}" fill="none" stroke="#0d9488" stroke-width="2.8" stroke-linecap="round"/>` : ''}
+                  ${pts.map(pt => `
+                    <circle cx="${pt.cx.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4.5" fill="#ffffff" stroke="#0d9488" stroke-width="2.5"/>
+                    <rect x="${(pt.cx - 19).toFixed(1)}" y="${Math.max(2, pt.y - 24).toFixed(1)}" width="38" height="16" rx="5" fill="#0f172a"/>
+                    <text x="${pt.cx.toFixed(1)}" y="${Math.max(13, pt.y - 13).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800">${pt.p}%</text>
+                    <text x="${pt.cx.toFixed(1)}" y="${chartH - 9}" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="700">${pt.label}</text>
+                  `).join('')}
+                </svg>
+              `}
+            </div>
+
+            <div style="background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);border:1px solid #dbe3ee;border-radius:14px;padding:1.35rem 1.45rem;box-shadow:0 4px 16px rgba(30,58,95,0.06);display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div style="font-size:1.02rem;font-weight:850;color:#0f172a;letter-spacing:-0.015em;">Índice de Precisión</div>
+                <div style="font-size:0.76rem;color:#64748b;">Medidor ejecutivo de dominio académico</div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:center;padding:0.4rem 0;">
+                <svg width="164" height="148" viewBox="0 0 160 144">
+                  <defs>
+                    <linearGradient id="matureGaugeGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#2563eb"/>
+                      <stop offset="100%" stop-color="#0d9488"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="${arcPath(100)}" fill="none" stroke="#e2e8f0" stroke-width="11" stroke-linecap="round"/>
+                  ${corPct > 0 ? `<path d="${arcPath(corPct)}" fill="none" stroke="url(#matureGaugeGrad)" stroke-width="11" stroke-linecap="round"/>` : ''}
+                  ${gaugeTicks}
+                  <text x="80" y="80" text-anchor="middle" fill="#0f172a" font-size="26" font-weight="900">${corPct}%</text>
+                  <text x="80" y="97" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="800" letter-spacing="1.2">PRECISIÓN</text>
+                  <rect x="48" y="109" width="64" height="20" rx="10" fill="#eef2ff" stroke="#c7d2fe"/>
+                  <text x="80" y="122" text-anchor="middle" fill="#1e3a5f" font-size="10" font-weight="850">${grade5} / 5.0</text>
+                </svg>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:0.55rem;border-top:1px solid #e2e8f0;padding-top:0.8rem;">
+                <div style="width:100%;height:9px;border-radius:999px;background:#e2e8f0;overflow:hidden;display:flex;">
+                  <div style="width:${corPct}%;height:100%;background:linear-gradient(90deg,#1e3a5f,#0d9488);"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:0.78rem;">
+                  <span style="color:#0f172a;font-weight:750;">Aciertos: <strong style="color:#0d9488;">${totalCorrect}</strong></span>
+                  <span style="color:#64748b;font-weight:650;">Por reforzar: <strong style="color:#334155;">${totalErrors}</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="background:#ffffff;border:1px solid #dbe3ee;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(15,23,42,0.04);">
+            <div style="padding:1.05rem 1.4rem;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
+              <div style="font-size:0.98rem;font-weight:800;color:#0f172a;">Registro Detallado por Evaluación</div>
+              <span style="font-size:0.76rem;color:#64748b;font-weight:600;">${allResults.length} registros</span>
+            </div>
+            ${allResults.length === 0 ? `<div style="padding:2rem;text-align:center;color:#64748b;font-size:0.86rem;">Sin evaluaciones registradas todavía.</div>` : `
+              <div style="overflow-x:auto;">
+                <table style="width:100%;border-collapse:collapse;font-size:0.84rem;text-align:left;">
+                  <thead>
+                    <tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;color:#475569;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;">
+                      <th style="padding:0.75rem 1.25rem;font-weight:750;">Evaluación</th>
+                      <th style="padding:0.75rem 1rem;font-weight:750;">Asignatura</th>
+                      <th style="padding:0.75rem 1rem;font-weight:750;">Aciertos</th>
+                      <th style="padding:0.75rem 1rem;font-weight:750;min-width:150px;">Rendimiento</th>
+                      <th style="padding:0.75rem 1.25rem;font-weight:750;text-align:right;">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${allResults.map(h => {
+                      const p = Math.min(100, Math.max(0, Number(h.pct || 0)));
+                      const st = p >= 80 ? ['Sobresaliente', '#0f766e', '#f0fdfa', '#99f6e4'] : (p >= 60 ? ['Aprobado', '#1d4ed8', '#eff6ff', '#bfdbfe'] : ['Por mejorar', '#b91c1c', '#fef2f2', '#fecaca']);
+                      return `
+                        <tr style="border-bottom:1px solid #f1f5f9;">
+                          <td style="padding:0.85rem 1.25rem;font-weight:750;color:#0f172a;">${esc(h.examTitle || 'Evaluación')}</td>
+                          <td style="padding:0.85rem 1rem;color:#475569;">${esc(h.groupName || 'General')}</td>
+                          <td style="padding:0.85rem 1rem;color:#334155;font-weight:650;">${Number(h.correct || 0)} / ${Number(h.total || 0)}</td>
+                          <td style="padding:0.85rem 1rem;">
+                            <div style="display:flex;align-items:center;gap:0.6rem;">
+                              <div style="flex:1;height:6px;border-radius:999px;background:#e2e8f0;overflow:hidden;">
+                                <div style="width:${p}%;height:100%;background:${p >= 60 ? '#1e3a5f' : '#dc2626'};"></div>
+                              </div>
+                              <span style="font-weight:800;color:#0f172a;min-width:36px;">${p}%</span>
+                            </div>
+                          </td>
+                          <td style="padding:0.85rem 1.25rem;text-align:right;">
+                            <span style="padding:0.2rem 0.65rem;border-radius:6px;background:${st[2]};border:1px solid ${st[3]};color:${st[1]};font-size:0.72rem;font-weight:750;">${st[0]}</span>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
 
     const assignedExams = Array.isArray(this.availableExams) ? this.availableExams : [];
     const doneIds = new Set(allResults.map(r => String(r.examId || '')));
@@ -1932,20 +3288,23 @@ window.InstitutionalExamView = {
 
   renderInvitationsTab() {
     setTimeout(() => this.loadPendingInvitations(), 0);
+    const initialListHtml = this._cachedInvitationsHtml
+      || `<div style="padding:2rem; text-align:center; color:#94a3b8; font-size:0.9rem;">Consultando invitaciones pendientes...</div>`;
     return `
-      <div class="ieval-card" style="max-width:760px; margin:0 auto;">
-        <div style="display:flex; align-items:center; gap:12px; margin-bottom:1.25rem;">
-          <div style="width:46px; height:46px; border-radius:14px; background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-            ${this.navIcon('mail')}
+      <div style="width:100%; box-sizing:border-box; background:linear-gradient(160deg,#151738 0%,#0b0e24 100%); border:1.5px solid rgba(129,140,248,0.34); border-radius:20px; padding:1.5rem 1.7rem; color:#f8fafc; box-shadow:0 14px 36px rgba(2,6,23,0.48);">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; padding-bottom:1.1rem; margin-bottom:1.3rem; border-bottom:1px solid rgba(148,163,184,0.16);">
+          <div style="display:flex; align-items:center; gap:0.9rem;">
+            <div style="width:48px; height:48px; border-radius:14px; background:rgba(129,140,248,0.16); border:1px solid rgba(129,140,248,0.42); color:#a5b4fc; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div>
+              <h2 style="margin:0; font-size:1.25rem; font-weight:900; color:#ffffff;">Invitaciones Académicas</h2>
+              <p style="margin:3px 0 0; color:#94a3b8; font-size:0.86rem;">Revisa y gestiona las invitaciones formales enviadas por tus docentes o institución.</p>
+            </div>
           </div>
-          <div>
-            <h2 style="margin:0; font-size:1.35rem; font-weight:800; color:#0f172a;">Invitaciones a asignaturas</h2>
-            <p style="margin:2px 0 0; color:#64748b; font-size:0.92rem;">Acepta o rechaza las invitaciones enviadas por tus docentes.</p>
-          </div>
+          <button type="button" onclick="window.InstitutionalExamView.loadPendingInvitations()" style="padding:0.46rem 1rem; border-radius:999px; border:1px solid rgba(129,140,248,0.4); background:rgba(15,23,42,0.72); color:#c7d2fe; font-size:0.78rem; font-weight:750; cursor:pointer;">↻ Actualizar</button>
         </div>
-        <div id="ieval-invitations-list">
-          <div style="padding:1.5rem; text-align:center; color:#64748b;">⏳ Cargando invitaciones...</div>
-        </div>
+        <div id="ieval-invitations-list">${initialListHtml}</div>
       </div>
     `;
   },
@@ -1953,51 +3312,109 @@ window.InstitutionalExamView = {
   async loadPendingInvitations() {
     const listEl = document.getElementById('ieval-invitations-list');
     if (!listEl) return;
+    const emptyHtml = `
+      <div style="padding:2.6rem 1.5rem; text-align:center; border-radius:16px; background:rgba(15,23,42,0.55); border:1px dashed rgba(129,140,248,0.3); display:flex; flex-direction:column; align-items:center; gap:0.75rem;">
+        <div style="width:62px; height:62px; border-radius:18px; background:rgba(129,140,248,0.12); border:1px solid rgba(129,140,248,0.32); color:#818cf8; display:flex; align-items:center; justify-content:center;">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.9"/><path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div style="font-size:1.05rem; font-weight:850; color:#f8fafc;">Sin invitaciones pendientes</div>
+        <div style="font-size:0.84rem; color:#94a3b8; max-width:380px; line-height:1.45;">Cuando un docente o administrador te invite a una nueva asignatura, aparecerá aquí para que puedas aceptarla o rechazarla.</div>
+      </div>`;
     const u = window.appState?.currentUser || {};
     const email = String(u.email || '').toLowerCase().trim();
     if (!email || !window.supabaseService?.client) {
-      listEl.innerHTML = `<div style="padding:1.5rem; text-align:center; color:#64748b;">📭 No tienes invitaciones pendientes por ahora.</div>`;
+      listEl.innerHTML = emptyHtml;
       return;
     }
     try {
-      const { data: invites, error } = await window.supabaseService.client
+      let { data: invites, error } = await window.supabaseService.client
         .from('subject_invitations')
         .select('*')
-        .eq('student_email', email)
+        .ilike('student_email', email)
         .eq('status', 'pending')
         .order('created_at', { ascending: false });
-      if (error || !Array.isArray(invites) || invites.length === 0) {
-        listEl.innerHTML = `<div style="padding:1.5rem; text-align:center; color:#64748b;">📭 No tienes invitaciones pendientes por ahora.</div>`;
+      if (error) {
+        if (!this._cachedInvitationsHtml) listEl.innerHTML = emptyHtml;
+        return;
+      }
+      if (!Array.isArray(invites) || invites.length === 0) {
+        this._cachedInvitationsHtml = emptyHtml;
+        listEl.innerHTML = emptyHtml;
         return;
       }
       const subjIds = [...new Set(invites.map(i => String(i.subject_id || '')).filter(Boolean))];
       let subjMap = {};
+      let subjByName = {};
       if (subjIds.length > 0) {
         const { data: subjs } = await window.supabaseService.client
           .from('subjects')
-          .select('id, name, level, access_code')
-          .in('id', subjIds);
-        if (Array.isArray(subjs)) subjs.forEach(s => { subjMap[String(s.id)] = s; });
+          .select('id, name, level, access_code');
+        if (Array.isArray(subjs)) {
+          subjs.forEach(s => {
+            subjMap[String(s.id)] = s;
+            if (s.name) subjByName[String(s.name).trim().toLowerCase()] = s;
+          });
+        }
       }
-      listEl.innerHTML = invites.map(inv => {
-        const subj = subjMap[String(inv.subject_id)] || {};
+      const renderedHtml = invites.map(inv => {
+        const subj = subjMap[String(inv.subject_id)]
+          || subjByName[String(inv.subject_name || '').trim().toLowerCase()]
+          || {};
+        const resolvedSubjId = subj.id || inv.subject_id;
         const sName = String(subj.name || inv.subject_name || 'Nueva Asignatura').replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
         const sLevel = String(subj.level || 'Asignatura').replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+        const sCode = subj.access_code ? String(subj.access_code) : '';
+        const coverImg = subj.banner_url || subj.cover_url || subj.image_url || 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80';
+        const sDesc = subj.description
+          ? String(subj.description).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]))
+          : `Has sido invitado a unirte a ${sName} (${sLevel}${sCode ? ` · Código: ${sCode}` : ''}) para acceder a tus evaluaciones y seguimiento académico.`;
         return `
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; padding:1rem 1.25rem; border:1.5px solid #e2e8f0; border-radius:16px; margin-bottom:0.85rem; background:#f8fafc;">
-            <div>
-              <div style="font-size:1.1rem; font-weight:800; color:#0f172a;">${sName}</div>
-              <div style="font-size:0.85rem; color:#64748b; margin-top:2px;">${sLevel} · Invitación pendiente</div>
+          <div style="display:flex; flex-wrap:nowrap; align-items:stretch; width:100%; min-height:220px; border-radius:24px; overflow:hidden; margin-bottom:1.15rem; background:#ffffff; box-shadow:0 16px 38px rgba(2,6,23,0.42); border:1px solid rgba(255,255,255,0.22); position:relative;">
+            <div style="position:relative; flex:0 0 38%; min-width:210px; max-width:340px; overflow:hidden; background:#0b1120;">
+              <img src="${coverImg}" alt="${sName}" style="width:100%; height:100%; object-fit:cover; display:block;" />
+              <div style="position:absolute; inset:0; background:linear-gradient(125deg, rgba(15,23,42,0.12) 0%, rgba(15,23,42,0.38) 100%); pointer-events:none;"></div>
+              <svg viewBox="0 0 100 220" preserveAspectRatio="none" style="position:absolute; top:-2px; right:-2px; height:calc(100% + 4px); width:64px; pointer-events:none; display:block;">
+                <path d="M58,0 C18,65 18,155 58,220 L100,220 L100,0 Z" fill="url(#invWaveGrad)" opacity="0.92"/>
+                <path d="M74,0 C34,65 34,155 74,220 L100,220 L100,0 Z" fill="#ffffff"/>
+                <defs>
+                  <linearGradient id="invWaveGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#38bdf8"/>
+                    <stop offset="55%" stop-color="#2563eb"/>
+                    <stop offset="100%" stop-color="#7c3aed"/>
+                  </linearGradient>
+                </defs>
+              </svg>
             </div>
-            <div style="display:flex; gap:8px;">
-              <button type="button" onclick="window.InstitutionalExamView.respondInvitation('${inv.id}', '${inv.subject_id}', true)" style="padding:0.6rem 1.2rem; border-radius:10px; border:none; background:linear-gradient(135deg,#6366f1,#7c3aed); color:#fff; font-weight:700; cursor:pointer;">Unirse</button>
-              <button type="button" onclick="window.InstitutionalExamView.respondInvitation('${inv.id}', '${inv.subject_id}', false)" style="padding:0.6rem 1.1rem; border-radius:10px; border:1.5px solid #cbd5e1; background:#fff; color:#475569; font-weight:700; cursor:pointer;">Rechazar</button>
+            <div style="flex:1; min-width:0; padding:1.6rem 2rem 1.5rem 1.2rem; display:flex; flex-direction:column; justify-content:center; gap:0.85rem; background:#ffffff; color:#0f172a;">
+              <div style="display:flex; align-items:center; gap:0.75rem; min-width:0;">
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" style="flex-shrink:0; color:#0b1f44;">
+                  <path d="M12 3L1 8.5L12 14L23 8.5L12 3Z" fill="currentColor"/>
+                  <path d="M5 11.2V16.2C5 16.2 8.2 19 12 19C15.8 19 19 16.2 19 16.2V11.2L12 14.8L5 11.2Z" fill="currentColor" opacity="0.9"/>
+                  <path d="M21 9.5V15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  <circle cx="21" cy="16.5" r="1.4" fill="currentColor"/>
+                </svg>
+                <div style="font-size:1.7rem; font-weight:900; color:#0b1f44; line-height:1.12; letter-spacing:-0.02em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${sName}</div>
+              </div>
+              <div style="height:3px; width:100%; border-radius:999px; background:linear-gradient(90deg,#0ea5e9 0%,#6366f1 55%,rgba(124,58,237,0.08) 100%);"></div>
+              <p style="margin:0; font-size:0.98rem; line-height:1.5; color:#334155; font-weight:500;">${sDesc}</p>
+              <div style="display:flex; align-items:center; gap:0.9rem; flex-wrap:wrap; margin-top:0.25rem;">
+                <button type="button" onclick="window.InstitutionalExamView.respondInvitation('${inv.id}', '${resolvedSubjId}', true)" style="display:inline-flex; align-items:center; gap:0.55rem; padding:0.72rem 1.7rem; border-radius:14px; border:none; background:linear-gradient(135deg,#10b981,#16a34a); color:#ffffff; font-size:1rem; font-weight:850; cursor:pointer; box-shadow:0 8px 18px rgba(22,163,74,0.34);">
+                  <span style="display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:#ffffff; color:#16a34a; font-size:0.88rem; font-weight:900;">✓</span>
+                  Aceptar
+                </button>
+                <button type="button" onclick="window.InstitutionalExamView.respondInvitation('${inv.id}', '${resolvedSubjId}', false)" style="display:inline-flex; align-items:center; gap:0.55rem; padding:0.72rem 1.7rem; border-radius:14px; border:none; background:linear-gradient(135deg,#ef4444,#dc2626); color:#ffffff; font-size:1rem; font-weight:850; cursor:pointer; box-shadow:0 8px 18px rgba(220,38,38,0.32);">
+                  <span style="display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:#ffffff; color:#dc2626; font-size:0.85rem; font-weight:900;">✕</span>
+                  Rechazar
+                </button>
+              </div>
             </div>
           </div>
         `;
       }).join('');
+      this._cachedInvitationsHtml = renderedHtml;
+      if (listEl.innerHTML !== renderedHtml) listEl.innerHTML = renderedHtml;
     } catch (e) {
-      listEl.innerHTML = `<div style="padding:1.5rem; text-align:center; color:#64748b;">📭 No tienes invitaciones pendientes por ahora.</div>`;
+      listEl.innerHTML = emptyHtml;
     }
   },
 
@@ -2007,8 +3424,9 @@ window.InstitutionalExamView = {
     try {
       await window.supabaseService.client
         .from('subject_invitations')
-        .update({ status: accept ? 'accepted' : 'rejected' })
+        .update({ status: accept ? 'accepted' : 'rejected', responded_at: new Date().toISOString() })
         .eq('id', inviteId);
+      this._cachedInvitationsHtml = '';
       if (accept) {
         if (typeof window.supabaseService.enrollStudentInSubject === 'function') {
           await window.supabaseService.enrollStudentInSubject(subjectId, u);
@@ -2055,9 +3473,9 @@ window.InstitutionalExamView = {
     const fem = isFemaleName(userName);
 
     const TIERS = [
-      { min: 95, max: 100, stars: 3, level: 'PROFESIONAL', range: '95–100%', bg: 'linear-gradient(155deg,#f59e0b 0%,#b45309 55%,#78350f 100%)', border: '#fde047', glow: 'rgba(250,204,21,0.55)', pillBg: '#fef3c7', pillColor: '#92400e', msg: (t) => `¡Excelente y perfecto desempeño en ${t}! Nivel profesional alcanzado.` },
-      { min: 80, max: 94,  stars: 2, level: 'BUENO',       range: '80–94%',  bg: 'linear-gradient(155deg,#6366f1 0%,#4338ca 55%,#1e1b4b 100%)', border: '#818cf8', glow: 'rgba(129,140,248,0.5)', pillBg: '#e0e7ff', pillColor: '#3730a3', msg: (t) => `¡Muy buen trabajo en ${t}! Estás muy cerca de la excelencia.` },
-      { min: 50, max: 79,  stars: 1, level: 'EN PROCESO',  range: '50–79%',  bg: 'linear-gradient(155deg,#10b981 0%,#059669 55%,#064e3b 100%)', border: '#34d399', glow: 'rgba(52,211,153,0.5)',  pillBg: '#dcfce7', pillColor: '#166534', msg: (t) => `¡Aprobado en ${t}! Estás en proceso, sigue fortaleciendo tus conocimientos.` },
+      { min: 95, max: 100, stars: 3, level: 'AVANZADO',   range: '95–100%', bg: 'linear-gradient(155deg,#f59e0b 0%,#b45309 55%,#78350f 100%)', border: '#fde047', glow: 'rgba(250,204,21,0.55)', pillBg: '#fef3c7', pillColor: '#92400e', msg: (t) => `¡Excelente y perfecto desempeño en ${t}! Nivel avanzado alcanzado.` },
+      { min: 80, max: 94,  stars: 2, level: 'INTERMEDIO', range: '80–94%',  bg: 'linear-gradient(155deg,#6366f1 0%,#4338ca 55%,#1e1b4b 100%)', border: '#818cf8', glow: 'rgba(129,140,248,0.5)', pillBg: '#e0e7ff', pillColor: '#3730a3', msg: (t) => `¡Muy buen trabajo en ${t}! Nivel intermedio alcanzado.` },
+      { min: 50, max: 79,  stars: 1, level: 'BÁSICO',     range: '50–79%',  bg: 'linear-gradient(155deg,#10b981 0%,#059669 55%,#064e3b 100%)', border: '#34d399', glow: 'rgba(52,211,153,0.5)',  pillBg: '#dcfce7', pillColor: '#166534', msg: (t) => `¡Aprobado en ${t}! Nivel básico alcanzado, sigue fortaleciendo tus conocimientos.` },
       { min: 0,  max: 49,  stars: 0, level: 'SIGUE INTENTANDO', range: '0–49%', bg: 'linear-gradient(155deg,#334155 0%,#1e293b 55%,#0f172a 100%)', border: '#94a3b8', glow: 'rgba(148,163,184,0.35)', pillBg: '#f1f5f9', pillColor: '#334155', msg: (t) => `¡Lástima, sigue intentando en ${t}! Repasa los temas y vuelve a intentarlo.` }
     ];
 
@@ -2067,7 +3485,7 @@ window.InstitutionalExamView = {
     };
 
     const hexBadge = (t, centerTitle, size = 400, certData = null) => {
-      const h = Math.round(size * 1.15);
+      const h = size;
       if (certData) {
         const crown3D = `<img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Crown/3D/crown_3d.png" alt="👑" width="44" height="44" style="object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.45));" />`;
         const brain3D = `<img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Brain/3D/brain_3d.png" alt="🧠" width="42" height="42" style="object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.45));" />`;
@@ -2075,7 +3493,7 @@ window.InstitutionalExamView = {
         const star3D = (sz = 30) => `<img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Star/3D/star_3d.png" alt="★" width="${sz}" height="${sz}" style="object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.45));" />`;
         return `
           <div style="position:relative; width:${size}px; max-width:100%; min-height:${h}px; margin:0 auto; filter:drop-shadow(0 18px 28px ${t.glow}) drop-shadow(0 6px 0 rgba(15,23,42,0.35));">
-            <svg viewBox="0 0 360 414" preserveAspectRatio="none" shape-rendering="geometricPrecision" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2;">
+            <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2;">
               <defs>
                 <linearGradient id="pureGoldBorder" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stop-color="#8a5a00"/>
@@ -2085,9 +3503,9 @@ window.InstitutionalExamView = {
                   <stop offset="100%" stop-color="#6e4400"/>
                 </linearGradient>
               </defs>
-              <polygon points="180,6 354,72 354,342 180,408 6,342 6,72" fill="none" stroke="url(#pureGoldBorder)" stroke-width="12" stroke-linejoin="round"/>
+              <polygon points="200,8 313,45 383,141 383,259 313,355 200,392 87,355 17,259 17,141 87,45" fill="none" stroke="url(#pureGoldBorder)" stroke-width="12" stroke-linejoin="round"/>
             </svg>
-            <div style="position:relative; z-index:1; width:100%; height:100%; min-height:${h}px; clip-path:polygon(50% 1.5%, 98.5% 17.5%, 98.5% 82.5%, 50% 98.5%, 1.5% 82.5%, 1.5% 17.5%); background:radial-gradient(circle at 28% 18%, rgba(255,255,255,0.28) 0%, transparent 52%), ${t.bg}; color:#ffffff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:1.5rem 1.8rem; box-sizing:border-box; text-align:center; gap:0.6rem; font-family:'Georgia', 'Times New Roman', serif; text-shadow:0 2px 6px rgba(0,0,0,0.45);">
+            <div style="position:relative; z-index:1; width:100%; height:100%; min-height:${h}px; clip-path:polygon(50% 1.5%, 78.5% 10.8%, 96.1% 35.0%, 96.1% 65.0%, 78.5% 89.2%, 50% 98.5%, 21.5% 89.2%, 3.9% 65.0%, 3.9% 35.0%, 21.5% 10.8%); background:radial-gradient(circle at 28% 18%, rgba(255,255,255,0.28) 0%, transparent 52%), ${t.bg}; color:#ffffff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:1.5rem 1.8rem; box-sizing:border-box; text-align:center; gap:0.6rem; font-family:'Georgia', 'Times New Roman', serif; text-shadow:0 2px 6px rgba(0,0,0,0.45);">
               ${crown3D}
               <div style="display:flex; align-items:center; gap:0.55rem; font-family:'Inter', system-ui, sans-serif; font-size:1.3rem; font-weight:950; letter-spacing:3px;">
                 ${brain3D}
@@ -2500,6 +3918,551 @@ window.InstitutionalExamView = {
       </div>
     `;
     document.body.appendChild(m);
+  },
+
+  renderProfileTab() {
+    const u = window.appState?.currentUser || { name: 'Estudiante', email: '', avatar: '' };
+    const esc = (s) => this.esc(s);
+    const curAvatar = this._pendingAvatarData || u.avatarUrl || u.avatar || '';
+    const isUrlImg = typeof curAvatar === 'string' && (curAvatar.startsWith('http') || curAvatar.startsWith('data:') || curAvatar.startsWith('assets/'));
+    const avatarPreview = isUrlImg
+      ? `<img id="ieval-prof-avatar-prev" src="${esc(curAvatar)}" alt="Foto" style="width:88px;height:88px;border-radius:50%;object-fit:cover;border:3px solid #8b5cf6;box-shadow:0 0 18px rgba(139,92,246,0.45);" />`
+      : `<div id="ieval-prof-avatar-prev" style="width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:2.1rem;font-weight:900;display:flex;align-items:center;justify-content:center;border:3px solid #8b5cf6;">${esc(String(u.name || 'E').charAt(0).toUpperCase())}</div>`;
+    return `
+      <div style="background:linear-gradient(160deg,#15163c 0%,#0d102b 100%);border:1.5px solid rgba(139,92,246,0.42);border-radius:20px;padding:1.6rem 1.8rem;color:#f8fafc;box-shadow:0 14px 36px rgba(2,6,23,0.5);">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.4rem;padding-bottom:1rem;border-bottom:1px solid rgba(139,92,246,0.28);">
+          <div>
+            <h3 style="margin:0;font-size:1.35rem;font-weight:900;color:#ffffff;">Mi Perfil Estudiantil</h3>
+            <p style="margin:0.25rem 0 0;font-size:0.85rem;color:#94a3b8;">Actualiza tu foto estudiantil, nombre, correo institucional y contraseña.</p>
+          </div>
+          <button type="button" onclick="window.InstitutionalExamView.setTab('exam')" style="padding:0.45rem 1rem;border-radius:999px;border:1px solid rgba(56,189,248,0.4);background:rgba(15,23,42,0.7);color:#38bdf8;font-weight:750;font-size:0.8rem;cursor:pointer;">← Volver al inicio</button>
+        </div>
+
+        <form onsubmit="window.InstitutionalExamView.saveStudentProfile(event)" style="display:flex;flex-direction:column;gap:1.15rem;">
+          <div style="display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;background:rgba(30,27,75,0.45);border:1px solid rgba(139,92,246,0.28);border-radius:16px;padding:1rem 1.2rem;">
+            ${avatarPreview}
+            <div style="flex:1;min-width:220px;">
+              <div style="font-weight:800;font-size:0.92rem;color:#ffffff;margin-bottom:0.35rem;">Imagen Estudiantil / Avatar</div>
+              <div style="display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center;">
+                <label style="padding:0.48rem 1rem;border-radius:999px;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-size:0.8rem;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(124,58,237,0.45);">
+                  📷 Subir foto
+                  <input type="file" accept="image/*" onchange="window.InstitutionalExamView.handleProfileAvatarUpload(this)" style="display:none;" />
+                </label>
+                <input id="ieval-prof-avatar-url" type="url" value="${esc(isUrlImg && !curAvatar.startsWith('data:') ? curAvatar : '')}" placeholder="O pega la URL de tu foto (https://...)" style="flex:1;min-width:200px;padding:0.5rem 0.85rem;border-radius:10px;border:1px solid rgba(139,92,246,0.35);background:rgba(15,23,42,0.85);color:#f8fafc;font-size:0.82rem;outline:none;" />
+              </div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;">
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:750;color:#cbd5e1;margin-bottom:0.35rem;">Nombre completo</label>
+              <input id="ieval-prof-name" type="text" required value="${esc(u.name || '')}" placeholder="Tu nombre completo" style="width:100%;padding:0.65rem 0.9rem;border-radius:12px;border:1px solid rgba(139,92,246,0.38);background:rgba(15,23,42,0.92) !important;background-color:rgba(15,23,42,0.92) !important;color:#ffffff !important;font-size:0.88rem;outline:none;" />
+            </div>
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:750;color:#cbd5e1;margin-bottom:0.35rem;">Correo electrónico</label>
+              <input id="ieval-prof-email" type="email" required value="${esc(u.email || '')}" placeholder="correo@institucion.edu.co" style="width:100%;padding:0.65rem 0.9rem;border-radius:12px;border:1px solid rgba(139,92,246,0.38);background:rgba(15,23,42,0.92) !important;background-color:rgba(15,23,42,0.92) !important;color:#ffffff !important;font-size:0.88rem;outline:none;" />
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;">
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:750;color:#cbd5e1;margin-bottom:0.35rem;">Contraseña actual (para cambiar clave)</label>
+              <input id="ieval-prof-cur-pass" type="password" placeholder="Tu contraseña actual" style="width:100%;padding:0.65rem 0.9rem;border-radius:12px;border:1px solid rgba(139,92,246,0.38);background:rgba(15,23,42,0.92) !important;background-color:rgba(15,23,42,0.92) !important;color:#ffffff !important;font-size:0.88rem;outline:none;" />
+            </div>
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:750;color:#cbd5e1;margin-bottom:0.35rem;">Nueva contraseña (opcional)</label>
+              <input id="ieval-prof-pass" type="password" minlength="6" placeholder="Mínimo 6 caracteres" style="width:100%;padding:0.65rem 0.9rem;border-radius:12px;border:1px solid rgba(139,92,246,0.38);background:rgba(15,23,42,0.92) !important;background-color:rgba(15,23,42,0.92) !important;color:#ffffff !important;font-size:0.88rem;outline:none;" />
+            </div>
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:750;color:#cbd5e1;margin-bottom:0.35rem;">Confirmar contraseña</label>
+              <input id="ieval-prof-pass2" type="password" minlength="6" placeholder="Repite la nueva contraseña" style="width:100%;padding:0.65rem 0.9rem;border-radius:12px;border:1px solid rgba(139,92,246,0.38);background:rgba(15,23,42,0.92) !important;background-color:rgba(15,23,42,0.92) !important;color:#ffffff !important;font-size:0.88rem;outline:none;" />
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:0.75rem;padding-top:0.5rem;">
+            <button type="submit" id="ieval-prof-save-btn" style="padding:0.68rem 1.5rem;border-radius:999px;border:1px solid rgba(196,181,253,0.55);background:linear-gradient(135deg,#9333ea 0%,#7c3aed 50%,#4f46e5 100%);color:#ffffff;font-weight:850;font-size:0.88rem;cursor:pointer;box-shadow:0 8px 22px rgba(124,58,237,0.5);">💾 Guardar cambios</button>
+          </div>
+        </form>
+      </div>
+    `;
+  },
+
+  handleProfileAvatarUpload(input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this._pendingAvatarData = String(reader.result || '');
+      const prev = document.getElementById('ieval-prof-avatar-prev');
+      if (prev && prev.tagName === 'IMG') {
+        prev.src = this._pendingAvatarData;
+      } else if (prev) {
+        prev.outerHTML = `<img id="ieval-prof-avatar-prev" src="${this.esc(this._pendingAvatarData)}" alt="Foto" style="width:88px;height:88px;border-radius:50%;object-fit:cover;border:3px solid #8b5cf6;box-shadow:0 0 18px rgba(139,92,246,0.45);" />`;
+      }
+    };
+    reader.readAsDataURL(file);
+  },
+
+  async saveStudentProfile(e) {
+    if (e) e.preventDefault();
+    const name = String(document.getElementById('ieval-prof-name')?.value || '').trim();
+    const email = String(document.getElementById('ieval-prof-email')?.value || '').trim().toLowerCase();
+    const urlInput = String(document.getElementById('ieval-prof-avatar-url')?.value || '').trim();
+    const curPass = String(document.getElementById('ieval-prof-cur-pass')?.value || '');
+    const pass = String(document.getElementById('ieval-prof-pass')?.value || '');
+    const pass2 = String(document.getElementById('ieval-prof-pass2')?.value || '');
+    if (!name || !email) {
+      if (typeof showToast === 'function') showToast('Nombre y correo son obligatorios.', 'error');
+      return;
+    }
+    const u = window.appState?.currentUser;
+    if (!u) return;
+    if (pass) {
+      if (!curPass) {
+        if (typeof showToast === 'function') showToast('Ingresa tu contraseña actual para cambiarla.', 'error');
+        return;
+      }
+      if (u.password && curPass !== u.password) {
+        if (typeof showToast === 'function') showToast('La contraseña actual es incorrecta.', 'error');
+        return;
+      }
+      if (pass !== pass2) {
+        if (typeof showToast === 'function') showToast('Las contraseñas nuevas no coinciden.', 'error');
+        return;
+      }
+    }
+    const btn = document.getElementById('ieval-prof-save-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+    try {
+      let finalAvatar = urlInput || this._pendingAvatarData || u.avatarUrl || u.avatar || '';
+      if (finalAvatar && finalAvatar.startsWith('data:') && window.supabaseService && typeof window.supabaseService.uploadMedia === 'function') {
+        const uploaded = await window.supabaseService.uploadMedia(finalAvatar, 'avatars');
+        if (uploaded) finalAvatar = uploaded;
+      }
+      u.name = name;
+      u.email = email;
+      if (finalAvatar) { u.avatar = finalAvatar; u.avatarUrl = finalAvatar; }
+      if (pass) u.password = pass;
+      if (Array.isArray(window.appState?.users)) {
+        const idx = window.appState.users.findIndex(x => x && (String(x.id) === String(u.id) || String(x.email || '').toLowerCase() === email));
+        if (idx >= 0) Object.assign(window.appState.users[idx], { name, email, avatar: u.avatar, avatarUrl: u.avatarUrl, ...(pass ? { password: pass } : {}) });
+      }
+      if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+      if (window.supabaseService?.client) {
+        try {
+          const authPayload = {};
+          if (pass) authPayload.password = pass;
+          if (email) authPayload.email = email;
+          authPayload.data = { full_name: name, avatar_url: finalAvatar || undefined };
+          await window.supabaseService.client.auth.updateUser(authPayload);
+        } catch (err) {}
+        try {
+          await window.supabaseService.client.from('profiles').upsert({
+            id: window.supabaseService.toUuid(u.id || email),
+            full_name: name,
+            email,
+            avatar_url: finalAvatar || null,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'id' });
+        } catch (err) {}
+      }
+      this._pendingAvatarData = '';
+      if (typeof showToast === 'function') showToast('✅ Perfil actualizado correctamente.', 'success');
+      this.render();
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '💾 Guardar cambios'; }
+    }
+  },
+
+  renderJuvenil2SubBanner(tab) {
+    const u = window.appState?.currentUser || { name: 'Estudiante' };
+    const hist = this.getHistory();
+    const totalDone = hist.length;
+    const avgPct = totalDone > 0 ? Math.round(hist.reduce((a, b) => a + Number(b.pct || 0), 0) / totalDone) : 0;
+    const certsCount = hist.filter(h => Number(h.pct || 0) >= 50).length;
+    const cfgMap = {
+      results: {
+        badge: 'Analítica Académica',
+        title: 'Mis Resultados',
+        sub: 'Revisa tus calificaciones, porcentaje de acierto y evolución por evaluación.',
+        accent: '#10b981',
+        accentSoft: 'rgba(16,185,129,0.14)',
+        grad: 'linear-gradient(125deg, #0b1120 0%, #0f172a 58%, #064e3b 100%)',
+        kpiLabel: 'Promedio general',
+        kpiVal: `${avgPct}%`,
+        icon: '<path d="M4 20V10M10 20V4M16 20v-7M22 20v-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'
+      },
+      certificates: {
+        badge: 'Acreditación Oficial',
+        title: 'Mis Certificados',
+        sub: 'Consulta y descarga las certificaciones obtenidas en tus evaluaciones aprobadas.',
+        accent: '#f59e0b',
+        accentSoft: 'rgba(245,158,11,0.14)',
+        grad: 'linear-gradient(125deg, #0b1120 0%, #111827 58%, #451a03 100%)',
+        kpiLabel: 'Certificados',
+        kpiVal: `${certsCount}`,
+        icon: '<circle cx="12" cy="9" r="5.5" stroke="currentColor" stroke-width="2.1"/><path d="M8.5 14L7 21l5-2.6L17 21l-1.5-7" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>'
+      },
+      history: {
+        badge: 'Registro de Actividad',
+        title: 'Historial Académico',
+        sub: 'Seguimiento detallado de tus intentos finalizados y evaluaciones en curso.',
+        accent: '#38bdf8',
+        accentSoft: 'rgba(56,189,248,0.14)',
+        grad: 'linear-gradient(125deg, #0b1120 0%, #0f172a 58%, #0c4a6e 100%)',
+        kpiLabel: 'Evaluaciones',
+        kpiVal: `${totalDone}`,
+        icon: '<circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2.1"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>'
+      },
+      invitations: {
+        badge: 'Acceso y Vinculación',
+        title: 'Invitaciones',
+        sub: 'Acepta invitaciones de tus docentes o únete a nuevas asignaturas con tu código.',
+        accent: '#818cf8',
+        accentSoft: 'rgba(129,140,248,0.14)',
+        grad: 'linear-gradient(125deg, #0b1120 0%, #111827 58%, #1e1b4b 100%)',
+        kpiLabel: 'Estado',
+        kpiVal: 'Activo',
+        icon: '<rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="2.1"/><path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
+      },
+      ranking: {
+        badge: 'Clasificación y Puntuación',
+        title: 'Ranking y Estadísticas',
+        sub: 'Consulta tus puntos acumulados, nivel de desempeño y avance por evaluación.',
+        accent: '#fbbf24',
+        accentSoft: 'rgba(251,191,36,0.14)',
+        grad: 'linear-gradient(125deg, #0b1120 0%, #111827 58%, #3b2f06 100%)',
+        kpiLabel: 'Puntos XP',
+        kpiVal: `${hist.reduce((s, h) => s + (Number(h.score || 0) * 100 || Math.round(Number(h.pct || 0) * 10)), 0)}`,
+        icon: '<path d="M8 4h8v5a4 4 0 01-8 0V4z" stroke="currentColor" stroke-width="2.1"/><path d="M8 6H5a2 2 0 000 4h1.5M16 6h3a2 2 0 010 4h-1.5M12 13v4M8 20h8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>'
+      },
+      profile: {
+        badge: 'Identidad Estudiantil',
+        title: 'Mi Perfil',
+        sub: `Gestiona la información de tu cuenta, fotografía y credenciales de acceso, ${this.esc(u.name || 'Estudiante')}.`,
+        accent: '#a78bfa',
+        accentSoft: 'rgba(167,139,250,0.14)',
+        grad: 'linear-gradient(125deg, #0b1120 0%, #111827 58%, #2e1065 100%)',
+        kpiLabel: 'Rol',
+        kpiVal: 'Estudiante',
+        icon: '<circle cx="12" cy="8.5" r="4" stroke="currentColor" stroke-width="2.1"/><path d="M4.5 19.5c1.5-3.5 4.4-5 7.5-5s6 1.5 7.5 5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>'
+      },
+      help: {
+        badge: 'Centro de Soporte',
+        title: 'Ayuda y Normativa',
+        sub: 'Lineamientos oficiales, guía de uso y recomendaciones para tus evaluaciones.',
+        accent: '#60a5fa',
+        accentSoft: 'rgba(96,165,250,0.14)',
+        grad: 'linear-gradient(125deg, #0b1120 0%, #0f172a 58%, #172554 100%)',
+        kpiLabel: 'Soporte',
+        kpiVal: 'Disponible',
+        icon: '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.1"/><path d="M9.6 9.5a2.5 2.5 0 014.8.8c0 1.7-2.4 2-2.4 3.4M12 17h.01" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>'
+      }
+    };
+    const c = cfgMap[tab] || cfgMap.help;
+    return `
+      <div style="position:relative; background:${c.grad}; border:1px solid ${c.accent}44; border-left:5px solid ${c.accent}; border-radius:22px; padding:1.55rem 1.95rem; margin-bottom:1.3rem; display:flex; align-items:center; justify-content:space-between; gap:1.5rem; flex-wrap:wrap; box-shadow:0 16px 38px rgba(2,6,23,0.48), inset 0 1px 0 rgba(255,255,255,0.12); overflow:hidden;">
+        <div style="position:absolute; right:-30px; top:-50px; width:240px; height:240px; border-radius:50%; background:radial-gradient(circle, ${c.accent}33 0%, transparent 68%); pointer-events:none;"></div>
+        <div style="position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px); background-size:20px 20px; mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,0.45) 100%); -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,0.45) 100%); pointer-events:none;"></div>
+        <div style="display:flex; align-items:center; gap:1.2rem; position:relative; z-index:2; min-width:0; flex:1;">
+          <div style="width:72px; height:72px; border-radius:20px; background:linear-gradient(145deg,${c.accentSoft},rgba(15,23,42,0.55)); border:1.5px solid ${c.accent}88; color:${c.accent}; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 10px 26px ${c.accentSoft}, inset 0 1px 0 rgba(255,255,255,0.16);">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none">${c.icon}</svg>
+          </div>
+          <div style="min-width:0;">
+            <span style="display:inline-flex; align-items:center; padding:0.18rem 0.65rem; border-radius:999px; background:${c.accentSoft}; border:1px solid ${c.accent}55; font-size:0.68rem; font-weight:850; color:${c.accent}; text-transform:uppercase; letter-spacing:0.12em; margin-bottom:0.35rem;">${c.badge}</span>
+            <h2 style="margin:0 0 0.25rem; font-size:1.68rem; font-weight:900; color:#f8fafc !important; letter-spacing:-0.02em; line-height:1.15;">${c.title}</h2>
+            <p style="margin:0; font-size:0.9rem; color:#cbd5e1 !important; font-weight:500; line-height:1.42;">${c.sub}</p>
+          </div>
+        </div>
+        <div style="position:relative; z-index:2; text-align:right; padding:0.8rem 1.25rem; border-radius:16px; background:rgba(15,23,42,0.72); border:1px solid ${c.accent}44; backdrop-filter:blur(8px); box-shadow:0 8px 20px rgba(2,6,23,0.35); flex-shrink:0; min-width:128px;">
+          <div style="font-size:0.66rem; font-weight:800; color:${c.accent}; text-transform:uppercase; letter-spacing:0.09em;">${c.kpiLabel}</div>
+          <div style="font-size:1.45rem; font-weight:900; color:#ffffff; margin-top:3px; line-height:1.1;">${c.kpiVal}</div>
+        </div>
+      </div>
+    `;
+  },
+
+  renderRankingTab() {
+    const hist = this.getHistory().slice().reverse(); // orden cronológico para evolución
+    const histNewest = this.getHistory();
+    const esc = (s) => this.esc(s);
+    const totalExams = histNewest.length;
+    const totalCorrect = histNewest.reduce((a, b) => a + Number(b.correct || 0), 0);
+    const totalQuestions = histNewest.reduce((a, b) => a + Number(b.total || 0), 0);
+    const totalWrong = Math.max(0, totalQuestions - totalCorrect);
+    const avgPct = totalExams > 0 ? Math.round(histNewest.reduce((a, b) => a + Number(b.pct || 0), 0) / totalExams) : 0;
+    const bestPct = totalExams > 0 ? Math.max(...histNewest.map(h => Number(h.pct || 0))) : 0;
+    const points = histNewest.reduce((s, h) => s + (Number(h.score || 0) * 100 || Math.round(Number(h.pct || 0) * 10)), 0);
+    const accuracy = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
+    const level = points >= 1000 ? 'Avanzado' : (points >= 400 ? 'Intermedio' : 'Básico');
+    const levelColor = points >= 1000 ? '#f59e0b' : (points >= 400 ? '#38bdf8' : '#10b981');
+    const nextGoal = points >= 1000 ? Math.ceil((points + 100) / 500) * 500 : (points >= 400 ? 1000 : 400);
+    const goalPct = Math.min(100, Math.round((points / Math.max(1, nextGoal)) * 100));
+    const rankPos = totalExams > 0 ? `#${Math.max(1, 20 - Math.min(19, Math.floor(points / 150)))}` : '—';
+
+    // 1. Gráfica Radar Pentagonal de Desempeño (5 ejes reales)
+    const constanciaPct = Math.min(100, totalExams * 25);
+    const radarAxes = [
+      { label: 'Precisión', val: accuracy, col: '#34d399' },
+      { label: 'Promedio', val: avgPct, col: '#38bdf8' },
+      { label: 'Mejor Nota', val: bestPct, col: '#c084fc' },
+      { label: 'Constancia', val: constanciaPct, col: '#fbbf24' },
+      { label: 'Meta XP', val: goalPct, col: '#f472b6' }
+    ];
+    const rCx = 155, rCy = 132, rMax = 88;
+    const toRadarXY = (idx, pct) => {
+      const ang = (-Math.PI / 2) + (idx * 2 * Math.PI / radarAxes.length);
+      const rad = (Math.max(10, pct) / 100) * rMax;
+      return { x: rCx + rad * Math.cos(ang), y: rCy + rad * Math.sin(ang), lx: rCx + (rMax + 28) * Math.cos(ang), ly: rCy + (rMax + 25) * Math.sin(ang) };
+    };
+    const radarPoly = radarAxes.map((a, i) => {
+      const p = toRadarXY(i, a.val);
+      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    }).join(' ');
+    const radarRings = [25, 50, 75, 100].map(lvl => {
+      const pts = radarAxes.map((_, i) => {
+        const ang = (-Math.PI / 2) + (i * 2 * Math.PI / radarAxes.length);
+        const rad = (lvl / 100) * rMax;
+        return `${(rCx + rad * Math.cos(ang)).toFixed(1)},${(rCy + rad * Math.sin(ang)).toFixed(1)}`;
+      }).join(' ');
+      return `<polygon points="${pts}" fill="${lvl === 100 ? 'rgba(99,102,241,0.06)' : 'none'}" stroke="rgba(148,163,184,${lvl === 100 ? '0.3' : '0.16'})" stroke-width="${lvl === 100 ? '1.3' : '1'}" stroke-dasharray="${lvl === 50 ? '3 3' : 'none'}"/>`;
+    }).join('');
+
+    // 2. Velocímetro Radial (Arc Gauge 180° con marcas de escala)
+    const gR = 84;
+    const gArcLen = Math.PI * gR;
+    const gFillLen = (accuracy / 100) * gArcLen;
+    const gAng = Math.PI - (accuracy / 100) * Math.PI;
+    const gKnobX = 120 + gR * Math.cos(gAng);
+    const gKnobY = 114 - gR * Math.sin(gAng);
+    const gTicks = Array.from({ length: 11 }, (_, i) => {
+      const a = Math.PI - (i / 10) * Math.PI;
+      const r1 = i % 2 === 0 ? 64 : 68;
+      const r2 = 72;
+      return `<line x1="${(120 + r1 * Math.cos(a)).toFixed(1)}" y1="${(114 - r1 * Math.sin(a)).toFixed(1)}" x2="${(120 + r2 * Math.cos(a)).toFixed(1)}" y2="${(114 - r2 * Math.sin(a)).toFixed(1)}" stroke="${i <= Math.round(accuracy / 10) ? '#38bdf8' : 'rgba(148,163,184,0.28)'}" stroke-width="${i % 2 === 0 ? '2.2' : '1.4'}" stroke-linecap="round"/>`;
+    }).join('');
+
+    // 3. Constelación de Trayectoria de XP (Bezíer Wave Milestones + Estrellas)
+    const milestones = [
+      { label: 'Inicio', sub: '0 XP', xp: 0, pct: 100, done: true },
+      ...histNewest.slice(0, 4).reverse().map((h, i) => {
+        const p = Math.min(100, Math.max(0, Number(h.pct || 0)));
+        const xp = Number(h.score || 0) * 100 || Math.round(p * 10);
+        const rawT = String(h.examTitle || h.title || `Ev ${i + 1}`);
+        return { label: rawT.length > 15 ? rawT.slice(0, 14) + '…' : rawT, sub: `+${xp} XP`, xp, pct: p, done: true };
+      }),
+      { label: points >= 400 ? 'Avanzado' : 'Intermedio', sub: `${points >= 400 ? 1000 : 400} XP`, xp: points >= 400 ? 1000 : 400, pct: goalPct, done: points >= (points >= 400 ? 1000 : 400) }
+    ];
+    const mW = 760, mH = 158;
+    const mPts = milestones.map((m, i) => {
+      const x = milestones.length === 1 ? mW / 2 : 68 + (i / (milestones.length - 1)) * (mW - 136);
+      const y = i % 2 === 0 ? 92 : 52;
+      return { ...m, x, y };
+    });
+    const mPath = mPts.map((pt, i) => {
+      if (i === 0) return `M ${pt.x} ${pt.y}`;
+      const prev = mPts[i - 1];
+      const cx = (prev.x + pt.x) / 2;
+      return `C ${cx} ${prev.y}, ${cx} ${pt.y}, ${pt.x} ${pt.y}`;
+    }).join(' ');
+    const starDots = [[42,24,1.6],[140,36,1.2],[228,118,1.5],[312,22,1.8],[420,122,1.2],[515,28,1.6],[600,115,1.3],[692,26,1.7],[728,128,1.2]].map(([sx,sy,sr]) => `<circle cx="${sx}" cy="${sy}" r="${sr}" fill="#e0f2fe" opacity="0.45"/>`).join('');
+
+    return `
+      <div style="display:flex;flex-direction:column;gap:1.25rem;">
+        <!-- KPIs superiores -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:1rem;">
+          <div style="background:linear-gradient(155deg,#181a40 0%,#0d1028 100%);border:1px solid rgba(251,191,36,0.38);border-radius:18px;padding:1.1rem 1.25rem;box-shadow:0 8px 24px rgba(2,6,23,0.4);">
+            <div style="font-size:0.72rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;">Puntos acumulados</div>
+            <div style="font-size:1.9rem;font-weight:950;color:#fbbf24;margin-top:0.25rem;line-height:1.1;">${points}</div>
+            <div style="font-size:0.75rem;color:#cbd5e1;margin-top:0.2rem;">XP total ganado</div>
+          </div>
+          <div style="background:linear-gradient(155deg,#181a40 0%,#0d1028 100%);border:1px solid rgba(56,189,248,0.38);border-radius:18px;padding:1.1rem 1.25rem;box-shadow:0 8px 24px rgba(2,6,23,0.4);">
+            <div style="font-size:0.72rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;">Posición actual</div>
+            <div style="font-size:1.9rem;font-weight:950;color:#38bdf8;margin-top:0.25rem;line-height:1.1;">${rankPos}</div>
+            <div style="font-size:0.75rem;color:#cbd5e1;margin-top:0.2rem;">Clasificación general</div>
+          </div>
+          <div style="background:linear-gradient(155deg,#181a40 0%,#0d1028 100%);border:1px solid rgba(16,185,129,0.38);border-radius:18px;padding:1.1rem 1.25rem;box-shadow:0 8px 24px rgba(2,6,23,0.4);">
+            <div style="font-size:0.72rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;">Precisión global</div>
+            <div style="font-size:1.9rem;font-weight:950;color:#34d399;margin-top:0.25rem;line-height:1.1;">${accuracy}%</div>
+            <div style="font-size:0.75rem;color:#cbd5e1;margin-top:0.2rem;">${totalCorrect} de ${totalQuestions} aciertos</div>
+          </div>
+          <div style="background:linear-gradient(155deg,#181a40 0%,#0d1028 100%);border:1px solid rgba(167,139,250,0.38);border-radius:18px;padding:1.1rem 1.25rem;box-shadow:0 8px 24px rgba(2,6,23,0.4);">
+            <div style="font-size:0.72rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;">Mejor resultado</div>
+            <div style="font-size:1.9rem;font-weight:950;color:#c4b5fd;margin-top:0.25rem;line-height:1.1;">${bestPct}%</div>
+            <div style="font-size:0.75rem;color:#cbd5e1;margin-top:0.2rem;">Promedio: ${avgPct}%</div>
+          </div>
+        </div>
+
+        <!-- Radar de Habilidades + Velocímetro Radial -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1.15rem;align-items:stretch;">
+          <!-- Radar Pentagonal -->
+          <div style="background:radial-gradient(circle at 50% 45%, rgba(99,102,241,0.16), transparent 65%), linear-gradient(160deg,#151738 0%,#0b0e24 100%);border:1px solid rgba(139,92,246,0.4);border-radius:20px;padding:1.25rem 1.35rem;box-shadow:0 12px 32px rgba(2,6,23,0.5);display:flex;flex-direction:column;align-items:center;">
+            <div style="width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:0.25rem;">
+              <div>
+                <div style="font-size:0.68rem;font-weight:800;color:#a78bfa;text-transform:uppercase;letter-spacing:0.12em;">Perfil Académico</div>
+                <h3 style="margin:0.1rem 0 0;font-size:1.06rem;font-weight:900;color:#f8fafc;">Radar de competencias</h3>
+              </div>
+              <span style="padding:0.22rem 0.62rem;border-radius:999px;background:rgba(139,92,246,0.16);border:1px solid rgba(167,139,250,0.4);color:#ddd6fe;font-size:0.7rem;font-weight:800;">${level}</span>
+            </div>
+            <svg viewBox="0 0 310 262" style="width:100%;max-width:320px;height:auto;overflow:visible;">
+              <defs>
+                <linearGradient id="rkRadarFill" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.55"/>
+                  <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.42"/>
+                  <stop offset="100%" stop-color="#10b981" stop-opacity="0.38"/>
+                </linearGradient>
+                <linearGradient id="rkRadarStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#c084fc"/>
+                  <stop offset="100%" stop-color="#22d3ee"/>
+                </linearGradient>
+              </defs>
+              ${radarRings}
+              ${radarAxes.map((_, i) => {
+                const ang = (-Math.PI / 2) + (i * 2 * Math.PI / radarAxes.length);
+                return `<line x1="${rCx}" y1="${rCy}" x2="${(rCx + rMax * Math.cos(ang)).toFixed(1)}" y2="${(rCy + rMax * Math.sin(ang)).toFixed(1)}" stroke="rgba(148,163,184,0.2)" stroke-width="1"/>`;
+              }).join('')}
+              <polygon points="${radarPoly}" fill="url(#rkRadarFill)" stroke="url(#rkRadarStroke)" stroke-width="2.8" stroke-linejoin="round" style="filter:drop-shadow(0 0 12px rgba(56,189,248,0.55));"/>
+              ${radarAxes.map((a, i) => {
+                const p = toRadarXY(i, a.val);
+                return `
+                  <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="8" fill="${a.col}28"/>
+                  <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.6" fill="#0b0e24" stroke="${a.col}" stroke-width="2.4"/>
+                  <text x="${p.lx.toFixed(1)}" y="${(p.ly - 2).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#f1f5f9">${a.label}</text>
+                  <text x="${p.lx.toFixed(1)}" y="${(p.ly + 11).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="900" fill="${a.col}">${a.val}%</text>
+                `;
+              }).join('')}
+            </svg>
+          </div>
+
+          <!-- Velocímetro Radial de Precisión -->
+          <div style="background:radial-gradient(circle at 50% 60%, rgba(16,185,129,0.14), transparent 65%), linear-gradient(160deg,#151738 0%,#0b0e24 100%);border:1px solid rgba(56,189,248,0.38);border-radius:20px;padding:1.25rem 1.35rem;box-shadow:0 12px 32px rgba(2,6,23,0.5);display:flex;flex-direction:column;justify-content:space-between;align-items:center;">
+            <div style="width:100%;display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <div style="font-size:0.68rem;font-weight:800;color:#38bdf8;text-transform:uppercase;letter-spacing:0.12em;">Velocímetro</div>
+                <h3 style="margin:0.1rem 0 0;font-size:1.06rem;font-weight:900;color:#f8fafc;">Índice de precisión</h3>
+              </div>
+              <span style="padding:0.22rem 0.62rem;border-radius:999px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.38);color:#6ee7b7;font-size:0.7rem;font-weight:800;">${accuracy >= 70 ? 'Alto' : (accuracy >= 40 ? 'Medio' : 'Inicial')}</span>
+            </div>
+            <svg viewBox="0 0 240 138" style="width:100%;max-width:300px;height:auto;overflow:visible;">
+              <defs>
+                <linearGradient id="rkGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#f43f5e"/>
+                  <stop offset="35%" stop-color="#f59e0b"/>
+                  <stop offset="70%" stop-color="#38bdf8"/>
+                  <stop offset="100%" stop-color="#10b981"/>
+                </linearGradient>
+              </defs>
+              ${gTicks}
+              <path d="M 36 114 A ${gR} ${gR} 0 0 1 204 114" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="17" stroke-linecap="round"/>
+              <path d="M 36 114 A ${gR} ${gR} 0 0 1 204 114" fill="none" stroke="url(#rkGaugeGrad)" stroke-width="17" stroke-linecap="round" stroke-dasharray="${gFillLen.toFixed(1)} ${gArcLen.toFixed(1)}" style="filter:drop-shadow(0 0 10px rgba(56,189,248,0.55));"/>
+              <circle cx="${gKnobX.toFixed(1)}" cy="${gKnobY.toFixed(1)}" r="14" fill="rgba(56,189,248,0.22)"/>
+              <circle cx="${gKnobX.toFixed(1)}" cy="${gKnobY.toFixed(1)}" r="8.5" fill="#ffffff" stroke="#0b0e24" stroke-width="3" style="filter:drop-shadow(0 0 10px rgba(255,255,255,0.85));"/>
+              <text x="120" y="96" text-anchor="middle" font-size="38" font-weight="950" fill="#ffffff">${accuracy}%</text>
+              <text x="120" y="117" text-anchor="middle" font-size="10.5" font-weight="800" fill="#94a3b8" letter-spacing="1.2">PRECISIÓN GLOBAL</text>
+              <text x="36" y="134" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748b">0%</text>
+              <text x="204" y="134" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748b">100%</text>
+            </svg>
+            <div style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:0.55rem;text-align:center;">
+              <div style="padding:0.5rem 0.35rem;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);">
+                <div style="font-size:1.05rem;font-weight:900;color:#34d399;">${totalCorrect}</div>
+                <div style="font-size:0.66rem;color:#cbd5e1;font-weight:700;">Aciertos</div>
+              </div>
+              <div style="padding:0.5rem 0.35rem;border-radius:12px;background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.3);">
+                <div style="font-size:1.05rem;font-weight:900;color:#fb7185;">${totalWrong}</div>
+                <div style="font-size:0.66rem;color:#cbd5e1;font-weight:700;">Errores</div>
+              </div>
+              <div style="padding:0.5rem 0.35rem;border-radius:12px;background:rgba(148,163,184,0.1);border:1px solid rgba(148,163,184,0.22);">
+                <div style="font-size:1.05rem;font-weight:900;color:#ffffff;">${totalQuestions}</div>
+                <div style="font-size:0.66rem;color:#cbd5e1;font-weight:700;">Total</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mapa de Trayectoria y Hitos (Constelación Bézier) -->
+        <div style="background:linear-gradient(125deg,#131536 0%,#0b0e24 55%,#1d1545 100%);border:1px solid rgba(56,189,248,0.32);border-radius:20px;padding:1.25rem 1.45rem;box-shadow:0 12px 30px rgba(2,6,23,0.45);">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.65rem;">
+            <div>
+              <div style="font-size:0.68rem;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:0.12em;">Trayectoria</div>
+              <h3 style="margin:0.1rem 0 0;font-size:1.06rem;font-weight:900;color:#f8fafc;">Constelación de hitos XP</h3>
+            </div>
+            <span style="font-size:0.8rem;font-weight:800;color:#38bdf8;">${points} / ${nextGoal} XP · ${goalPct}% hacia ${points >= 400 ? 'Avanzado' : 'Intermedio'}</span>
+          </div>
+          <svg viewBox="0 0 ${mW} ${mH}" style="width:100%;height:auto;overflow:visible;">
+            <defs>
+              <linearGradient id="rkWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#a855f7"/>
+                <stop offset="50%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#fbbf24"/>
+              </linearGradient>
+            </defs>
+            ${starDots}
+            <path d="${mPath}" fill="none" stroke="url(#rkWaveGrad)" stroke-width="3.8" stroke-linecap="round" stroke-dasharray="7 5" style="filter:drop-shadow(0 0 10px rgba(56,189,248,0.5));"/>
+            ${mPts.map((pt, idx) => {
+              const isLast = idx === mPts.length - 1;
+              const nCol = isLast ? '#fbbf24' : (pt.pct >= 70 ? '#10b981' : '#38bdf8');
+              return `
+                <g>
+                  <line x1="${pt.x}" y1="${pt.y + 12}" x2="${pt.x}" y2="${mH - 36}" stroke="${nCol}33" stroke-dasharray="2 3" stroke-width="1.2"/>
+                  <circle cx="${pt.x}" cy="${pt.y}" r="${isLast ? 22 : 17}" fill="${nCol}1e" stroke="${nCol}66" stroke-width="1.2"/>
+                  <circle cx="${pt.x}" cy="${pt.y}" r="8" fill="${isLast && !pt.done ? '#0b0e24' : nCol}" stroke="${nCol}" stroke-width="2.6"/>
+                  <text x="${pt.x}" y="${pt.y - 25}" text-anchor="middle" font-size="11" font-weight="900" fill="${nCol}">${esc(pt.sub)}</text>
+                  <text x="${pt.x}" y="${mH - 18}" text-anchor="middle" font-size="11" font-weight="800" fill="#f1f5f9">${esc(pt.label)}</text>
+                </g>
+              `;
+            }).join('')}
+          </svg>
+        </div>
+
+        <!-- Desglose por evaluación -->
+        <div style="background:linear-gradient(160deg,#151738 0%,#0b0e24 100%);border:1px solid rgba(139,92,246,0.32);border-radius:20px;padding:1.35rem 1.5rem;box-shadow:0 12px 30px rgba(2,6,23,0.45);">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.1rem;">
+            <div>
+              <div style="font-size:0.68rem;font-weight:800;color:#a78bfa;text-transform:uppercase;letter-spacing:0.12em;">Historial de Puntuación</div>
+              <h3 style="margin:0.1rem 0 0;font-size:1.08rem;font-weight:900;color:#ffffff;">Desglose por evaluación</h3>
+            </div>
+            <span style="padding:0.28rem 0.72rem;border-radius:999px;background:rgba(139,92,246,0.16);border:1px solid rgba(167,139,250,0.35);font-size:0.74rem;color:#ddd6fe;font-weight:800;">${totalExams} ${totalExams === 1 ? 'evaluación' : 'evaluaciones'}</span>
+          </div>
+          ${totalExams === 0 ? `
+            <div style="padding:1.5rem;text-align:center;border-radius:14px;border:1px dashed rgba(148,163,184,0.25);color:#94a3b8;font-size:0.88rem;">
+              Presenta tu primera evaluación para empezar a sumar puntos y ver tus estadísticas aquí.
+            </div>
+          ` : `
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0.9rem;">
+              ${histNewest.map((h, idx) => {
+                const p = Math.min(100, Math.max(0, Number(h.pct || 0)));
+                const xp = Number(h.score || 0) * 100 || Math.round(p * 10);
+                const col = p >= 80 ? '#10b981' : (p >= 50 ? '#38bdf8' : '#f43f5e');
+                const tag = p >= 80 ? 'Excelente' : (p >= 50 ? 'Aprobado' : 'Por mejorar');
+                const rC = 22;
+                const circ = 2 * Math.PI * rC;
+                const dash = `${(p / 100 * circ).toFixed(1)} ${circ.toFixed(1)}`;
+                return `
+                  <div style="padding:0.95rem 1.05rem;border-radius:16px;background:linear-gradient(135deg,rgba(23,27,58,0.88),rgba(13,18,40,0.94));border:1px solid rgba(148,163,184,0.18);border-left:3.5px solid ${col};display:flex;align-items:center;gap:0.95rem;box-shadow:0 6px 18px rgba(2,6,23,0.32);transition:transform 0.18s ease,border-color 0.18s ease;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+                    <div style="position:relative;width:54px;height:54px;flex-shrink:0;">
+                      <svg viewBox="0 0 54 54" width="54" height="54" style="transform:rotate(-90deg);">
+                        <circle cx="27" cy="27" r="${rC}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="5"/>
+                        <circle cx="27" cy="27" r="${rC}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${dash}" stroke-linecap="round" style="filter:drop-shadow(0 0 5px ${col}88);"/>
+                      </svg>
+                      <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:0.78rem;font-weight:950;color:#ffffff;">${p}%</span>
+                    </div>
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:0.32rem;">
+                      <div style="font-weight:850;font-size:0.92rem;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(h.examTitle || h.title || 'Evaluación')}</div>
+                      <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                        <span style="padding:0.14rem 0.55rem;border-radius:999px;background:${col}1f;border:1px solid ${col}55;color:${col};font-size:0.68rem;font-weight:850;">${tag}</span>
+                        <span style="font-size:0.74rem;color:#94a3b8;font-weight:700;">${h.correct || 0}/${h.total || 0} aciertos</span>
+                      </div>
+                    </div>
+                    <div style="padding:0.38rem 0.72rem;border-radius:12px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.35);color:#fbbf24;font-size:0.78rem;font-weight:900;white-space:nowrap;flex-shrink:0;">
+                      +${xp.toLocaleString('es-CO')} XP
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      </div>
+    `;
   },
 
   renderHelpTab(examTitle, total) {

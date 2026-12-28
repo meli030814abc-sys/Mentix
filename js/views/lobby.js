@@ -805,7 +805,7 @@ window.LobbyView = {
       ? r.challenge.questions.length 
       : (r.challenge?.slides?.length || r.challenge?.sections?.length || 0);
     const rawTimeLimit = (r.challenge?.timePerQuestion !== undefined && r.challenge?.timePerQuestion !== null) ? r.challenge.timePerQuestion : 20;
-    const timeLimitStr = rawTimeLimit === 0 ? 'Sin límite de tiempo' : `${rawTimeLimit}s`;
+    const timeLimitStr = `${rawTimeLimit || 20}s`;
 
     container.innerHTML = `
       <div style="max-width: 1050px; margin: 0 auto; padding: 2rem 1.25rem 5rem;">

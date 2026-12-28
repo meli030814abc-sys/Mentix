@@ -5,8 +5,8 @@
 
 class SupabaseService {
   constructor() {
-    const defaultUrl = 'https://fdgrcrimpunkqvvusnas.supabase.co';
-    const defaultKey = 'sb_publishable_TGBti9j2Z84cgjzCdpfW6g_wJtM2UnF';
+    const defaultUrl = 'https://vgcjbieszxbqcqzdclqw.supabase.co';
+    const defaultKey = 'sb_publishable_MFt3-s7R2p53164fPfF3Bg_v_6xz-k6';
 
     this.url = defaultUrl;
     this.anonKey = defaultKey;
@@ -20,8 +20,79 @@ class SupabaseService {
     this.client = null;
     this.isConnected = false;
     this.activeRealtimeChannel = null;
+    this._cache = new Map();
+    this._inFlight = new Map();
+    this._metrics = { cacheHits: 0, cacheMisses: 0, writesSkippedDirty: 0, writesExecuted: 0, errors: 0 };
 
     this.initClient();
+  }
+
+  getDiagnostics() {
+    return Object.assign({}, this._metrics, { cacheSize: this._cache.size, inFlight: this._inFlight.size });
+  }
+
+  async _cachedFetch(key, ttlMs, fetcher) {
+    const now = Date.now();
+    const hit = this._cache.get(key);
+    if (hit && (now - hit.ts) < ttlMs) {
+      this._metrics.cacheHits++;
+      return hit.data;
+    }
+    this._metrics.cacheMisses++;
+    if (this._inFlight.has(key)) return this._inFlight.get(key);
+    const p = (async () => {
+      try {
+        const data = await fetcher();
+        this._cache.set(key, { ts: Date.now(), data });
+        return data;
+      } finally {
+        this._inFlight.delete(key);
+      }
+    })();
+    this._inFlight.set(key, p);
+    return p;
+  }
+
+  invalidateCache(prefix = '') {
+    if (!prefix) {
+      this._cache.clear();
+      return;
+    }
+    for (const k of this._cache.keys()) {
+      if (k.startsWith(prefix)) this._cache.delete(k);
+    }
+  }
+
+  async uploadMedia(fileOrDataUrl, folder = 'general') {
+    if (!this.client || !fileOrDataUrl) return null;
+    try {
+      let blob = fileOrDataUrl;
+      let ext = 'png';
+      if (typeof fileOrDataUrl === 'string') {
+        if (!fileOrDataUrl.startsWith('data:')) return fileOrDataUrl;
+        const m = fileOrDataUrl.match(/^data:([^;]+);base64,(.+)$/);
+        if (!m) return null;
+        const mime = m[1];
+        ext = (mime.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '');
+        const bin = atob(m[2]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        blob = new Blob([arr], { type: mime });
+      } else if (fileOrDataUrl.name && fileOrDataUrl.name.includes('.')) {
+        ext = fileOrDataUrl.name.split('.').pop().toLowerCase();
+      }
+      const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await this.client.storage.from('mentix-media').upload(path, blob, { upsert: true });
+      if (error) {
+        console.warn('Supabase uploadMedia error:', error);
+        return null;
+      }
+      const { data } = this.client.storage.from('mentix-media').getPublicUrl(path);
+      return data?.publicUrl || null;
+    } catch (e) {
+      console.warn('Supabase uploadMedia:', e);
+      return null;
+    }
   }
 
   setCredentials(url, key) {
@@ -57,27 +128,84 @@ class SupabaseService {
     this.initClient();
   }
 
+  toUuid(val) {
+    const s = String(val || '').trim();
+    if (/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(s)) return s.toLowerCase();
+    let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+    for (let i = 0; i < s.length; i++) {
+      h1 = Math.imul(h1 ^ s.charCodeAt(i), 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ (s.charCodeAt(i) + i), 0x85ebca6b) >>> 0;
+    }
+    const hex = (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0') + h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).slice(0, 32);
+    return `${hex.slice(0,8)}-${hex.slice(8,12)}-4${hex.slice(13,16)}-8${hex.slice(17,20)}-${hex.slice(20,32)}`;
+  }
+
   async saveInstitution(inst) {
     if (!this.client || !inst || !inst.id) return false;
     try {
-      await this.client.from('institutions').upsert({
-        id: String(inst.id),
-        name: inst.name || 'Institución',
-        domain: inst.institutionDomain || inst.domain || '',
-        logo_url: inst.logoUrl || inst.logo_url || '',
+      const instUuid = this.toUuid(inst.id);
+      let logo = inst.logoUrl || inst.logo_url || inst.institutionLogo || '';
+      let banner = inst.bannerUrl || inst.banner_url || inst.coverUrl || '';
+      if (logo && logo.startsWith('data:')) {
+        logo = (await this.uploadMedia(logo, 'institutions/logos')) || logo;
+      }
+      if (banner && banner.startsWith('data:')) {
+        banner = (await this.uploadMedia(banner, 'institutions/banners')) || banner;
+      }
+      const subjectThemeModes = Object.assign({}, inst.settings?.subject_theme_modes || {});
+      const subjectBanners = Object.assign({}, inst.settings?.subject_banners || {});
+      if (Array.isArray(inst.subjects)) {
+        for (const s of inst.subjects) {
+          if (!s) continue;
+          const m = s.studentThemeMode || inst.studentThemeMode || 'juvenil';
+          if (s.id) subjectThemeModes[String(s.id)] = m;
+          if (s.code) subjectThemeModes[String(s.code)] = m;
+          if (s.name) subjectThemeModes[`name:${String(s.name).trim().toLowerCase()}`] = m;
+          if (s.bannerUrl) {
+            let bUrl = s.bannerUrl;
+            if (bUrl.startsWith('data:')) {
+              bUrl = (await this.uploadMedia(bUrl, 'subjects/banners')) || bUrl;
+              s.bannerUrl = bUrl;
+            }
+            if (s.id) subjectBanners[String(s.id)] = bUrl;
+            if (s.code) subjectBanners[String(s.code)] = bUrl;
+            if (s.name) subjectBanners[`name:${String(s.name).trim().toLowerCase()}`] = bUrl;
+          }
+        }
+      }
+      const settings = Object.assign({}, inst.settings || {}, {
         icon_url: inst.iconUrl || inst.icon_url || '',
         period: inst.period || '2026-1',
         color: inst.color || '#6366f1',
         description: inst.description || '',
-        is_active: inst.isActive !== false,
         owner_id: String(inst.ownerId || ''),
-        owner_email: String(inst.ownerEmail || '').toLowerCase()
+        owner_email: String(inst.ownerEmail || '').toLowerCase(),
+        display_order: inst.displayOrder ?? inst.order ?? 0,
+        open_date: inst.openDate || inst.open_date || null,
+        close_date: inst.closeDate || inst.close_date || null,
+        student_theme_mode: inst.studentThemeMode || inst.settings?.student_theme_mode || 'juvenil',
+        subject_theme_modes: subjectThemeModes,
+        subject_banners: subjectBanners
       });
-      const logo = inst.logoUrl || inst.logo_url || '';
+      const { error } = await this.client.from('institutions').upsert({
+        id: instUuid,
+        code: inst.code || String(inst.name || 'INST').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12) || 'INST',
+        name: inst.name || 'Institución',
+        domain: inst.institutionDomain || inst.domain || '',
+        logo_url: logo || null,
+        banner_url: banner || null,
+        is_active: inst.isActive !== false,
+        settings
+      }, { onConflict: 'id' });
+      if (error) {
+        console.warn('Supabase saveInstitution error:', error);
+        return false;
+      }
+      this.invalidateCache('institutions:');
       if (logo) {
         try {
           await this.client.from('institution_logos').insert({
-            institution_id: String(inst.id),
+            institution_id: instUuid,
             logo_url: logo,
             is_current: true
           });
@@ -89,11 +217,15 @@ class SupabaseService {
 
   async getInstitutions() {
     if (!this.client) return [];
-    try {
-      const { data, error } = await this.client.from('institutions').select('*');
-      if (error) return [];
-      return Array.isArray(data) ? data : [];
-    } catch (e) { return []; }
+    return this._cachedFetch('institutions:all', 60000, async () => {
+      try {
+        const { data, error } = await this.client
+          .from('institutions')
+          .select('id,code,name,domain,is_active,logo_url,banner_url,settings,created_at,updated_at');
+        if (error) return [];
+        return Array.isArray(data) ? data : [];
+      } catch (e) { return []; }
+    });
   }
 
   async findGroupOrSubjectByCode(code) {
@@ -136,19 +268,58 @@ class SupabaseService {
   async saveSubject(subj, institutionId) {
     if (!this.client || !subj || !subj.id) return false;
     try {
-      await this.client.from('subjects').upsert({
-        id: String(subj.id),
-        institution_id: String(institutionId || subj.institutionId || ''),
+      const rawInstId = String(institutionId || subj.institutionId || '').trim();
+      const instUuid = rawInstId ? this.toUuid(rawInstId) : '00000000-0000-0000-0000-000000000001';
+      const codeStr = String(subj.code || subj.access_code || '').trim();
+      let targetSubjId = String(subj.id);
+      if (codeStr) {
+        const { data: existingByCode } = await this.client
+          .from('subjects')
+          .select('id')
+          .or(`access_code.eq.${codeStr},code.eq.${codeStr}`)
+          .limit(1)
+          .maybeSingle();
+        if (existingByCode && existingByCode.id) targetSubjId = String(existingByCode.id);
+      }
+      const maxAttemptsVal = Math.max(1, Number(subj.maxAttempts || subj.max_attempts || 1));
+      const endsAtVal = subj.endsAt || subj.ends_at || null;
+      const { error } = await this.client.from('subjects').upsert({
+        id: targetSubjId,
+        institution_id: instUuid,
         name: subj.name || 'Asignatura',
-        level: subj.level || 'General',
-        email_domain: subj.email || '',
-        icon: subj.icon || '',
-        access_code: String(subj.code || ''),
-        exam_id: subj.examId || null,
-        modality: subj.modality || 'Único',
-        availability: subj.availability || 'Permanente',
-        is_active: subj.isActive !== false
-      });
+        access_code: codeStr,
+        code: codeStr || null,
+        teacher_id: subj.teacherId || null,
+        ...(subj.bannerUrl ? { banner_url: subj.bannerUrl } : {})
+      }, { onConflict: 'id' });
+      if (error) {
+        console.warn('Supabase saveSubject error:', error);
+        return false;
+      }
+      // Sincronizar exámenes asignados en subject_exams con max_attempts y ends_at
+      const examIds = new Set();
+      if (subj.examId) examIds.add(String(subj.examId));
+      if (Array.isArray(subj.examIds)) subj.examIds.forEach(eid => { if (eid) examIds.add(String(eid)); });
+      if (examIds.size > 0) {
+        const idsArr = Array.from(examIds);
+        const { data: existingLinks } = await this.client
+          .from('subject_exams')
+          .select('exam_id')
+          .eq('subject_id', targetSubjId);
+        const existingSet = new Set((existingLinks || []).map(l => String(l.exam_id)));
+        const toInsert = idsArr
+          .filter(eid => !existingSet.has(eid))
+          .map(eid => ({ subject_id: targetSubjId, exam_id: eid, max_attempts: maxAttemptsVal, ends_at: endsAtVal }));
+        if (toInsert.length > 0) {
+          await this.client.from('subject_exams').insert(toInsert);
+        }
+        await this.client
+          .from('subject_exams')
+          .update({ max_attempts: maxAttemptsVal, ends_at: endsAtVal })
+          .eq('subject_id', targetSubjId)
+          .in('exam_id', idsArr);
+      }
+      this.invalidateCache('subject_exams:');
       return true;
     } catch (e) { console.warn('Supabase saveSubject:', e); return false; }
   }
@@ -203,34 +374,239 @@ class SupabaseService {
   async saveExamAttempt(attempt) {
     if (!this.client || !attempt) return false;
     try {
-      const id = String(attempt.id || `att_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
+      const attemptUuid = this.toUuid(String(attempt.id || `att_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`));
+      let assignmentId = attempt.assignmentId || null;
+      if (!assignmentId) {
+        const { data: assignRow } = await this.client.from('exam_assignments').select('id').limit(1).maybeSingle();
+        assignmentId = assignRow?.id || null;
+      }
+      if (!assignmentId) {
+        console.warn('Supabase saveExamAttempt: no hay exam_assignments disponible');
+        return false;
+      }
+      const studentProfileId = String(attempt.studentProfileId || attempt.userId || attempt.username || 'system_legacy');
+      const startedAt = attempt.startedAt || attempt.createdAt || new Date().toISOString();
+      const expiresAt = attempt.expiresAt || new Date(Date.now() + 3600000).toISOString();
       const payload = {
-        id,
-        user_id: attempt.userId || attempt.username || null,
-        challenge_id: attempt.challengeId || null,
-        score: typeof attempt.score === 'number' ? attempt.score : null,
-        total: typeof attempt.total === 'number' ? attempt.total : null,
-        data: attempt,
-        created_at: attempt.createdAt || new Date().toISOString()
+        id: attemptUuid,
+        assignment_id: assignmentId,
+        student_profile_id: studentProfileId,
+        status: attempt.status || 'submitted',
+        started_at: startedAt,
+        expires_at: expiresAt,
+        submitted_at: attempt.submittedAt || new Date().toISOString()
       };
       const { error } = await this.client.from('exam_attempts').upsert(payload, { onConflict: 'id' });
       if (error) { console.warn('Supabase saveExamAttempt:', error.message); return false; }
       if (Array.isArray(attempt.answers) && attempt.answers.length > 0) {
         for (const ans of attempt.answers) {
-          if (ans && ans.questionVersionId) {
-            await this.saveStudentAnswer(id, ans.questionVersionId, ans.selectedOptionId || null, ans.openAnswerText || null);
+          if (ans && ans.questionVersionId && typeof this.saveStudentAnswer === 'function') {
+            await this.saveStudentAnswer(attemptUuid, ans.questionVersionId, ans.selectedOptionId || null, ans.openAnswerText || null);
           }
         }
-        await this.gradeExamAttempt(id);
+        if (typeof this.gradeExamAttempt === 'function') {
+          await this.gradeExamAttempt(attemptUuid);
+        }
       }
       return true;
     } catch (e) { console.warn('Supabase saveExamAttempt:', e); return false; }
   }
 
+  // === TRAZABILIDAD DE PARTIDAS INDIVIDUALES Y MULTIJUGADOR ===
+  async startSoloSession({ userId, examId, institutionId = null, courseId = null, totalQuestions = 0, metadata = {} }) {
+    if (!this.client || !examId) return null;
+    try {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      let instUuid = null;
+      if (institutionId === 'mentix_default') instUuid = '00000000-0000-0000-0000-000000000001';
+      else if (institutionId && uuidRegex.test(String(institutionId))) instUuid = String(institutionId);
+      const { data, error } = await this.client
+        .from('solo_exam_sessions')
+        .insert({
+          user_id: String(userId || 'anon'),
+          exam_id: String(examId),
+          institution_id: instUuid,
+          course_id: courseId ? String(courseId) : null,
+          session_status: 'started',
+          total_questions: Number(totalQuestions) || 0,
+          answered_questions: 0,
+          metadata
+        })
+        .select('id')
+        .single();
+      if (error) { console.warn('Supabase startSoloSession:', error.message); return null; }
+      return data?.id || null;
+    } catch (e) { return null; }
+  }
+
+  async finishSoloSession(sessionId, { status = 'completed', score = 0, answeredQuestions = 0, durationSeconds = 0 } = {}) {
+    if (!this.client || !sessionId) return false;
+    try {
+      const now = new Date().toISOString();
+      const { error } = await this.client
+        .from('solo_exam_sessions')
+        .update({
+          session_status: status,
+          finished_at: now,
+          last_activity_at: now,
+          score: Number(score) || 0,
+          answered_questions: Number(answeredQuestions) || 0,
+          duration_seconds: Number(durationSeconds) || 0
+        })
+        .eq('id', sessionId);
+      if (error) { console.warn('Supabase finishSoloSession:', error.message); return false; }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async createMultiplayerSession({ roomCode, hostUserId, examId, institutionId = null, courseId = null, maxPlayers = 50, metadata = {} }) {
+    if (!this.client || !roomCode) return null;
+    try {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      let instUuid = null;
+      if (institutionId === 'mentix_default') instUuid = '00000000-0000-0000-0000-000000000001';
+      else if (institutionId && uuidRegex.test(String(institutionId))) instUuid = String(institutionId);
+      const { data, error } = await this.client
+        .from('multiplayer_game_sessions')
+        .insert({
+          room_code: String(roomCode),
+          host_user_id: String(hostUserId || 'host'),
+          exam_id: String(examId || ''),
+          institution_id: instUuid,
+          course_id: courseId ? String(courseId) : null,
+          room_status: 'waiting',
+          max_players: Number(maxPlayers) || 50,
+          current_players: 0,
+          metadata
+        })
+        .select('id')
+        .single();
+      if (error) { console.warn('Supabase createMultiplayerSession:', error.message); return null; }
+      return data?.id || null;
+    } catch (e) { return null; }
+  }
+
+  async updateMultiplayerSession(sessionId, updates = {}) {
+    if (!this.client || !sessionId) return false;
+    try {
+      const payload = Object.assign({ last_activity_at: new Date().toISOString() }, updates);
+      const { error } = await this.client.from('multiplayer_game_sessions').update(payload).eq('id', sessionId);
+      return !error;
+    } catch (e) { return false; }
+  }
+
+  async joinMultiplayerParticipant(sessionId, userId) {
+    if (!this.client || !sessionId || !userId) return null;
+    try {
+      const { data, error } = await this.client
+        .from('multiplayer_game_participants')
+        .insert({
+          session_id: sessionId,
+          user_id: String(userId),
+          participant_status: 'joined'
+        })
+        .select('id')
+        .single();
+      return error ? null : (data?.id || null);
+    } catch (e) { return null; }
+  }
+
+  async updateMultiplayerParticipant(sessionId, userId, updates = {}) {
+    if (!this.client || !sessionId || !userId) return false;
+    try {
+      const { error } = await this.client
+        .from('multiplayer_game_participants')
+        .update(updates)
+        .eq('session_id', sessionId)
+        .eq('user_id', String(userId));
+      return !error;
+    } catch (e) { return false; }
+  }
+
+  // === VALIDACIÓN DE DOMINIO INSTITUCIONAL Y OTP (SUPABASE AUTH) ===
+  validateInstitutionalEmail(email, allowedDomainsRaw = '') {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const parts = cleanEmail.split('@');
+    if (parts.length !== 2 || !parts[0] || !parts[1] || !parts[1].includes('.')) {
+      return { valid: false, reason: 'Ingresa un correo electrónico válido.' };
+    }
+    const domain = parts[1];
+    const allowedList = String(allowedDomainsRaw || '')
+      .split(/[,;\s]+/)
+      .map(d => d.trim().toLowerCase().replace(/^@+/, ''))
+      .filter(Boolean);
+
+    if (allowedList.length === 0) {
+      return { valid: true, domain };
+    }
+
+    const personalDomains = new Set(['gmail.com', 'hotmail.com', 'outlook.com', 'live.com', 'yahoo.com', 'icloud.com', 'proton.me', 'protonmail.com']);
+    if (personalDomains.has(domain) && !allowedList.includes(domain)) {
+      return {
+        valid: false,
+        reason: 'Esta evaluación está habilitada exclusivamente para estudiantes con correo institucional autorizado. Utiliza tu correo de la institución para continuar.'
+      };
+    }
+
+    const matches = allowedList.some(a => domain === a || domain.endsWith('.' + a));
+    if (!matches) {
+      return {
+        valid: false,
+        reason: 'Esta evaluación está habilitada exclusivamente para estudiantes con correo institucional autorizado. Utiliza tu correo de la institución para continuar.'
+      };
+    }
+    return { valid: true, domain };
+  }
+
+  async sendEmailOtp(email) {
+    if (!this.client) return { ok: false, error: 'Supabase no conectado.' };
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const now = Date.now();
+    if (!this._otpCooldown) this._otpCooldown = new Map();
+    const last = this._otpCooldown.get(cleanEmail) || 0;
+    if (now - last < 60000) {
+      const waitSec = Math.ceil((60000 - (now - last)) / 1000);
+      return { ok: false, error: `Espera ${waitSec} segundos antes de solicitar un nuevo código.` };
+    }
+    try {
+      const { error } = await this.client.auth.signInWithOtp({
+        email: cleanEmail,
+        options: { shouldCreateUser: true }
+      });
+      if (error) return { ok: false, error: error.message };
+      this._otpCooldown.set(cleanEmail, Date.now());
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e?.message || 'No se pudo enviar el código.' };
+    }
+  }
+
+  async verifyEmailOtp(email, token) {
+    if (!this.client) return { ok: false, error: 'Supabase no conectado.' };
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanToken = String(token || '').replace(/\D/g, '').slice(0, 6);
+    if (cleanToken.length !== 6) {
+      return { ok: false, error: 'Ingresa el código de 6 dígitos.' };
+    }
+    try {
+      const { data, error } = await this.client.auth.verifyOtp({
+        email: cleanEmail,
+        token: cleanToken,
+        type: 'email'
+      });
+      if (error || !data?.session) {
+        return { ok: false, error: error?.message || 'Código incorrecto o vencido.' };
+      }
+      return { ok: true, session: data.session, user: data.user };
+    } catch (e) {
+      return { ok: false, error: e?.message || 'Error al verificar el código.' };
+    }
+  }
+
   async saveNormalizedExam(challenge) {
     if (!this.client || !challenge || !challenge.title) return null;
     try {
-      const instId = challenge.institutionId || 'mentix_default';
+      const instId = this.toUuid(challenge.institutionId || '00000000-0000-0000-0000-000000000001');
       const authorId = challenge.authorId || 'system_legacy';
       const { data: examRow, error: examErr } = await this.client
         .from('exams')
@@ -247,17 +623,15 @@ class SupabaseService {
 
       await this.client.from('exam_versions').insert({
         exam_id: examRow.id,
-        version_number: 1,
-        time_limit_seconds: (Number(challenge.timePerQuestion) || 20) * Math.max(1, (challenge.questions || []).length),
-        is_published: true,
-        published_at: new Date().toISOString()
+        version_number: 1
       });
 
       const bankId = '00000000-0000-0000-0000-000000000001';
       for (const q of (challenge.questions || [])) {
+        const qType = ['multiple_choice', 'true_false', 'open', 'poll'].includes(q.type) ? q.type : 'multiple_choice';
         const { data: qRow } = await this.client
           .from('questions')
-          .insert({ bank_id: bankId, question_type: q.type || 'multiple_choice', difficulty: 'medium', created_by: authorId })
+          .insert({ bank_id: bankId, question_type: qType, difficulty: 'medium', created_by: authorId })
           .select('id')
           .single();
         if (!qRow) continue;
@@ -387,39 +761,58 @@ class SupabaseService {
     if (!this.client || !subjectId) return false;
     try {
       const sid = String(subjectId);
-      const keepIds = (Array.isArray(examIds) ? examIds : []).map(String).filter(Boolean);
-      const { data: existing } = await this.client
-        .from('subject_exams')
-        .select('exam_id')
-        .eq('subject_id', sid);
-      const toDelete = (Array.isArray(existing) ? existing : [])
-        .map(r => String(r.exam_id))
-        .filter(id => id && !keepIds.includes(id));
-      if (toDelete.length > 0) {
-        await this.client
+      const keepIds = Array.from(new Set((Array.isArray(examIds) ? examIds : []).map(String).filter(Boolean)));
+      // Encontrar también posibles filas duplicadas con el mismo access_code / code
+      const targetIds = new Set([sid]);
+      try {
+        const { data: curSubj } = await this.client.from('subjects').select('id,access_code,code').eq('id', sid).maybeSingle();
+        const codeStr = String(curSubj?.access_code || curSubj?.code || opts.code || '').trim();
+        if (codeStr) {
+          const { data: siblings } = await this.client.from('subjects').select('id').or(`access_code.eq.${codeStr},code.eq.${codeStr}`);
+          (Array.isArray(siblings) ? siblings : []).forEach(r => { if (r && r.id) targetIds.add(String(r.id)); });
+        }
+      } catch (e) {}
+
+      const maxAttemptsVal = Math.max(1, Number(opts.maxAttempts || 1));
+      const endsAtVal = opts.endsAt || null;
+
+      for (const tSid of targetIds) {
+        const { data: existing } = await this.client
           .from('subject_exams')
-          .delete()
-          .eq('subject_id', sid)
-          .in('exam_id', toDelete);
+          .select('exam_id')
+          .eq('subject_id', tSid);
+        const existingIds = (Array.isArray(existing) ? existing : []).map(r => String(r.exam_id)).filter(Boolean);
+        const toDelete = existingIds.filter(id => !keepIds.includes(id));
+        if (toDelete.length > 0) {
+          await this.client
+            .from('subject_exams')
+            .delete()
+            .eq('subject_id', tSid)
+            .in('exam_id', toDelete);
+        }
+        if (keepIds.length > 0) {
+          const toInsert = keepIds
+            .filter(id => !existingIds.includes(id))
+            .map(exId => ({
+              subject_id: tSid,
+              exam_id: exId,
+              assigned_by: assignedBy || null,
+              ends_at: endsAtVal,
+              max_attempts: maxAttemptsVal
+            }));
+          if (toInsert.length > 0) {
+            await this.client.from('subject_exams').insert(toInsert);
+          }
+          // Actualizar SIEMPRE max_attempts y ends_at en las filas existentes
+          const { error: updErr } = await this.client
+            .from('subject_exams')
+            .update({ ends_at: endsAtVal, max_attempts: maxAttemptsVal })
+            .eq('subject_id', tSid)
+            .in('exam_id', keepIds);
+          if (updErr) console.warn('syncSubjectExams update err:', updErr.message);
+        }
       }
-      if (keepIds.length > 0) {
-        const rows = keepIds.map((exId, idx) => ({
-          subject_id: sid,
-          exam_id: exId,
-          is_published: true,
-          display_order: idx,
-          assigned_by: assignedBy,
-          ends_at: opts.endsAt || null,
-          max_attempts: Math.max(1, Number(opts.maxAttempts || 1))
-        }));
-        await this.client
-          .from('subject_exams')
-          .upsert(rows, { onConflict: 'subject_id,exam_id' });
-      }
-      await this.client
-        .from('subjects')
-        .update({ exam_id: keepIds[0] || null, active_exam_id: keepIds[0] || null, assigned_exam_ids: keepIds })
-        .eq('id', sid);
+      this.invalidateCache('subject_exams:');
       return true;
     } catch (e) {
       console.warn('Supabase syncSubjectExams:', e.message);
@@ -431,25 +824,21 @@ class SupabaseService {
     if (!this.client || !subjectId || !user || !user.email) return false;
     try {
       const email = String(user.email).toLowerCase().trim();
-      const { data: subj } = await this.client
-        .from('subjects')
-        .select('email_domain')
-        .eq('id', String(subjectId))
+      const { data: existing } = await this.client
+        .from('subject_enrollments')
+        .select('id')
+        .eq('subject_id', String(subjectId))
+        .ilike('student_email', email)
         .maybeSingle();
-      let reqDom = String(subj?.email_domain || '').trim().toLowerCase();
-      if (reqDom && !reqDom.startsWith('@')) reqDom = '@' + reqDom;
-      if (reqDom && !email.endsWith(reqDom)) {
-        console.warn('Supabase enrollStudentInSubject: dominio no permitido', email, reqDom);
-        return false;
-      }
+      if (existing && existing.id) return true;
       const { error } = await this.client
         .from('subject_enrollments')
-        .upsert({
+        .insert({
           subject_id: String(subjectId),
           student_id: String(user.id || ''),
           student_email: email,
           student_name: String(user.name || user.username || '')
-        }, { onConflict: 'subject_id,student_email' });
+        });
       if (error) { console.warn('Supabase enrollStudentInSubject:', error.message); return false; }
       return true;
     } catch (e) { return false; }
@@ -470,18 +859,35 @@ class SupabaseService {
       }
       if (groupCode) {
         const code = String(groupCode).trim();
-        const { data } = await this.client.from('subjects').select('*').or(`access_code.eq.${code},code.eq.${code}`).limit(1).maybeSingle();
-        if (data && data.is_active !== false) {
-          subjectIds.add(String(data.id));
-          subjectMap[String(data.id)] = data;
-        }
+        const { data: codeSubjs } = await this.client.from('subjects').select('*').or(`access_code.eq.${code},code.eq.${code}`);
+        (Array.isArray(codeSubjs) ? codeSubjs : []).forEach(data => {
+          if (data && data.is_active !== false) {
+            subjectIds.add(String(data.id));
+            subjectMap[String(data.id)] = data;
+          }
+        });
       }
       if (userEmail) {
+        const cleanEmail = String(userEmail).toLowerCase().trim();
+        const extraIds = new Set();
         const { data: enrRows } = await this.client
           .from('subject_enrollments')
           .select('subject_id')
-          .eq('student_email', String(userEmail).toLowerCase().trim());
-        const enrIds = (Array.isArray(enrRows) ? enrRows : []).map(r => String(r.subject_id || '')).filter(id => id && !subjectMap[id]);
+          .ilike('student_email', cleanEmail);
+        (Array.isArray(enrRows) ? enrRows : []).forEach(r => {
+          const id = String(r.subject_id || '');
+          if (id && !subjectMap[id]) extraIds.add(id);
+        });
+        const { data: accInvRows } = await this.client
+          .from('subject_invitations')
+          .select('subject_id')
+          .ilike('student_email', cleanEmail)
+          .eq('status', 'accepted');
+        (Array.isArray(accInvRows) ? accInvRows : []).forEach(r => {
+          const id = String(r.subject_id || '');
+          if (id && !subjectMap[id]) extraIds.add(id);
+        });
+        const enrIds = Array.from(extraIds);
         if (enrIds.length > 0) {
           const { data: enrSubjs } = await this.client.from('subjects').select('*').in('id', enrIds);
           (Array.isArray(enrSubjs) ? enrSubjs : []).forEach(s => {
@@ -504,10 +910,24 @@ class SupabaseService {
 
       const examPairs = [];
       const seenSubjWithRows = new Set();
+      const pairByKey = {};
       (Array.isArray(seRows) ? seRows : []).forEach(r => {
         if (r && r.exam_id) {
-          seenSubjWithRows.add(String(r.subject_id));
-          examPairs.push({ subjectId: String(r.subject_id), examId: String(r.exam_id), ends_at: r.ends_at || null, max_attempts: r.max_attempts || 1 });
+          const sid = String(r.subject_id);
+          seenSubjWithRows.add(sid);
+          const eid = String(r.exam_id);
+          const subjNameNorm = String(subjectMap[sid]?.name || sid).trim().toLowerCase();
+          const key = `${subjNameNorm}::${eid}`;
+          const ma = Math.max(1, Number(r.max_attempts || 1));
+          const ea = r.ends_at || null;
+          if (pairByKey[key]) {
+            if (ma > pairByKey[key].max_attempts) pairByKey[key].max_attempts = ma;
+            if (ea && !pairByKey[key].ends_at) pairByKey[key].ends_at = ea;
+            return;
+          }
+          const pair = { subjectId: sid, examId: eid, ends_at: ea, max_attempts: ma };
+          pairByKey[key] = pair;
+          examPairs.push(pair);
         }
       });
 
@@ -541,6 +961,7 @@ class SupabaseService {
           ...c,
           expiresAt: p.ends_at || c.expiresAt || null,
           max_attempts: p.max_attempts || 1,
+          _subjectId: p.subjectId || '',
           _groupName: s?.name || 'Tu Asignatura',
           _institutionDomain: s?.email_domain || s?.institution_domain || '',
           _isInstitutionalAdmin: true,
@@ -718,7 +1139,9 @@ class SupabaseService {
   async saveChallengeToSupabase(c) {
     if (!this.client || !this.isConnected || !c || !c.id) return false;
     try {
-      const isGov = !!(c.isGovDataProject || c.is_gov_data_project || c.govdata || c.govdata_payload);
+      const projIdStr = String(c.id || '');
+      const isQuizExplicit = c.projectType === 'quiz' || c.project_type === 'quiz' || projIdStr.startsWith('reto_');
+      const isGov = !isQuizExplicit && !!(c.isGovDataProject || c.is_gov_data_project || projIdStr.startsWith('proj_') || c.projectType === 'presentation' || c.project_type === 'presentation');
       const pubStatus = c.publicationStatus || c.publication_status || 'published';
       const mainImg = c.mainImage || c.banner || c.image || '';
       const row = {
@@ -732,7 +1155,12 @@ class SupabaseService {
         plays: Number(c.plays || c.students || 0),
         difficulty: c.difficulty || 'Medio',
         banner: mainImg,
-        time_per_question: Number(c.timePerQuestion || c.time_per_question || 20),
+        time_per_question: (() => {
+          const rawT = c.timePerQuestion !== undefined ? c.timePerQuestion : c.time_per_question;
+          if (rawT === 0 || rawT === '0' || rawT === null) return 0;
+          const n = Number(rawT);
+          return Number.isFinite(n) && n > 0 ? n : 20;
+        })(),
         points_standard: Number(c.pointsStandard || c.points_standard || 1000),
         is_public: (c.accessMode !== 'private') && (c.isPublic !== false) && pubStatus === 'published' && (c.approvalStatus ? c.approvalStatus === 'approved' : true),
         questions: Array.isArray(c.questions) ? c.questions : [],
@@ -746,10 +1174,22 @@ class SupabaseService {
         govdata_payload: (() => {
           const base = c.govdata || c.govdata_payload || (isGov ? c : {});
           const projType = c.projectType || c.project_type || (isGov ? 'presentation' : 'quiz');
-          if (projType === 'quiz' && !isGov) return base;
+          const durationMeta = {};
+          const mins = Number(c.examTimeLimit || c.totalTimeMinutes || c.durationMinutes || c.timeLimit || 0);
+          if (mins > 0) {
+            durationMeta.examTimeLimit = mins;
+            durationMeta.totalTimeMinutes = mins;
+          }
+          if (c.randomizationConfig && typeof c.randomizationConfig === 'object') {
+            durationMeta.randomizationConfig = c.randomizationConfig;
+          }
+          if (projType === 'quiz' && !isGov) {
+            return Object.keys(durationMeta).length > 0 ? { ...(base && typeof base === 'object' ? base : {}), ...durationMeta } : base;
+          }
           // Guardar el estado de autorización del administrador junto al proyecto
           return {
             ...(base && typeof base === 'object' ? base : {}),
+            ...durationMeta,
             _approval: {
               approvalStatus: c.approvalStatus || 'pending',
               authorizedAt: c.authorizedAt || null,
@@ -785,14 +1225,18 @@ class SupabaseService {
     if (!force && this._lastChallengesSyncAt && (now - this._lastChallengesSyncAt < 180000)) return;
     this._lastChallengesSyncAt = now;
     try {
-      const { data, error } = await this.client.from('challenges').select('*');
+      const { data, error } = await this.client
+        .from('challenges')
+        .select('id,title,description,category,category_name,author,author_avatar,banner,project_type,is_public,publication_status,preparation_status,questions,govdata_payload,time_per_question,points_standard,updated_at');
       let normalizedCloud = [];
 
       if (!error && data && data.length > 0) {
         // Normalizar retos y proyectos provenientes de Supabase
         normalizedCloud = data.map(c => {
-          const gpKeys = (c.govdata_payload && typeof c.govdata_payload === 'object') ? Object.keys(c.govdata_payload).filter(k => k !== '_approval') : [];
-          const isGov = Boolean(c.isGovDataProject ?? c.is_gov_data_project ?? (gpKeys.length > 0));
+          const metaOnlyKeys = new Set(['_approval', 'examTimeLimit', 'totalTimeMinutes', 'durationMinutes', 'randomizationConfig']);
+          const gpKeys = (c.govdata_payload && typeof c.govdata_payload === 'object') ? Object.keys(c.govdata_payload).filter(k => !metaOnlyKeys.has(k)) : [];
+          const isQuizRow = c.projectType === 'quiz' || c.project_type === 'quiz' || String(c.id || '').startsWith('reto_');
+          const isGov = !isQuizRow && Boolean(c.isGovDataProject ?? c.is_gov_data_project ?? (gpKeys.length > 0));
           const pubStatus = c.publicationStatus || c.publication_status || 'published';
           const status = c.status || (pubStatus === 'published' ? 'completed' : 'in_progress');
           const mainImg = c.mainImage || c.main_image || c.banner || c.image || '';
@@ -822,7 +1266,15 @@ class SupabaseService {
             mainImage: mainImg,
             banner: c.banner || mainImg,
             govdata: gd,
-            timePerQuestion: c.timePerQuestion || c.time_per_question || 20,
+            randomizationConfig: (gd && gd.randomizationConfig) ? gd.randomizationConfig : (c.randomizationConfig || null),
+            examTimeLimit: Number((gd && (gd.examTimeLimit || gd.totalTimeMinutes || gd.durationMinutes)) || c.examTimeLimit || 0) || 0,
+            totalTimeMinutes: Number((gd && (gd.totalTimeMinutes || gd.examTimeLimit || gd.durationMinutes)) || c.totalTimeMinutes || 0) || 0,
+            timePerQuestion: (() => {
+              const rawT = c.timePerQuestion !== undefined ? c.timePerQuestion : c.time_per_question;
+              if (rawT === 0 || rawT === '0' || rawT === null) return 0;
+              const n = Number(rawT);
+              return Number.isFinite(n) && n > 0 ? n : 20;
+            })(),
             pointsStandard: c.pointsStandard || c.points_standard || 1000
           };
         });
@@ -830,7 +1282,9 @@ class SupabaseService {
 
       // También cargar proyectos dedicados desde govdata_projects si la tabla existe
       try {
-        const { data: gData, error: gErr } = await this.client.from('govdata_projects').select('*');
+        const { data: gData, error: gErr } = await this.client
+          .from('govdata_projects')
+          .select('id,title,payload,created_at,updated_at');
         if (!gErr && Array.isArray(gData) && gData.length > 0) {
           gData.forEach(gp => {
             if (!gp || !gp.id) return;
@@ -845,46 +1299,51 @@ class SupabaseService {
               authorizedBy: vc.authorizedBy || undefined,
               rejectionReason: vc.rejectionReason || undefined
             } : {};
+            const pl = (gp.payload && typeof gp.payload === 'object') ? gp.payload : {};
+            const existing = existingIdx >= 0 ? normalizedCloud[existingIdx] : {};
             const govProj = {
               ...gApproval,
+              ...pl,
               id: gp.id,
-              slug: gp.slug || gp.id,
-              title: gp.name || gp.title || 'Proyecto Sin Título',
-              subtitle: gp.subtitle || '',
-              shortDescription: gp.short_description || '',
-              fullDescription: gp.full_description || '',
-              description: gp.short_description || gp.full_description || '',
-              category: gp.category || 'tecnologia',
-              categoryName: gp.category_name || 'Tecnología & Programación',
-              projectType: 'presentation',
+              slug: gp.slug || pl.slug || existing.slug || gp.id,
+              title: gp.name || gp.title || pl.title || existing.title || 'Proyecto Sin Título',
+              subtitle: gp.subtitle || pl.subtitle || existing.subtitle || '',
+              shortDescription: gp.short_description || pl.shortDescription || existing.shortDescription || '',
+              fullDescription: gp.full_description || pl.fullDescription || existing.fullDescription || '',
+              description: gp.short_description || gp.full_description || pl.description || pl.shortDescription || existing.description || '',
+              category: gp.category || pl.category || existing.category || 'tecnologia',
+              categoryName: gp.category_name || pl.categoryName || existing.categoryName || 'Tecnología & Programación',
+              projectType: existing.projectType || pl.projectType || 'presentation',
               isGovDataProject: true,
-              projectSubtype: gp.project_subtype || 'Gobierno de Datos e IA',
-              difficulty: 'Medio',
-              banner: gp.main_image || gp.thumbnail_image || '',
-              mainImage: gp.main_image || '',
-              thumbnailImage: gp.thumbnail_image || '',
+              projectSubtype: gp.project_subtype || pl.projectSubtype || existing.projectSubtype || 'Gobierno de Datos e IA',
+              difficulty: pl.difficulty || existing.difficulty || 'Medio',
+              banner: gp.main_image || gp.thumbnail_image || pl.banner || pl.mainImage || existing.banner || '',
+              mainImage: gp.main_image || pl.mainImage || existing.mainImage || '',
+              thumbnailImage: gp.thumbnail_image || pl.thumbnailImage || existing.thumbnailImage || '',
               publicationStatus: pubStatus,
-              preparationStatus: gp.preparation_status || 'completado',
+              preparationStatus: gp.preparation_status || pl.preparationStatus || existing.preparationStatus || 'completado',
               status: pubStatus === 'published' ? 'completed' : 'in_progress',
               isPublic: pubStatus === 'published' && (vc.approvalStatus ? vc.approvalStatus === 'approved' : true),
-              author: gp.author_name || gp.responsible || 'Profesor',
-              authorId: gp.created_by || '',
-              authorRole: gp.author_role || 'teacher',
-              targetAudience: gp.target_audience || '',
-              problemStatement: gp.problem_statement || '',
-              mainObjective: gp.objectives || '',
-              benefits: gp.benefits || '',
-              valueProposition: gp.value_proposition || {},
-              videoUrl: gp.video_url || '',
-              videoConfig: gp.video_config || {},
-              visualAssets: gp.visual_assets || [],
-              externalLinks: gp.external_links || [],
-              landingConfig: gp.landing_config || {},
-              tags: gp.tags || [],
-              govdata: gp
+              author: gp.author_name || gp.responsible || pl.author || existing.author || 'Profesor',
+              authorId: gp.created_by || pl.authorId || existing.authorId || '',
+              authorRole: gp.author_role || pl.authorRole || existing.authorRole || 'teacher',
+              targetAudience: gp.target_audience || pl.targetAudience || existing.targetAudience || '',
+              problemStatement: gp.problem_statement || pl.problemStatement || existing.problemStatement || '',
+              mainObjective: gp.objectives || pl.mainObjective || existing.mainObjective || '',
+              benefits: gp.benefits || pl.benefits || existing.benefits || '',
+              valueProposition: gp.value_proposition || pl.valueProposition || existing.valueProposition || {},
+              videoUrl: gp.video_url || pl.videoUrl || existing.videoUrl || '',
+              videoConfig: (gp.video_config && Object.keys(gp.video_config).length) ? gp.video_config : (pl.videoConfig || existing.videoConfig || {}),
+              resources: (Array.isArray(pl.resources) && pl.resources.length) ? pl.resources : (existing.resources || []),
+              slides: (Array.isArray(pl.slides) && pl.slides.length) ? pl.slides : (existing.slides || []),
+              visualAssets: (Array.isArray(gp.visual_assets) && gp.visual_assets.length) ? gp.visual_assets : (pl.visualAssets || existing.visualAssets || []),
+              externalLinks: (Array.isArray(gp.external_links) && gp.external_links.length) ? gp.external_links : (pl.externalLinks || existing.externalLinks || []),
+              landingConfig: (gp.landing_config && Object.keys(gp.landing_config).length) ? gp.landing_config : (pl.landingConfig || existing.landingConfig || {}),
+              tags: (Array.isArray(gp.tags) && gp.tags.length) ? gp.tags : (pl.tags || existing.tags || []),
+              govdata: Object.assign({}, existing.govdata || {}, pl, gp)
             };
             if (existingIdx >= 0) {
-              normalizedCloud[existingIdx] = { ...normalizedCloud[existingIdx], ...govProj };
+              normalizedCloud[existingIdx] = { ...existing, ...govProj };
             } else {
               normalizedCloud.push(govProj);
             }
@@ -931,12 +1390,23 @@ class SupabaseService {
     }
   }
 
-  // Guardar borrador progresivo del asistente en Supabase (en tabla govdata_wizard_drafts y respaldo en challenges)
+  // Guardar borrador progresivo del asistente en Supabase (con dirty-state, sin duplicar en challenges)
   async saveWizardDraft(draftId, projectId, userId, currentStep, completedSteps, draftData) {
-    if (!this.client) return false;
-    let saved = false;
+    if (!this.client || !draftId) return false;
+    if (!this._lastSavedDraftHash) this._lastSavedDraftHash = new Map();
 
-    // 1. Guardar en govdata_wizard_drafts
+    const fingerprint = JSON.stringify({
+      projectId: projectId || '',
+      currentStep: currentStep || 1,
+      completedSteps: completedSteps || [],
+      draftData: draftData || {}
+    });
+    if (this._lastSavedDraftHash.get(draftId) === fingerprint) {
+      this._metrics.writesSkippedDirty++;
+      return true;
+    }
+
+    let saved = false;
     try {
       const { error: draftErr } = await this.client.from('govdata_wizard_drafts').upsert({
         id: draftId,
@@ -946,33 +1416,16 @@ class SupabaseService {
         completed_steps: completedSteps || [],
         draft_data: draftData || {},
         updated_at: new Date().toISOString()
-      });
-      if (!draftErr) saved = true;
-    } catch (e) {}
-
-    // 2. Guardar en la tabla challenges (que siempre existe en Supabase) para asegurar persistencia real
-    try {
-      const safeTitle = (draftData && draftData.title) ? draftData.title.trim() : '';
-      const challengeRow = {
-        id: projectId,
-        title: safeTitle || 'Borrador de Proyecto',
-        description: draftData.shortDescription || draftData.description || 'Proyecto documentado en el Asistente.',
-        category: draftData.category || 'tecnologia',
-        category_name: draftData.categoryName || 'Tecnología & Programación',
-        author: draftData.author || userId || 'Profesor',
-        author_avatar: draftData.authorAvatar || '👨‍🏫',
-        banner: draftData.mainImage || '',
-        project_type: 'presentation',
-        is_public: draftData.publicationStatus === 'published',
-        publication_status: draftData.publicationStatus || 'draft',
-        preparation_status: draftData.preparationStatus || 'en_desarrollo',
-        govdata_payload: draftData,
-        questions: [],
-        updated_at: new Date().toISOString()
-      };
-      const { error: chErr } = await this.client.from('challenges').upsert(challengeRow);
-      if (!chErr) saved = true;
-    } catch (e2) {}
+      }, { onConflict: 'id' });
+      if (!draftErr) {
+        saved = true;
+        this._metrics.writesExecuted++;
+        this._lastSavedDraftHash.set(draftId, fingerprint);
+        this.invalidateCache('draft:' + projectId);
+      } else {
+        this._metrics.errors++;
+      }
+    } catch (e) { this._metrics.errors++; }
 
     return saved;
   }
