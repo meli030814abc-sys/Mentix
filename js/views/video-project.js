@@ -257,8 +257,8 @@ window.VideoProjectView = {
           <!-- Columna Izquierda: Reproductor de Video y Resumen -->
           <div>
             
-            <!-- Marco del Reproductor de Video -->
-            <div class="glass-panel" style="padding: 0.5rem; border-radius: 18px; border: 2px solid rgba(239, 68, 68, 0.4); overflow: hidden; background: #000000; box-shadow: 0 15px 40px rgba(0,0,0,0.5); margin-bottom: 0.75rem;">
+            <!-- Marco del Reproductor de Video (sin backdrop-filter para reproducción fluida a 60fps) -->
+            <div style="padding: 0.5rem; border-radius: 18px; border: 2px solid rgba(239, 68, 68, 0.4); overflow: hidden; background: #000000; box-shadow: 0 15px 40px rgba(0,0,0,0.5); margin-bottom: 0.75rem; contain: layout paint;">
               <div id="yt-player-box" style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; background: #000;">
                 
                 ${sourceInfo.type === 'direct' ? `
@@ -266,8 +266,10 @@ window.VideoProjectView = {
                     id="main-video-element"
                     src="${sourceInfo.url}" 
                     controls 
+                    playsinline
+                    preload="metadata"
                     autoplay
-                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain;"
+                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; transform: translateZ(0);"
                   ></video>
                 ` : (sourceInfo.type === 'youtube' && isFileProto) ? `
                   <!-- Portada interactiva de YouTube idéntica a la vista oficial con botón rojo -->

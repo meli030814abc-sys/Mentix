@@ -1097,6 +1097,82 @@ window.CreatorView = {
     return adjustedCount;
   },
 
+  getSubjectsForInstitution(groupObj) {
+    if (!groupObj) return [];
+    const seen = new Set();
+    const list = [];
+    const addSubj = (s) => {
+      if (!s) return;
+      const id = String(s.id || '').trim();
+      const name = String(s.name || '').trim();
+      if (!name) return;
+      const key = (id || name).toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      list.push({ ...s, id: id || ('subj_' + name.toLowerCase().replace(/[^a-z0-9]/g, '_')), name });
+    };
+    if (Array.isArray(groupObj.subjects)) groupObj.subjects.forEach(addSubj);
+    try {
+      const savedMap = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
+      if (Array.isArray(savedMap[groupObj.id])) savedMap[groupObj.id].forEach(addSubj);
+    } catch (e) {}
+    if (this._cloudSubjectsByInst && Array.isArray(this._cloudSubjectsByInst[groupObj.id])) {
+      this._cloudSubjectsByInst[groupObj.id].forEach(addSubj);
+    }
+    return list;
+  },
+
+  async hydrateInstitutionSubjectsFromCloud(groupObj) {
+    if (!groupObj || !groupObj.id || !window.supabaseService?.client) return;
+    this._cloudSubjectsByInst = this._cloudSubjectsByInst || {};
+    this._cloudSubjectsFetched = this._cloudSubjectsFetched || {};
+    if (this._cloudSubjectsFetched[groupObj.id]) return;
+    this._cloudSubjectsFetched[groupObj.id] = true;
+    try {
+      const instUuid = typeof window.supabaseService.toUuid === 'function'
+        ? window.supabaseService.toUuid(groupObj.id)
+        : String(groupObj.id);
+      const { data, error } = await window.supabaseService.client
+        .from('subjects')
+        .select('id,name,code,access_code,institution_id,banner_url')
+        .eq('institution_id', instUuid);
+      if (!error && Array.isArray(data) && data.length > 0) {
+        this._cloudSubjectsByInst[groupObj.id] = data.map(s => ({
+          id: s.id,
+          name: s.name || 'Asignatura',
+          code: s.code || s.access_code || '',
+          bannerUrl: s.banner_url || ''
+        }));
+        if (this.currentChallenge && String(this.currentChallenge.institutionalGroupId) === String(groupObj.id)) {
+          if (!this.currentChallenge.institutionalSubjectId && this._cloudSubjectsByInst[groupObj.id].length > 0) {
+            this.currentChallenge.institutionalSubjectId = this._cloudSubjectsByInst[groupObj.id][0].id;
+            this.currentChallenge.institutionalSubjectName = this._cloudSubjectsByInst[groupObj.id][0].name;
+          }
+          if (this.wizardStep === 4) this.render();
+        }
+      }
+    } catch (e) {}
+  },
+
+  selectInstitutionalSubject(subjectId, subjectName = '') {
+    if (!this.currentChallenge) return;
+    this.currentChallenge.institutionalSubjectId = String(subjectId || '').trim();
+    if (subjectName) {
+      this.currentChallenge.institutionalSubjectName = String(subjectName).trim();
+    } else if (subjectId) {
+      const g = (window.appState?.adminGroups || []).find(item => item && String(item.id) === String(this.currentChallenge.institutionalGroupId));
+      const hit = this.getSubjectsForInstitution(g).find(s => String(s.id) === String(subjectId));
+      if (hit) this.currentChallenge.institutionalSubjectName = hit.name;
+    }
+    this.render();
+  },
+
+  onCustomSubjectNameInput(val) {
+    if (!this.currentChallenge) return;
+    this.currentChallenge.institutionalSubjectName = String(val || '').trim();
+    this.currentChallenge.institutionalSubjectId = '';
+  },
+
   setDomainAccessChoice(isInstitutional) {
     if (!this.currentChallenge) return;
     const c = this.currentChallenge;
@@ -1106,12 +1182,18 @@ window.CreatorView = {
       c.isPublic = false;
       c.examFormat = 'institutional_eval';
       c.maxOptions = 4;
-      // Si ya existe algún grupo institucional configurado y no hay dominio elegido, preseleccionar el primero
+      // Si ya existe algún grupo institucional configurado y no hay dominio elegido, preseleccionar el primero y su primera asignatura
       const groups = (window.appState?.adminGroups || []).filter(g => g && (g.institutionDomain || g.domain));
       if (!c.allowedDomain && groups.length > 0) {
         c.allowedDomain = groups[0].institutionDomain || groups[0].domain || '';
         c.institutionalGroupId = groups[0].id || '';
         c.institutionalGroupName = groups[0].name || '';
+        const subjs = this.getSubjectsForInstitution(groups[0]);
+        if (subjs.length > 0) {
+          c.institutionalSubjectId = subjs[0].id;
+          c.institutionalSubjectName = subjs[0].name;
+        }
+        this.hydrateInstitutionSubjectsFromCloud(groups[0]);
       }
 
       // Si hay preguntas con más de 3 opciones (ej. 4), ajustarlas a 3 opciones y llevar al usuario de nuevo al Paso 3 para revisarlas/arreglarlas
@@ -1132,6 +1214,8 @@ window.CreatorView = {
       c.allowedDomain = '';
       c.institutionalGroupId = '';
       c.institutionalGroupName = '';
+      c.institutionalSubjectId = '';
+      c.institutionalSubjectName = '';
       this._domainThreeOptNotice = 0;
     }
     this.render();
@@ -1149,6 +1233,10 @@ window.CreatorView = {
     this.currentChallenge.allowedDomain = g.institutionDomain || g.domain || '';
     this.currentChallenge.institutionalGroupId = g.id;
     this.currentChallenge.institutionalGroupName = g.name || '';
+    const subjs = this.getSubjectsForInstitution(g);
+    this.currentChallenge.institutionalSubjectId = subjs.length > 0 ? subjs[0].id : '';
+    this.currentChallenge.institutionalSubjectName = subjs.length > 0 ? subjs[0].name : '';
+    this.hydrateInstitutionSubjectsFromCloud(g);
     this.render();
   },
 
@@ -1170,6 +1258,20 @@ window.CreatorView = {
     const adminGroups = (window.appState?.adminGroups || []).filter(g => g && (g.institutionDomain || g.domain));
     const currentDomain = c.allowedDomain || '';
     const currentInstName = c.institutionalGroupName || '';
+    const pickedGroup = adminGroups.find(g =>
+      (c.institutionalGroupId && String(g.id) === String(c.institutionalGroupId)) ||
+      (currentDomain && String(g.institutionDomain || g.domain || '').toLowerCase() === String(currentDomain).toLowerCase())
+    ) || null;
+    if (isInst && pickedGroup) {
+      this.hydrateInstitutionSubjectsFromCloud(pickedGroup);
+    }
+    const instSubjects = pickedGroup ? this.getSubjectsForInstitution(pickedGroup) : [];
+    const currentSubjId = c.institutionalSubjectId || (instSubjects[0]?.id || '');
+    const currentSubjName = c.institutionalSubjectName || (instSubjects.find(s => String(s.id) === String(currentSubjId))?.name || '');
+    if (isInst && currentSubjId && !c.institutionalSubjectId) {
+      c.institutionalSubjectId = currentSubjId;
+      c.institutionalSubjectName = currentSubjName;
+    }
 
     return `
       <div class="cwiz-card">
@@ -1270,17 +1372,58 @@ window.CreatorView = {
               </div>
               <div>
                 <label style="display:block; font-size:0.82rem; font-weight:850; color:#334155; margin-bottom:0.35rem;">
-                  Nombre de la institución / grupo (opcional)
+                  Institución *
                 </label>
                 <input
                   type="text"
                   id="cwiz-inst-name-input"
                   value="${this.escapeHtml(currentInstName)}"
-                  placeholder="Ej: Colegio San José — Evaluación"
+                  placeholder="Ej: Universidad Central"
                   oninput="window.CreatorView.onCustomInstNameInput(this.value)"
                   style="width:100%; box-sizing:border-box; padding:0.75rem 0.95rem; border-radius:12px; border:1.5px solid #94a3b8; background:#ffffff; color:#0f172a; font-size:0.94rem; font-weight:700; outline:none;"
                 />
               </div>
+            </div>
+
+            <!-- Selector obligatorio de Asignatura para vincular este examen -->
+            <div style="background:#ffffff; border:1.5px solid #c7d2fe; border-radius:16px; padding:1.05rem 1.15rem; margin-bottom:1rem;">
+              <div style="font-size:0.82rem; font-weight:900; color:#312e81; margin-bottom:0.55rem; display:flex; align-items:center; gap:0.45rem;">
+                <span>📚</span> ¿A qué asignatura de esta institución vas a agregar este examen? *
+              </div>
+              ${instSubjects.length > 0 ? `
+                <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.7rem;">
+                  ${instSubjects.map(s => {
+                    const isSubjPicked = String(currentSubjId) === String(s.id);
+                    return `
+                      <button
+                        type="button"
+                        onclick="window.CreatorView.selectInstitutionalSubject('${this.escapeHtml(s.id)}', '${this.escapeHtml(s.name)}')"
+                        style="padding:0.48rem 0.95rem; border-radius:12px; border:2px solid ${isSubjPicked ? '#4f46e5' : '#cbd5e1'}; background:${isSubjPicked ? '#4f46e5' : '#f8fafc'}; color:${isSubjPicked ? '#ffffff' : '#0f172a'}; font-weight:850; font-size:0.84rem; cursor:pointer; display:inline-flex; align-items:center; gap:0.4rem;"
+                      >
+                        <span>${isSubjPicked ? '✓' : '📖'}</span>
+                        <span>${this.escapeHtml(s.name)}</span>
+                        ${s.code ? `<span style="opacity:0.8; font-size:0.74rem;">(${this.escapeHtml(s.code)})</span>` : ''}
+                      </button>`;
+                  }).join('')}
+                </div>
+                <select
+                  id="cwiz-inst-subject-select"
+                  onchange="window.CreatorView.selectInstitutionalSubject(this.value)"
+                  style="width:100%; box-sizing:border-box; padding:0.7rem 0.9rem; border-radius:12px; border:1.5px solid #94a3b8; background:#ffffff; color:#0f172a; font-size:0.9rem; font-weight:750; outline:none;"
+                >
+                  ${instSubjects.map(s => `<option value="${this.escapeHtml(s.id)}" ${String(currentSubjId) === String(s.id) ? 'selected' : ''}>${this.escapeHtml(s.name)}${s.code ? ' (' + this.escapeHtml(s.code) + ')' : ''}</option>`).join('')}
+                </select>
+              ` : `
+                <input
+                  type="text"
+                  id="cwiz-inst-subject-name-input"
+                  value="${this.escapeHtml(currentSubjName)}"
+                  placeholder="Escribe el nombre de la asignatura (ej: Matemáticas, Programación...)"
+                  oninput="window.CreatorView.onCustomSubjectNameInput(this.value)"
+                  style="width:100%; box-sizing:border-box; padding:0.72rem 0.95rem; border-radius:12px; border:1.5px solid #94a3b8; background:#ffffff; color:#0f172a; font-size:0.92rem; font-weight:700; outline:none;"
+                />
+                <div style="font-size:0.76rem; color:#64748b; margin-top:0.35rem;">Esta institución aún no tiene asignaturas listadas; escribe el nombre y la crearemos automáticamente al guardar.</div>
+              `}
             </div>
 
             <div style="padding:0.85rem 1rem; border-radius:14px; background:#ecfdf5; border:1.5px solid #a7f3d0; color:#065f46; font-size:0.84rem; font-weight:750; line-height:1.45;">
@@ -1312,6 +1455,12 @@ window.CreatorView = {
       <div class="cwiz-card" style="text-align:center;">
         <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Trophy/3D/trophy_3d.png" style="width:74px; height:74px; object-fit:contain; margin: 0 auto 0.75rem; filter: drop-shadow(0 10px 18px rgba(245,158,11,0.4));" alt="" />
         <h2 style="font-size: 1.85rem; font-weight: 950; margin: 0 0 0.4rem 0;">¡Examen Listo y Publicado!</h2>
+        ${pub.isInstitutionalExclusive && pub.institutionalSubjectName ? `
+          <div style="display:inline-flex; align-items:center; gap:0.5rem; margin:0.25rem auto 0.85rem; padding:0.48rem 1.05rem; border-radius:999px; background:#ecfdf5; border:1.5px solid #86efac; color:#15803d; font-size:0.86rem; font-weight:850;">
+            <span>✅</span>
+            <span>Guardado automáticamente en <strong>${this.escapeHtml(pub.institutionalGroupName || pub.allowedDomain || 'Institución')}</strong> → <strong>${this.escapeHtml(pub.institutionalSubjectName)}</strong></span>
+          </div>
+        ` : ''}
         <p style="font-size: 1rem; color: var(--text-secondary); margin: 0 0 0.8rem 0;">
           <strong>"${this.escapeHtml(pub.title || 'Tu Examen')}"</strong> se guardó con <strong>${qTotal} pregunta${qTotal === 1 ? '' : 's'}</strong> en <strong>${this.escapeHtml(pub.categoryName || 'General')}</strong>.
         </p>
@@ -3067,9 +3216,19 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
     const savedChallengeTitle = c.title;
     const savedQuestionsCount = c.questions.length;
 
-    // Si el examen es exclusivo para un dominio institucional, vincularlo automáticamente en adminGroups (local + nube)
+    // Si el examen es exclusivo para un dominio institucional, vincularlo automáticamente a la institución y a la asignatura elegida (local + Supabase)
     if (c.isInstitutionalExclusive && c.allowedDomain) {
       try {
+        const subjSelectEl = document.getElementById('cwiz-inst-subject-select');
+        const subjNameEl = document.getElementById('cwiz-inst-subject-name-input');
+        if (subjSelectEl && subjSelectEl.value) {
+          c.institutionalSubjectId = String(subjSelectEl.value).trim();
+          const optTxt = subjSelectEl.options[subjSelectEl.selectedIndex]?.text || '';
+          if (optTxt) c.institutionalSubjectName = optTxt.replace(/\s*\([^)]*\)\s*$/, '').trim();
+        } else if (subjNameEl && subjNameEl.value.trim()) {
+          c.institutionalSubjectName = subjNameEl.value.trim();
+        }
+
         if (!Array.isArray(window.appState.adminGroups)) window.appState.adminGroups = [];
         const domLower = String(c.allowedDomain).trim().toLowerCase();
         const existingIdx = window.appState.adminGroups.findIndex(g =>
@@ -3080,7 +3239,9 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
         );
         const nowIso = new Date().toISOString();
         const existingGroup = existingIdx >= 0 ? window.appState.adminGroups[existingIdx] : null;
+        const existingSubjects = existingGroup ? this.getSubjectsForInstitution(existingGroup) : [];
         const groupPayload = {
+          ...(existingGroup || {}),
           id: existingGroup ? existingGroup.id : ('inst_dom_' + Date.now()),
           name: c.institutionalGroupName || existingGroup?.name || (`Institución ${domLower}`),
           institutionDomain: domLower,
@@ -3093,13 +3254,105 @@ Ante esta situación, la Dirección de Impuestos y Aduanas Nacionales (DIAN) rea
           maxOptions: 4,
           examId: c.id,
           examTitle: c.title,
+          subjects: existingSubjects,
           members: Array.isArray(existingGroup?.members) ? existingGroup.members : [],
           createdAt: existingGroup?.createdAt || nowIso,
           updatedAt: nowIso
         };
+
+        // Vincular el examen a la asignatura seleccionada (o crearla si el usuario escribió una nueva)
+        let targetSubj = null;
+        if (c.institutionalSubjectId) {
+          targetSubj = groupPayload.subjects.find(s => String(s.id) === String(c.institutionalSubjectId)) || null;
+        }
+        if (!targetSubj && c.institutionalSubjectName) {
+          const normTarget = String(c.institutionalSubjectName).trim().toLowerCase();
+          targetSubj = groupPayload.subjects.find(s => String(s.name || '').trim().toLowerCase() === normTarget) || null;
+          if (!targetSubj) {
+            targetSubj = {
+              id: `subj_${Date.now()}`,
+              name: c.institutionalSubjectName,
+              email: domLower,
+              level: 'Pregrado',
+              examId: c.id,
+              examIds: [c.id],
+              isActive: true,
+              icon: '📘',
+              code: String(Math.floor(100000 + Math.random() * 900000)),
+              maxAttempts: 1,
+              bannerUrl: c.banner || ''
+            };
+            groupPayload.subjects.push(targetSubj);
+          }
+        }
+        if (targetSubj) {
+          targetSubj.examIds = Array.isArray(targetSubj.examIds) ? targetSubj.examIds : (targetSubj.examId ? [targetSubj.examId] : []);
+          if (!targetSubj.examIds.includes(c.id)) targetSubj.examIds.push(c.id);
+          if (!targetSubj.examId) targetSubj.examId = c.id;
+          c.institutionalSubjectId = targetSubj.id;
+          c.institutionalSubjectName = targetSubj.name;
+        }
+
         if (existingIdx >= 0) window.appState.adminGroups[existingIdx] = groupPayload;
         else window.appState.adminGroups.push(groupPayload);
-        try { saveGlobalState(window.appState); } catch (e) {}
+        try {
+          const map = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
+          map[groupPayload.id] = groupPayload.subjects;
+          localStorage.setItem('mentix_admin_subjects_v1', JSON.stringify(map));
+          saveGlobalState(window.appState);
+        } catch (e) {}
+
+        // Persistir vínculo de examen -> asignatura de forma inmediata en Supabase antes de mostrar Paso 5
+        if (window.supabaseService) {
+          const persistWork = (async () => {
+            try {
+              if (typeof window.supabaseService.saveChallenge === 'function') {
+                await window.supabaseService.saveChallenge(c);
+              }
+            } catch (e) {}
+            try {
+              if (typeof window.supabaseService.saveInstitution === 'function') {
+                await window.supabaseService.saveInstitution(groupPayload);
+              }
+            } catch (e) {}
+            if (targetSubj) {
+              try {
+                if (typeof window.supabaseService.saveSubject === 'function') {
+                  await window.supabaseService.saveSubject(targetSubj, groupPayload.id);
+                }
+              } catch (e) {}
+              try {
+                if (typeof window.supabaseService.assignExamToSubject === 'function') {
+                  await window.supabaseService.assignExamToSubject(targetSubj.id, c.id);
+                }
+              } catch (e) {}
+              try {
+                if (typeof window.supabaseService.syncSubjectExams === 'function') {
+                  await window.supabaseService.syncSubjectExams(targetSubj.id, targetSubj.examIds, null, {
+                    endsAt: targetSubj.endsAt || null,
+                    maxAttempts: targetSubj.maxAttempts || 1,
+                    code: targetSubj.code || ''
+                  });
+                }
+              } catch (e) {}
+            }
+          })();
+          await Promise.race([persistWork, new Promise(res => setTimeout(res, 6000))]);
+        }
+
+        // Notificar en vivo al portal del estudiante y limpiar caché para que aparezca de inmediato
+        try {
+          Object.keys(sessionStorage).forEach(k => { if (k.startsWith('mentix_portal_cache_')) sessionStorage.removeItem(k); });
+          if (targetSubj) {
+            const syncPayload = { ts: Date.now(), type: 'subject_update', subjectId: targetSubj.id, code: targetSubj.code || '', examIds: targetSubj.examIds };
+            localStorage.setItem('mentix_subject_sync_ping', JSON.stringify(syncPayload));
+            if (typeof BroadcastChannel !== 'undefined') {
+              const ch = new BroadcastChannel('mentix_theme_sync');
+              ch.postMessage(syncPayload);
+              ch.close();
+            }
+          }
+        } catch (e) {}
 
         if (window.appRouter && typeof window.appRouter.getApiBase === 'function') {
           fetch(`${window.appRouter.getApiBase()}/api/challenges`, {

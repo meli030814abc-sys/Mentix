@@ -2389,6 +2389,36 @@ window.GameView = {
     const q = this.getCurrentQuestion();
     const actualQIndex = this.getActualQuestionIndex();
 
+    // Persistir en Supabase (student_answers) la opción elegida por el estudiante en la sala
+    try {
+      const curUser = window.appState?.currentUser;
+      if (curUser && curUser.id && !curUser.isGuest && window.supabaseService && typeof window.supabaseService.recordRoomAnswerToSupabase === 'function') {
+        const optsArr = Array.isArray(q?.options) ? q.options : [];
+        let chosenTxt = '';
+        if (typeof originalIndex === 'string') {
+          chosenTxt = originalIndex;
+        } else if (Array.isArray(originalIndex)) {
+          chosenTxt = originalIndex.map(i => {
+            const o = optsArr[i];
+            return typeof o === 'string' ? o : (o?.text || o?.label || `Opción ${i + 1}`);
+          }).join(' | ');
+        } else if (typeof originalIndex === 'number' && optsArr[originalIndex] !== undefined) {
+          const o = optsArr[originalIndex];
+          chosenTxt = typeof o === 'string' ? o : (o?.text || o?.label || `Opción ${originalIndex + 1}`);
+        }
+        window.supabaseService.recordRoomAnswerToSupabase({
+          user: curUser,
+          challenge: this.challenge || this.room?.challenge,
+          questionIndex: actualQIndex,
+          questionText: q?.text || q?.question || '',
+          selectedOptionIndex: typeof originalIndex === 'number' ? originalIndex : null,
+          selectedOptionText: chosenTxt,
+          openAnswerText: typeof originalIndex === 'string' ? originalIndex : chosenTxt,
+          roomPin: this.room?.pin || ''
+        }).catch(() => {});
+      }
+    } catch (e) {}
+
     // Marcar visualmente botón(es) seleccionado(s) y desactivar los demás
     const pickedDisplay = new Set(isMultiAnswer ? (this.multiSelected || []) : [displayIndex]);
     document.querySelectorAll('.game-answer-btn, .kahoot-player-pad, .kahoot-answer-card').forEach((b, i) => {

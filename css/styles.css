@@ -95,7 +95,7 @@ body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
   min-height: 100vh;
-  overflow-x: hidden;
+  overflow-x: clip;
   background-image: 
     radial-gradient(circle at 10% 20%, rgba(114, 9, 183, 0.2) 0%, transparent 45%),
     radial-gradient(circle at 90% 80%, rgba(0, 245, 212, 0.15) 0%, transparent 45%),
@@ -166,7 +166,7 @@ h1, h2, h3, h4, h5, h6 {
 .glass-nav {
   position: sticky;
   top: 0;
-  z-index: 50;
+  z-index: 1000;
   background: rgba(11, 15, 25, 0.88);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);

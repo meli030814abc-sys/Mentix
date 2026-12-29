@@ -205,7 +205,12 @@ window.InstitutionalExamView = {
     this.isFinished = false;
     this.activeTab = 'exam';
     this.phase = 'exam';
-    if (window.AntiCheatEngine && typeof window.AntiCheatEngine.start === 'function') {
+    const subjectAcFlag = this.challenge?._antiCheatEnabled;
+    const groupAcFlag = this.group?.antiCheatEnabled;
+    const isAntiCheatActive = subjectAcFlag !== undefined
+      ? subjectAcFlag !== false
+      : (groupAcFlag !== undefined ? groupAcFlag !== false : true);
+    if (isAntiCheatActive && window.AntiCheatEngine && typeof window.AntiCheatEngine.start === 'function') {
       try {
         window.AntiCheatEngine.start(this.challenge, {
           mode: 'institutional_eval',
@@ -216,6 +221,8 @@ window.InstitutionalExamView = {
           }
         });
       } catch (e) {}
+    } else if (window.AntiCheatEngine && typeof window.AntiCheatEngine.stop === 'function') {
+      try { window.AntiCheatEngine.stop(); } catch (e) {}
     }
     try { this.saveInProgress(); } catch (e) {}
     try { this.startTimer(); } catch (e) {}
@@ -857,7 +864,7 @@ window.InstitutionalExamView = {
         <div class="ieval-card" style="text-align:center; padding:2.5rem 1.5rem;">
           <div style="font-size:2.2rem; margin-bottom:0.6rem;">⏳</div>
           <h3 style="margin:0 0 0.4rem;">Cargando tus exámenes...</h3>
-          <p style="color:#64748b; margin:0;">Consultando tu asignatura en la base de datos.</p>
+          <p style="color:#64748b; margin:0;">Consultando tu asignatura...</p>
         </div>
       ` : `
         <div class="ieval-card" style="text-align:center; padding:2.5rem 1.5rem;">
@@ -1081,6 +1088,17 @@ window.InstitutionalExamView = {
         if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
         if (window.appRouter && typeof window.appRouter.pushUserToRegistry === 'function') {
           window.appRouter.pushUserToRegistry(u);
+        }
+        if (window.supabaseService && typeof window.supabaseService.recordInstitutionalExamResult === 'function') {
+          window.supabaseService.recordInstitutionalExamResult({
+            user: u,
+            challenge: this.challenge,
+            score: wasAnnulled ? 0 : score,
+            maxScore: total * 100,
+            pct: wasAnnulled ? 0 : pct,
+            institutionId: this.group?.id || null,
+            detail
+          }).catch(() => {});
         }
       }
     } catch (e) {}
@@ -2002,7 +2020,7 @@ window.InstitutionalExamView = {
       this._themePollTimer = setInterval(() => {
         const vg = document.getElementById('view-game');
         if (!vg || !vg.classList.contains('active')) return;
-        if (this.activeTab === 'exam' && this.phase === 'taking') return;
+        if (this.activeTab === 'exam' && this.phase === 'exam') return;
         pullThemeFromSupabase(true);
       }, 4000);
       window.addEventListener('focus', () => {
@@ -2017,7 +2035,7 @@ window.InstitutionalExamView = {
     const isJuvenilTheme = effectiveThemeMode === 'juvenil_2';
     const jvHist = this.getHistory();
     const jvCerts = jvHist.filter(h => Number(h.pct || 0) >= 50).length;
-    const jvPoints = jvHist.reduce((sum, h) => sum + (Number(h.score || 0) * 100 || Math.round(Number(h.pct || 0) * 10)), 0);
+    const jvPoints = jvHist.reduce((sum, h) => sum + (Number(h.score || 0) || Math.round(Number(h.pct || 0) * 10)), 0);
     const jvRank = jvHist.length > 0 ? `#${Math.max(1, 20 - Math.min(19, Math.floor(jvPoints / 150)))}` : '—';
     container.innerHTML = `
       ${isMatureTheme ? `<style>
@@ -2099,13 +2117,21 @@ window.InstitutionalExamView = {
                 <div class="ieval-brand-title" style="font-size:1.72rem;font-weight:950;letter-spacing:0.08em;color:#ffffff !important;line-height:1.1;">MENTIX</div>
                 <div class="ieval-brand-sub" style="font-size:0.72rem;color:#cbd5e1 !important;margin-top:0.2rem;letter-spacing:0.02em;">Evalúa • Aprende • Avanza</div>
               </div>
+            ` : (isMatureTheme ? `
+              <div style="display:flex;align-items:center;gap:0.85rem;width:100%;padding:0.35rem 0 1rem;border-bottom:1px solid rgba(148,163,184,0.22);">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Brain/3D/brain_3d.png" alt="MENTIX" style="width:58px;height:58px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 6px 14px rgba(15,23,42,0.4));" />
+                <div style="min-width:0;">
+                  <div class="ieval-brand-title" style="font-size:1.48rem;font-weight:900;letter-spacing:0.1em;color:#ffffff !important;line-height:1.08;">MENTIX</div>
+                  <div class="ieval-brand-sub" style="font-size:0.7rem;color:#93c5fd !important;margin-top:4px;letter-spacing:0.09em;text-transform:uppercase;">Portal Académico</div>
+                </div>
+              </div>
             ` : `
               <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Brain/3D/brain_3d.png" alt="MENTIX" style="width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(99,102,241,0.45));" onerror="this.outerHTML='<svg class=&quot;ieval-brand-logo&quot; width=&quot;46&quot; height=&quot;46&quot; viewBox=&quot;0 0 40 36&quot;><defs><radialGradient id=&quot;mBrL&quot; cx=&quot;32%&quot; cy=&quot;28%&quot; r=&quot;70%&quot;><stop offset=&quot;0%&quot; stop-color=&quot;#e0f2fe&quot;/><stop offset=&quot;40%&quot; stop-color=&quot;#38bdf8&quot;/><stop offset=&quot;100%&quot; stop-color=&quot;#1e3a8a&quot;/></radialGradient><radialGradient id=&quot;mBrR&quot; cx=&quot;32%&quot; cy=&quot;28%&quot; r=&quot;70%&quot;><stop offset=&quot;0%&quot; stop-color=&quot;#fae8ff&quot;/><stop offset=&quot;40%&quot; stop-color=&quot;#c084fc&quot;/><stop offset=&quot;100%&quot; stop-color=&quot;#701a75&quot;/></radialGradient></defs><path d=&quot;M19.5 5C14.5 5 11 8 10.5 12 6.8 12.8 4.5 15.8 4.5 19.5c0 3 1.8 5.5 4.4 6.7.5 3.2 3.3 5.3 6.6 5.3 1.6 0 3-.6 4-1.6V5z&quot; fill=&quot;url(#mBrL)&quot;/><path d=&quot;M20.5 5C25.5 5 29 8 29.5 12c3.7.8 6 3.8 6 7.5 0 3-1.8 5.5-4.4 6.7-.5 3.2-3.3 5.3-6.6 5.3-1.6 0-3-.6-4-1.6V5z&quot; fill=&quot;url(#mBrR)&quot;/></svg>'" />
               <div>
                 <div class="ieval-brand-title">MENTIX</div>
                 <div class="ieval-brand-sub">Pruebas en Línea</div>
               </div>
-            `}
+            `)}
           </div>
 
           ${isJuvenilTheme ? `
@@ -2166,6 +2192,40 @@ window.InstitutionalExamView = {
         </aside>
         <main class="ieval-main">
           ${isMatureTheme ? (() => {
+            if (this.activeTab === 'exam' && this.phase === 'exam') {
+              return `
+              <div style="position:relative;min-height:215px;display:flex;align-items:center;justify-content:space-between;gap:2.2rem;flex-wrap:wrap;background:linear-gradient(125deg,#0f172a 0%,#1e3a5f 55%,#1d4ed8 100%);border:1.5px solid rgba(147,197,253,0.4);border-radius:26px;padding:2.2rem 2.8rem;margin-bottom:1.5rem;box-shadow:0 20px 48px rgba(15,23,42,0.22);overflow:hidden;">
+                <svg viewBox="0 0 800 220" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.14;pointer-events:none;">
+                  <path d="M0,170 C220,90 420,230 800,110 L800,220 L0,220 Z" fill="#ffffff"/>
+                  <circle cx="520" cy="40" r="110" stroke="#ffffff" stroke-width="1.5" fill="none"/>
+                  <circle cx="520" cy="40" r="160" stroke="#ffffff" stroke-width="1" stroke-dasharray="6 8" fill="none"/>
+                </svg>
+                <div style="position:relative;z-index:2;display:flex;align-items:center;gap:1.75rem;min-width:300px;flex:1;">
+                  <div style="width:112px;height:112px;border-radius:26px;background:rgba(255,255,255,0.14);border:2px solid rgba(147,197,253,0.45);backdrop-filter:blur(10px);color:#ffffff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 14px 32px rgba(15,23,42,0.28);">
+                    <svg width="56" height="56" viewBox="0 0 24 24" fill="none"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div>
+                    <div style="display:inline-flex;align-items:center;gap:0.45rem;padding:0.32rem 1rem;border-radius:999px;background:rgba(56,189,248,0.2);border:1px solid rgba(147,197,253,0.5);color:#bae6fd;font-size:0.8rem;font-weight:850;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.55rem;">● Evaluación Institucional en Curso</div>
+                    <h2 style="margin:0 0 0.4rem;font-size:2.45rem;font-weight:900;color:#ffffff !important;letter-spacing:-0.025em;line-height:1.12;">${this.esc(examTitle || 'Sesión de Evaluación Institucional')}</h2>
+                    <p style="margin:0;font-size:1.12rem;color:#dbeafe !important;font-weight:500;line-height:1.45;max-width:640px;">Mantén el enfoque, analiza cada enunciado con rigor y administra tu tiempo con precisión.</p>
+                  </div>
+                </div>
+                <div style="position:relative;z-index:2;display:flex;align-items:center;gap:0.9rem;flex-wrap:wrap;flex-shrink:0;">
+                  <div style="min-width:122px;padding:1.1rem 1.2rem;border-radius:18px;background:rgba(255,255,255,0.12);border:1.5px solid rgba(255,255,255,0.24);backdrop-filter:blur(10px);color:#ffffff;text-align:center;">
+                    <div style="font-size:0.7rem;color:#93c5fd;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;">Paso 1</div>
+                    <div style="font-size:0.92rem;font-weight:850;margin-top:4px;">Lectura atenta</div>
+                  </div>
+                  <div style="min-width:122px;padding:1.1rem 1.2rem;border-radius:18px;background:rgba(255,255,255,0.12);border:1.5px solid rgba(255,255,255,0.24);backdrop-filter:blur(10px);color:#ffffff;text-align:center;">
+                    <div style="font-size:0.7rem;color:#93c5fd;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;">Paso 2</div>
+                    <div style="font-size:0.92rem;font-weight:850;margin-top:4px;">Gestión de tiempo</div>
+                  </div>
+                  <div style="min-width:122px;padding:1.1rem 1.2rem;border-radius:18px;background:rgba(255,255,255,0.12);border:1.5px solid rgba(255,255,255,0.24);backdrop-filter:blur(10px);color:#ffffff;text-align:center;">
+                    <div style="font-size:0.7rem;color:#93c5fd;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;">Paso 3</div>
+                    <div style="font-size:0.92rem;font-weight:850;margin-top:4px;">Integridad</div>
+                  </div>
+                </div>
+              </div>`;
+            }
             const mHist = this.getHistory();
             const mTotal = Array.isArray(this.availableExams) ? this.availableExams.length : 0;
             const mDoneIds = new Set(mHist.map(h => String(h.examId)));
@@ -2405,6 +2465,70 @@ window.InstitutionalExamView = {
               <span style="width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,0.4);"></span>
             </div>
           </div>
+          ` : (isJuvenilTheme && this.phase === 'exam' ? `
+          <div style="position:relative;min-height:225px;display:flex;align-items:center;justify-content:space-between;gap:2.2rem;flex-wrap:wrap;background:linear-gradient(120deg,#090d24 0%,#1e1b4b 36%,#4f46e5 70%,#06b6d4 100%);border:2px solid rgba(56,189,248,0.6);border-radius:28px;padding:2.3rem 2.8rem;margin-bottom:1.5rem;box-shadow:0 22px 52px rgba(15,23,42,0.34),inset 0 1px 0 rgba(255,255,255,0.22);overflow:hidden;">
+            <svg viewBox="0 0 800 225" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.16;pointer-events:none;">
+              <path d="M0,185 C200,95 450,235 800,115 L800,225 L0,225 Z" fill="#38bdf8"/>
+              <circle cx="480" cy="50" r="120" stroke="#ffffff" stroke-width="1.4" fill="none"/>
+              <circle cx="480" cy="50" r="175" stroke="#ffffff" stroke-width="1" stroke-dasharray="5 8" fill="none"/>
+            </svg>
+            <div style="position:relative;z-index:2;display:flex;align-items:center;gap:1.85rem;min-width:300px;flex:1;">
+              <div style="width:120px;height:120px;border-radius:28px;background:rgba(56,189,248,0.2);border:2px solid rgba(125,211,252,0.55);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 16px 36px rgba(2,132,199,0.34),inset 0 1px 0 rgba(255,255,255,0.35);">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Rocket/3D/rocket_3d.png" alt="" width="82" height="82" style="object-fit:contain;filter:drop-shadow(0 0 1.8px #ffffff) drop-shadow(0 0 3.5px #ffffff) drop-shadow(0 8px 16px rgba(0,0,0,0.3));" />
+              </div>
+              <div>
+                <div style="display:inline-flex;align-items:center;gap:0.45rem;padding:0.32rem 1.05rem;border-radius:999px;background:rgba(56,189,248,0.24);border:1px solid rgba(125,211,252,0.55);color:#bae6fd;font-size:0.82rem;font-weight:850;letter-spacing:0.09em;text-transform:uppercase;margin-bottom:0.55rem;">⚡ Modo Evaluación Activo</div>
+                <h2 style="margin:0 0 0.4rem;font-size:2.6rem;font-weight:900;color:#ffffff !important;letter-spacing:-0.025em;line-height:1.1;text-shadow:0 4px 18px rgba(15,23,42,0.42);">¡Demuestra todo tu <span style="color:#38bdf8 !important;">potencial!</span></h2>
+                <p style="margin:0;font-size:1.14rem;color:#e2e8f0 !important;font-weight:500;line-height:1.45;max-width:620px;">Concentración total: analiza cada pregunta con calma y supera tu mejor marca.</p>
+              </div>
+            </div>
+            <div style="position:relative;z-index:2;display:flex;align-items:center;gap:0.95rem;flex-wrap:wrap;">
+              <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.55rem;width:128px;height:116px;padding:0.9rem;border-radius:20px;background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.3);backdrop-filter:blur(10px);color:#ffffff;font-size:0.88rem;font-weight:850;text-align:center;box-shadow:0 10px 24px rgba(15,23,42,0.24);">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Bullseye/3D/bullseye_3d.png" alt="" width="44" height="44" style="object-fit:contain;filter:drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 2.5px #ffffff);" />
+                <span>Enfoque total</span>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.55rem;width:128px;height:116px;padding:0.9rem;border-radius:20px;background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.3);backdrop-filter:blur(10px);color:#ffffff;font-size:0.88rem;font-weight:850;text-align:center;box-shadow:0 10px 24px rgba(15,23,42,0.24);">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Stopwatch/3D/stopwatch_3d.png" alt="" width="44" height="44" style="object-fit:contain;filter:drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 2.5px #ffffff);" />
+                <span>Controla el reloj</span>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.55rem;width:128px;height:116px;padding:0.9rem;border-radius:20px;background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.3);backdrop-filter:blur(10px);color:#ffffff;font-size:0.88rem;font-weight:850;text-align:center;box-shadow:0 10px 24px rgba(15,23,42,0.24);">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Rocket/3D/rocket_3d.png" alt="" width="44" height="44" style="object-fit:contain;filter:drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 2.5px #ffffff);" />
+                <span>Paso a paso</span>
+              </div>
+            </div>
+          </div>
+          ` : (this.phase === 'exam' ? `
+          <div style="position:relative;min-height:225px;display:flex;align-items:center;justify-content:space-between;gap:2.2rem;flex-wrap:wrap;background:linear-gradient(120deg,#064e3b 0%,#059669 36%,#0d9488 68%,#0284c7 100%);border:2px solid rgba(110,231,183,0.7);border-radius:28px;padding:2.3rem 2.8rem;margin-bottom:1.5rem;box-shadow:0 22px 50px rgba(13,148,136,0.3),inset 0 1px 0 rgba(255,255,255,0.28);overflow:hidden;">
+            <svg viewBox="0 0 800 225" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.16;pointer-events:none;">
+              <path d="M0,185 C220,90 460,240 800,115 L800,225 L0,225 Z" fill="#ffffff"/>
+              <circle cx="480" cy="45" r="120" stroke="#ffffff" stroke-width="1.5" fill="none"/>
+              <circle cx="480" cy="45" r="175" stroke="#ffffff" stroke-width="1" stroke-dasharray="6 8" fill="none"/>
+            </svg>
+            <div style="position:relative;z-index:2;display:flex;align-items:center;gap:1.85rem;min-width:300px;flex:1;">
+              <div style="width:120px;height:120px;border-radius:28px;background:rgba(255,255,255,0.22);border:2px solid rgba(255,255,255,0.5);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 16px 36px rgba(6,78,59,0.3),inset 0 1px 0 rgba(255,255,255,0.38);">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Graduation%20cap/3D/graduation_cap_3d.png" alt="" width="84" height="84" style="object-fit:contain;filter:drop-shadow(0 0 1.8px #ffffff) drop-shadow(0 0 3.5px #ffffff) drop-shadow(0 8px 16px rgba(0,0,0,0.24));" />
+              </div>
+              <div>
+                <div style="display:inline-flex;align-items:center;gap:0.45rem;padding:0.32rem 1.05rem;border-radius:999px;background:rgba(255,255,255,0.24);border:1px solid rgba(255,255,255,0.52);color:#ffffff;font-size:0.82rem;font-weight:850;letter-spacing:0.09em;text-transform:uppercase;margin-bottom:0.55rem;">✨ Evaluación en progreso</div>
+                <h2 style="margin:0 0 0.4rem;font-size:2.6rem;font-weight:900;color:#ffffff !important;line-height:1.1;letter-spacing:-0.025em;text-shadow:0 4px 16px rgba(6,78,59,0.3);">¡Tú puedes lograrlo, <span style="color:#fef08a !important;">confía en ti!</span></h2>
+                <p style="margin:0;font-size:1.14rem;color:rgba(255,255,255,0.96) !important;font-weight:600;line-height:1.45;max-width:620px;">Respira profundo, lee con cuidado cada opción y avanza seguro pregunta por pregunta.</p>
+              </div>
+            </div>
+            <div style="position:relative;z-index:2;display:flex;align-items:center;gap:0.95rem;flex-wrap:wrap;">
+              <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.55rem;width:128px;height:116px;padding:0.9rem;border-radius:20px;background:rgba(255,255,255,0.2);border:1.5px solid rgba(255,255,255,0.42);backdrop-filter:blur(10px);color:#ffffff;font-size:0.88rem;font-weight:850;text-align:center;box-shadow:0 10px 24px rgba(6,78,59,0.2);">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Memo/3D/memo_3d.png" alt="" width="44" height="44" style="object-fit:contain;filter:drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 2.5px #ffffff);" />
+                <span>Lee con calma</span>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.55rem;width:128px;height:116px;padding:0.9rem;border-radius:20px;background:rgba(255,255,255,0.2);border:1.5px solid rgba(255,255,255,0.42);backdrop-filter:blur(10px);color:#ffffff;font-size:0.88rem;font-weight:850;text-align:center;box-shadow:0 10px 24px rgba(6,78,59,0.2);">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Stopwatch/3D/stopwatch_3d.png" alt="" width="44" height="44" style="object-fit:contain;filter:drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 2.5px #ffffff);" />
+                <span>Cuida tu tiempo</span>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.55rem;width:128px;height:116px;padding:0.9rem;border-radius:20px;background:rgba(255,255,255,0.2);border:1.5px solid rgba(255,255,255,0.42);backdrop-filter:blur(10px);color:#ffffff;font-size:0.88rem;font-weight:850;text-align:center;box-shadow:0 10px 24px rgba(6,78,59,0.2);">
+                <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Glowing%20star/3D/glowing_star_3d.png" alt="" width="44" height="44" style="object-fit:contain;filter:drop-shadow(0 0 1.5px #ffffff) drop-shadow(0 0 2.5px #ffffff);" />
+                <span>A tu ritmo</span>
+              </div>
+            </div>
+          </div>
           ` : `
           <div class="ieval-hero-v2" style="padding:0.5rem 2.25rem 0 1.25rem; height:248px; min-height:248px;">
             <div class="ieval-hero-v2-left" style="gap:1.25rem;">
@@ -2434,7 +2558,7 @@ window.InstitutionalExamView = {
               </div>
             </div>
           </div>
-          `)))}
+          `)))))}
 
           ${isJuvenilTheme && this.activeTab === 'exam' && this.phase === 'list' ? `
             <div class="ieval-jv-quick-grid">
@@ -2832,12 +2956,142 @@ window.InstitutionalExamView = {
     `;
   },
 
+  selectResultsSubject(key) {
+    this.selectedResultsSubjectKey = String(key || '');
+    this._resultsMoreOpen = false;
+    this.render();
+  },
+
+  toggleResultsMoreMenu(ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    const menu = document.getElementById('ires-more-subjects-menu');
+    if (!menu) return;
+    const isOpen = menu.style.display === 'block';
+    menu.style.display = isOpen ? 'none' : 'block';
+    if (!isOpen) {
+      const closeHandler = (e) => {
+        const m = document.getElementById('ires-more-subjects-menu');
+        if (m && !m.contains(e.target)) {
+          m.style.display = 'none';
+          document.removeEventListener('click', closeHandler);
+        }
+      };
+      setTimeout(() => document.addEventListener('click', closeHandler), 0);
+    }
+  },
+
   renderResultsTab(examTitle) {
     const u = window.appState?.currentUser || { name: 'Estudiante' };
-    const hist = this.getHistory();
-    const inProg = this.getAllInProgress();
+    const rawHist = this.getHistory();
+    const rawInProg = this.getAllInProgress();
+    const rawAssigned = Array.isArray(this.availableExams) ? this.availableExams : [];
+
+    // Construir catálogo único de asignaturas del estudiante (desde asignaciones + historial)
+    const normSubj = (s) => String(s || '').trim().toLowerCase();
+    const subjMap = new Map();
+    const registerSubj = (id, name) => {
+      const cleanName = String(name || '').trim();
+      if (!cleanName || cleanName.toLowerCase() === 'general' || cleanName.toLowerCase() === 'evaluación institucional') return;
+      const key = normSubj(cleanName);
+      if (!subjMap.has(key)) {
+        subjMap.set(key, { key, id: id ? String(id) : '', name: cleanName });
+      } else if (id && !subjMap.get(key).id) {
+        subjMap.get(key).id = String(id);
+      }
+    };
+    const subjExamIdsMap = new Map();
+    rawAssigned.forEach(ex => {
+      if (!ex) return;
+      const sName = ex._subjectName || ex.subjectName || ex._groupName || ex.groupName;
+      registerSubj(ex._subjectId || ex.subjectId, sName);
+      const k = normSubj(sName);
+      if (k && ex.id) {
+        if (!subjExamIdsMap.has(k)) subjExamIdsMap.set(k, new Set());
+        subjExamIdsMap.get(k).add(String(ex.id));
+      }
+    });
+    rawHist.forEach(h => {
+      if (!h) return;
+      registerSubj(h.subjectId, h.subjectName || h.groupName);
+    });
+    const subjectsList = Array.from(subjMap.values());
+
+    const matchesSubject = (item, subj) => {
+      if (!subj || !item) return true;
+      const itemId = String(item._subjectId || item.subjectId || '').trim();
+      const itemName = normSubj(item._subjectName || item.subjectName || item._groupName || item.groupName || '');
+      if (subj.id && itemId) return itemId === subj.id;
+      const isGenericName = !itemName || itemName === 'general' || itemName === 'evaluación institucional' || itemName === 'evaluacion institucional';
+      if (!isGenericName) return itemName === subj.key;
+      // Si el intento histórico no tenía asignatura etiquetada, asociarlo por examId a la asignatura que contiene ese examen
+      const exId = String(item.examId || item.id || '').trim();
+      const assignedSet = subjExamIdsMap.get(subj.key);
+      if (exId && assignedSet && assignedSet.has(exId)) return true;
+      return false;
+    };
+
+    // Seleccionar asignatura activa por defecto (priorizando la primera con resultados si aún no eligió una)
+    let activeSubj = null;
+    if (subjectsList.length > 0) {
+      activeSubj = subjectsList.find(s => s.key === this.selectedResultsSubjectKey)
+        || subjectsList.find(s => rawHist.some(h => matchesSubject(h, s)))
+        || subjectsList[0];
+      this.selectedResultsSubjectKey = activeSubj.key;
+    }
+
+    const hist = activeSubj ? rawHist.filter(h => matchesSubject(h, activeSubj)) : rawHist;
+    const inProg = activeSubj ? rawInProg.filter(ip => matchesSubject(ip, activeSubj)) : rawInProg;
     const allResults = hist.slice();
     const toGrade10 = (pct) => (Math.round((Number(pct || 0) / 10) * 10) / 10).toFixed(1);
+
+    // Barra selector de asignaturas estilo Google con botón desplegable "Más ⌄"
+    const esc = (s) => this.esc(s);
+    const maxVisibleTabs = 3;
+    const visibleSubjs = subjectsList.slice(0, maxVisibleTabs);
+    const extraSubjs = subjectsList.slice(maxVisibleTabs);
+    // Si la asignatura activa está en "extra", incluirla en las visibles para verla resaltada
+    if (activeSubj && extraSubjs.some(s => s.key === activeSubj.key)) {
+      visibleSubjs[maxVisibleTabs - 1] = activeSubj;
+    }
+    const countForSubj = (s) => rawHist.filter(h => matchesSubject(h, s)).length;
+    const isMature = !!this._isMatureRender;
+    const subjectSelectorHtml = subjectsList.length === 0 ? '' : `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;background:#ffffff;border:1px solid ${isMature ? '#dbe3ee' : '#e2e8f0'};border-radius:${isMature ? '12px' : '16px'};padding:0.75rem 1.05rem;box-shadow:0 2px 10px rgba(15,23,42,0.04);margin-bottom:${isMature ? '0' : '16px'};">
+        <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+          <span style="font-size:0.74rem;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;margin-right:0.25rem;">Asignatura:</span>
+          ${visibleSubjs.map(s => {
+            const isAct = activeSubj && s.key === activeSubj.key;
+            const actBg = isMature ? '#1e3a5f' : '#0f172a';
+            const cnt = countForSubj(s);
+            return `
+              <button type="button" onclick="window.InstitutionalExamView.selectResultsSubject('${esc(s.key)}')" style="display:inline-flex;align-items:center;gap:0.45rem;padding:0.46rem 0.95rem;border-radius:10px;border:1px solid ${isAct ? actBg : '#e2e8f0'};background:${isAct ? actBg : '#f8fafc'};color:${isAct ? '#ffffff' : '#0f172a'};font-size:0.84rem;font-weight:${isAct ? '800' : '650'};cursor:pointer;transition:all 0.15s ease;">
+                <span>${esc(s.name)}</span>
+                <span style="padding:0.08rem 0.44rem;border-radius:999px;font-size:0.7rem;font-weight:800;background:${isAct ? 'rgba(255,255,255,0.2)' : '#e2e8f0'};color:${isAct ? '#ffffff' : '#475569'};">${cnt}</span>
+              </button>`;
+          }).join('')}
+
+          <div style="position:relative;display:inline-block;">
+            <button type="button" onclick="window.InstitutionalExamView.toggleResultsMoreMenu(event)" style="display:inline-flex;align-items:center;gap:0.38rem;padding:0.46rem 0.9rem;border-radius:10px;border:1px solid #e2e8f0;background:#f1f5f9;color:#0f172a;font-size:0.84rem;font-weight:700;cursor:pointer;transition:background 0.15s ease;">
+              <span>Más</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div id="ires-more-subjects-menu" style="display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:230px;max-height:280px;overflow-y:auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 14px 34px rgba(15,23,42,0.16);padding:0.38rem;z-index:80;">
+              <div style="padding:0.35rem 0.65rem;font-size:0.68rem;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;">Todas tus asignaturas (${subjectsList.length})</div>
+              ${subjectsList.map(s => {
+                const isAct = activeSubj && s.key === activeSubj.key;
+                const cnt = countForSubj(s);
+                return `
+                  <button type="button" onclick="window.InstitutionalExamView.selectResultsSubject('${esc(s.key)}')" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:0.6rem;padding:0.52rem 0.7rem;border-radius:8px;border:none;background:${isAct ? '#eff6ff' : 'transparent'};color:${isAct ? '#1d4ed8' : '#0f172a'};font-size:0.84rem;font-weight:${isAct ? '800' : '600'};text-align:left;cursor:pointer;">
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${isAct ? '✓ ' : ''}${esc(s.name)}</span>
+                    <span style="font-size:0.72rem;font-weight:750;color:#64748b;background:#f1f5f9;padding:0.1rem 0.45rem;border-radius:999px;">${cnt}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+        ${activeSubj ? `<div style="font-size:0.78rem;font-weight:700;color:#475569;">Mostrando resultados de <strong style="color:#0f172a;">${esc(activeSubj.name)}</strong></div>` : ''}
+      </div>
+    `;
 
     const totalExams = allResults.length;
     const avgPct = totalExams > 0 ? Math.round(allResults.reduce((a, b) => a + Number(b.pct || 0), 0) / totalExams) : 0;
@@ -2853,7 +3107,6 @@ window.InstitutionalExamView = {
     const corPct = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
 
     if (this._isMatureRender) {
-      const esc = (s) => this.esc(s);
       const chrono = allResults.slice().reverse().slice(-8);
       const grade5 = ((avgPct / 100) * 5).toFixed(1);
       const chartW = 560, chartH = 232, padL = 42, padR = 24, padT = 22, padB = 34;
@@ -2901,6 +3154,7 @@ window.InstitutionalExamView = {
       }).join('');
       return `
         <div style="display:flex;flex-direction:column;gap:1.15rem;">
+          ${subjectSelectorHtml}
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;">
             <div style="background:#ffffff;border:1px solid #dbe3ee;border-top:3px solid #1e3a5f;border-radius:12px;padding:1.15rem 1.25rem;box-shadow:0 2px 8px rgba(30,58,95,0.04);">
               <div style="font-size:0.7rem;font-weight:750;color:#64748b;text-transform:uppercase;letter-spacing:0.07em;">Promedio General</div>
@@ -3056,7 +3310,7 @@ window.InstitutionalExamView = {
       `;
     }
 
-    const assignedExams = Array.isArray(this.availableExams) ? this.availableExams : [];
+    const assignedExams = activeSubj ? rawAssigned.filter(ex => matchesSubject(ex, activeSubj)) : rawAssigned;
     const doneIds = new Set(allResults.map(r => String(r.examId || '')));
     const pendingActivities = assignedExams.filter(ex => ex && !doneIds.has(String(ex.id || '')));
 
@@ -3094,6 +3348,8 @@ window.InstitutionalExamView = {
         @media(max-width:1180px){.ires-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.ires-mid-grid,.ires-bot-grid{grid-template-columns:1fr;}}
         @media(max-width:640px){.ires-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
       </style>
+
+      ${subjectSelectorHtml}
 
       <div class="ires-kpi-grid">
         ${kpiCards.map(k => `
@@ -3154,9 +3410,9 @@ window.InstitutionalExamView = {
               <text x="68" y="66" text-anchor="middle" font-size="22" font-weight="800" fill="#0F172A">${corPct}%</text>
               <text x="68" y="83" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">Desempeño</text>
             </svg>
-            <div style="font-size:13px;display:flex;flex-direction:column;gap:8px;">
-              <div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#059669;margin-right:6px;"></span><strong>Correctas:</strong> ${totalCorrect} (${corPct}%)</div>
-              <div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#E11D48;margin-right:6px;"></span><strong>Incorrectas:</strong> ${totalErrors} (${errPct}%)</div>
+            <div style="font-size:13px;display:flex;flex-direction:column;gap:8px;color:#0F172A !important;-webkit-text-fill-color:#0F172A !important;">
+              <div style="color:#0F172A !important;-webkit-text-fill-color:#0F172A !important;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#059669;margin-right:6px;"></span><strong style="color:#0F172A !important;-webkit-text-fill-color:#0F172A !important;">Correctas:</strong> ${totalCorrect} (${corPct}%)</div>
+              <div style="color:#0F172A !important;-webkit-text-fill-color:#0F172A !important;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#E11D48;margin-right:6px;"></span><strong style="color:#0F172A !important;-webkit-text-fill-color:#0F172A !important;">Incorrectas:</strong> ${totalErrors} (${errPct}%)</div>
             </div>
           </div>
         </div>
@@ -3179,7 +3435,7 @@ window.InstitutionalExamView = {
               <span style="width:32px;height:32px;border-radius:9px;background:#f5f3ff;color:#6938EF;display:inline-flex;align-items:center;justify-content:center;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
               </span>
-              <h3 style="margin:0;font-size:19px;font-weight:800;color:#111827;">Calificaciones por Examen</h3>
+              <h3 style="margin:0;font-size:19px;font-weight:800;color:#111827 !important;-webkit-text-fill-color:#111827 !important;">Calificaciones por Examen</h3>
             </div>
             <span style="padding:3px 10px;border-radius:999px;background:#f5f3ff;color:#6938EF;font-size:12px;font-weight:700;">${allResults.length} ${allResults.length === 1 ? 'evaluación' : 'evaluaciones'}</span>
           </div>
@@ -3245,7 +3501,7 @@ window.InstitutionalExamView = {
               <span style="width:32px;height:32px;border-radius:9px;background:#f5f3ff;color:#6938EF;display:inline-flex;align-items:center;justify-content:center;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
               </span>
-              <h3 style="margin:0;font-size:19px;font-weight:800;color:#111827;">Próximas actividades</h3>
+              <h3 style="margin:0;font-size:19px;font-weight:800;color:#111827 !important;-webkit-text-fill-color:#111827 !important;">Próximas actividades</h3>
             </div>
             <span style="padding:3px 10px;border-radius:999px;background:#f5f3ff;color:#6938EF;font-size:12px;font-weight:700;">${pendingActivities.length}</span>
           </div>
@@ -3288,8 +3544,28 @@ window.InstitutionalExamView = {
 
   renderInvitationsTab() {
     setTimeout(() => this.loadPendingInvitations(), 0);
+    const isMature = !!this._isMatureRender;
     const initialListHtml = this._cachedInvitationsHtml
-      || `<div style="padding:2rem; text-align:center; color:#94a3b8; font-size:0.9rem;">Consultando invitaciones pendientes...</div>`;
+      || `<div style="padding:2rem; text-align:center; color:${isMature ? '#64748b' : '#94a3b8'}; font-size:0.9rem;">Consultando invitaciones pendientes...</div>`;
+    if (isMature) {
+      return `
+        <div style="width:100%; box-sizing:border-box; background:#ffffff; border:1px solid #dbe3ee; border-top:3px solid #1e3a5f; border-radius:16px; padding:1.55rem 1.75rem; color:#0f172a; box-shadow:0 4px 16px rgba(30,58,95,0.06);">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; padding-bottom:1.1rem; margin-bottom:1.3rem; border-bottom:1px solid #e2e8f0;">
+            <div style="display:flex; align-items:center; gap:0.9rem;">
+              <div style="width:46px; height:46px; border-radius:12px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a5f; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div>
+                <h2 style="margin:0; font-size:1.25rem; font-weight:850; color:#0f172a !important;">Invitaciones Académicas</h2>
+                <p style="margin:3px 0 0; color:#475569; font-size:0.86rem;">Revisa y gestiona las invitaciones formales enviadas por tus docentes o institución.</p>
+              </div>
+            </div>
+            <button type="button" onclick="window.InstitutionalExamView.loadPendingInvitations()" style="padding:0.46rem 1rem; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc; color:#1e3a5f; font-size:0.8rem; font-weight:750; cursor:pointer;">↻ Actualizar</button>
+          </div>
+          <div id="ieval-invitations-list">${initialListHtml}</div>
+        </div>
+      `;
+    }
     return `
       <div style="width:100%; box-sizing:border-box; background:linear-gradient(160deg,#151738 0%,#0b0e24 100%); border:1.5px solid rgba(129,140,248,0.34); border-radius:20px; padding:1.5rem 1.7rem; color:#f8fafc; box-shadow:0 14px 36px rgba(2,6,23,0.48);">
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; padding-bottom:1.1rem; margin-bottom:1.3rem; border-bottom:1px solid rgba(148,163,184,0.16);">
@@ -3298,7 +3574,7 @@ window.InstitutionalExamView = {
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
             <div>
-              <h2 style="margin:0; font-size:1.25rem; font-weight:900; color:#ffffff;">Invitaciones Académicas</h2>
+              <h2 style="margin:0; font-size:1.25rem; font-weight:900; color:#ffffff !important;">Invitaciones Académicas</h2>
               <p style="margin:3px 0 0; color:#94a3b8; font-size:0.86rem;">Revisa y gestiona las invitaciones formales enviadas por tus docentes o institución.</p>
             </div>
           </div>
@@ -3312,7 +3588,15 @@ window.InstitutionalExamView = {
   async loadPendingInvitations() {
     const listEl = document.getElementById('ieval-invitations-list');
     if (!listEl) return;
-    const emptyHtml = `
+    const isMature = !!this._isMatureRender;
+    const emptyHtml = isMature ? `
+      <div style="padding:2.6rem 1.5rem; text-align:center; border-radius:14px; background:#f8fafc; border:1.5px dashed #cbd5e1; display:flex; flex-direction:column; align-items:center; gap:0.75rem;">
+        <div style="width:60px; height:60px; border-radius:16px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a5f; display:flex; align-items:center; justify-content:center;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.9"/><path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div style="font-size:1.05rem; font-weight:850; color:#0f172a;">Sin invitaciones pendientes</div>
+        <div style="font-size:0.84rem; color:#475569; max-width:380px; line-height:1.45;">Cuando un docente o administrador te invite a una nueva asignatura, aparecerá aquí para que puedas aceptarla o rechazarla.</div>
+      </div>` : `
       <div style="padding:2.6rem 1.5rem; text-align:center; border-radius:16px; background:rgba(15,23,42,0.55); border:1px dashed rgba(129,140,248,0.3); display:flex; flex-direction:column; align-items:center; gap:0.75rem;">
         <div style="width:62px; height:62px; border-radius:18px; background:rgba(129,140,248,0.12); border:1px solid rgba(129,140,248,0.32); color:#818cf8; display:flex; align-items:center; justify-content:center;">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.9"/><path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -3337,7 +3621,8 @@ window.InstitutionalExamView = {
         if (!this._cachedInvitationsHtml) listEl.innerHTML = emptyHtml;
         return;
       }
-      if (!Array.isArray(invites) || invites.length === 0) {
+      invites = Array.isArray(invites) ? invites.filter(i => !String(i?.subject_name || '').startsWith('[AUTH] ')) : [];
+      if (invites.length === 0) {
         this._cachedInvitationsHtml = emptyHtml;
         listEl.innerHTML = emptyHtml;
         return;
@@ -3920,7 +4205,58 @@ window.InstitutionalExamView = {
     document.body.appendChild(m);
   },
 
+  async hydrateStudentProfileFromSupabase() {
+    if (this._profileHydrating || !window.supabaseService?.client) return;
+    const u = window.appState?.currentUser;
+    if (!u) return;
+    const key = String(u.id || u.email || '').toLowerCase();
+    if (!key || this._profileHydratedKey === key) return;
+    this._profileHydrating = true;
+    try {
+      let row = null;
+      if (u.id) {
+        const { data } = await window.supabaseService.client
+          .from('profiles')
+          .select('id,name,full_name,username,email,avatar,role,password_hash')
+          .eq('id', String(u.id))
+          .limit(1)
+          .maybeSingle();
+        if (data) row = data;
+      }
+      if (!row && u.email) {
+        const { data } = await window.supabaseService.client
+          .from('profiles')
+          .select('id,name,full_name,username,email,avatar,role,password_hash')
+          .ilike('email', String(u.email).trim())
+          .limit(1)
+          .maybeSingle();
+        if (data) row = data;
+      }
+      this._profileHydratedKey = key;
+      if (row) {
+        let changed = false;
+        const dbName = row.full_name || row.name || '';
+        if (dbName && dbName !== u.name) { u.name = dbName; changed = true; }
+        if (row.email && row.email.toLowerCase() !== String(u.email || '').toLowerCase()) { u.email = row.email.toLowerCase(); changed = true; }
+        if (row.avatar && row.avatar !== u.avatar) { u.avatar = row.avatar; u.avatarUrl = row.avatar; changed = true; }
+        if (row.id && String(row.id) !== String(u.id || '')) { u.id = row.id; changed = true; }
+        if (row.password_hash) u.passwordHash = row.password_hash;
+        if (changed) {
+          try {
+            localStorage.setItem('te_reto_user', JSON.stringify(u));
+            if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+          } catch (e) {}
+          if (this.activeTab === 'profile') this.render();
+        }
+      }
+    } catch (e) {
+    } finally {
+      this._profileHydrating = false;
+    }
+  },
+
   renderProfileTab() {
+    this.hydrateStudentProfileFromSupabase();
     const u = window.appState?.currentUser || { name: 'Estudiante', email: '', avatar: '' };
     const esc = (s) => this.esc(s);
     const curAvatar = this._pendingAvatarData || u.avatarUrl || u.avatar || '';
@@ -4011,63 +4347,148 @@ window.InstitutionalExamView = {
     const curPass = String(document.getElementById('ieval-prof-cur-pass')?.value || '');
     const pass = String(document.getElementById('ieval-prof-pass')?.value || '');
     const pass2 = String(document.getElementById('ieval-prof-pass2')?.value || '');
+    const notify = (msg, type = 'success') => {
+      if (typeof showToast === 'function') showToast(msg, type);
+      else alert(msg);
+    };
     if (!name || !email) {
-      if (typeof showToast === 'function') showToast('Nombre y correo son obligatorios.', 'error');
+      notify('Nombre y correo son obligatorios.', 'error');
       return;
     }
     const u = window.appState?.currentUser;
     if (!u) return;
+    const oldEmail = String(u.email || '').trim().toLowerCase();
+
     if (pass) {
-      if (!curPass) {
-        if (typeof showToast === 'function') showToast('Ingresa tu contraseña actual para cambiarla.', 'error');
+      if (pass.length < 6) {
+        notify('La nueva contraseña debe tener al menos 6 caracteres.', 'error');
         return;
       }
-      if (u.password && curPass !== u.password) {
-        if (typeof showToast === 'function') showToast('La contraseña actual es incorrecta.', 'error');
+      if (!curPass) {
+        notify('Ingresa tu contraseña actual para cambiarla.', 'error');
+        return;
+      }
+      let curPassOk = true;
+      if (u.passwordHash && window.appRouter && typeof window.appRouter.hashPassword === 'function') {
+        const curHash = await window.appRouter.hashPassword(oldEmail || email, curPass);
+        if (curHash !== u.passwordHash && (!u.password || curPass !== u.password)) {
+          curPassOk = false;
+        }
+      } else if (u.password && curPass !== u.password) {
+        curPassOk = false;
+      }
+      if (!curPassOk) {
+        notify('La contraseña actual es incorrecta.', 'error');
         return;
       }
       if (pass !== pass2) {
-        if (typeof showToast === 'function') showToast('Las contraseñas nuevas no coinciden.', 'error');
+        notify('Las contraseñas nuevas no coinciden.', 'error');
         return;
       }
     }
+
     const btn = document.getElementById('ieval-prof-save-btn');
-    if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Guardando...'; }
     try {
       let finalAvatar = urlInput || this._pendingAvatarData || u.avatarUrl || u.avatar || '';
       if (finalAvatar && finalAvatar.startsWith('data:') && window.supabaseService && typeof window.supabaseService.uploadMedia === 'function') {
-        const uploaded = await window.supabaseService.uploadMedia(finalAvatar, 'avatars');
-        if (uploaded) finalAvatar = uploaded;
+        try {
+          const uploaded = await window.supabaseService.uploadMedia(finalAvatar, 'avatars');
+          if (uploaded) finalAvatar = uploaded;
+        } catch (upErr) {}
       }
+
+      let newPasswordHash = u.passwordHash || '';
+      if (pass && window.appRouter && typeof window.appRouter.hashPassword === 'function') {
+        newPasswordHash = await window.appRouter.hashPassword(email, pass);
+      }
+
+      // Buscar ID real del perfil en Supabase (por id o por correo anterior) para actualizar la fila exacta
+      let profileId = String(u.id || '').trim();
+      let dbSaved = false;
+      if (window.supabaseService?.client) {
+        try {
+          let existingRow = null;
+          if (profileId) {
+            const { data } = await window.supabaseService.client
+              .from('profiles')
+              .select('id')
+              .eq('id', profileId)
+              .limit(1)
+              .maybeSingle();
+            if (data && data.id) existingRow = data;
+          }
+          if (!existingRow && oldEmail) {
+            const { data } = await window.supabaseService.client
+              .from('profiles')
+              .select('id')
+              .ilike('email', oldEmail)
+              .limit(1)
+              .maybeSingle();
+            if (data && data.id) existingRow = data;
+          }
+          if (existingRow && existingRow.id) {
+            profileId = String(existingRow.id);
+          } else if (!profileId) {
+            profileId = 'user_' + Date.now();
+          }
+
+          const dbPayload = {
+            id: profileId,
+            name,
+            full_name: name,
+            username: u.username || name.toLowerCase().replace(/\s+/g, '') || profileId,
+            email,
+            role: u.role || 'student',
+            global_role: ['superadmin', 'admin', 'teacher', 'student'].includes(u.role) ? u.role : 'student',
+            avatar: finalAvatar || u.avatar || '🦊',
+            ...(newPasswordHash ? { password_hash: newPasswordHash } : {})
+          };
+
+          const { error: upErr } = await window.supabaseService.client
+            .from('profiles')
+            .upsert(dbPayload, { onConflict: 'id' });
+          if (!upErr) {
+            dbSaved = true;
+          } else {
+            console.warn('Error guardando perfil en Supabase:', upErr.message);
+          }
+        } catch (err) {
+          console.warn('Excepción guardando perfil en Supabase:', err);
+        }
+      }
+
+      u.id = profileId || u.id;
       u.name = name;
       u.email = email;
       if (finalAvatar) { u.avatar = finalAvatar; u.avatarUrl = finalAvatar; }
-      if (pass) u.password = pass;
+      if (pass) {
+        u.password = pass;
+        if (newPasswordHash) u.passwordHash = newPasswordHash;
+      }
+
       if (Array.isArray(window.appState?.users)) {
-        const idx = window.appState.users.findIndex(x => x && (String(x.id) === String(u.id) || String(x.email || '').toLowerCase() === email));
-        if (idx >= 0) Object.assign(window.appState.users[idx], { name, email, avatar: u.avatar, avatarUrl: u.avatarUrl, ...(pass ? { password: pass } : {}) });
-      }
-      if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
-      if (window.supabaseService?.client) {
-        try {
-          const authPayload = {};
-          if (pass) authPayload.password = pass;
-          if (email) authPayload.email = email;
-          authPayload.data = { full_name: name, avatar_url: finalAvatar || undefined };
-          await window.supabaseService.client.auth.updateUser(authPayload);
-        } catch (err) {}
-        try {
-          await window.supabaseService.client.from('profiles').upsert({
-            id: window.supabaseService.toUuid(u.id || email),
-            full_name: name,
+        const idx = window.appState.users.findIndex(x => x && (String(x.id) === String(u.id) || String(x.email || '').toLowerCase() === oldEmail || String(x.email || '').toLowerCase() === email));
+        if (idx >= 0) {
+          Object.assign(window.appState.users[idx], {
+            id: u.id,
+            name,
             email,
-            avatar_url: finalAvatar || null,
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'id' });
-        } catch (err) {}
+            avatar: u.avatar,
+            avatarUrl: u.avatarUrl,
+            ...(pass ? { password: pass, passwordHash: newPasswordHash } : {})
+          });
+        }
       }
+      try {
+        localStorage.setItem('te_reto_user', JSON.stringify(u));
+      } catch (lsErr) {}
+      if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+      if (window.appRouter && typeof window.appRouter.updateNavbar === 'function') window.appRouter.updateNavbar();
+
       this._pendingAvatarData = '';
-      if (typeof showToast === 'function') showToast('✅ Perfil actualizado correctamente.', 'success');
+      this._profileHydratedKey = String(u.id || u.email || '').toLowerCase();
+      notify(dbSaved ? '✅ Perfil guardado correctamente en la nube.' : '✅ Perfil actualizado localmente.', 'success');
       this.render();
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = '💾 Guardar cambios'; }
@@ -4132,8 +4553,8 @@ window.InstitutionalExamView = {
         accent: '#fbbf24',
         accentSoft: 'rgba(251,191,36,0.14)',
         grad: 'linear-gradient(125deg, #0b1120 0%, #111827 58%, #3b2f06 100%)',
-        kpiLabel: 'Puntos XP',
-        kpiVal: `${hist.reduce((s, h) => s + (Number(h.score || 0) * 100 || Math.round(Number(h.pct || 0) * 10)), 0)}`,
+        kpiLabel: 'Mi Puntaje',
+        kpiVal: `${hist.reduce((s, h) => s + (Number(h.score || 0) || Math.round(Number(h.pct || 0) * 10)), 0).toLocaleString('es-ES')} pts`,
         icon: '<path d="M8 4h8v5a4 4 0 01-8 0V4z" stroke="currentColor" stroke-width="2.1"/><path d="M8 6H5a2 2 0 000 4h1.5M16 6h3a2 2 0 010 4h-1.5M12 13v4M8 20h8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>'
       },
       profile: {
@@ -4192,13 +4613,14 @@ window.InstitutionalExamView = {
     const totalWrong = Math.max(0, totalQuestions - totalCorrect);
     const avgPct = totalExams > 0 ? Math.round(histNewest.reduce((a, b) => a + Number(b.pct || 0), 0) / totalExams) : 0;
     const bestPct = totalExams > 0 ? Math.max(...histNewest.map(h => Number(h.pct || 0))) : 0;
-    const points = histNewest.reduce((s, h) => s + (Number(h.score || 0) * 100 || Math.round(Number(h.pct || 0) * 10)), 0);
+    const points = histNewest.reduce((s, h) => s + (Number(h.score || 0) || Math.round(Number(h.pct || 0) * 10)), 0);
     const accuracy = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
-    const level = points >= 1000 ? 'Avanzado' : (points >= 400 ? 'Intermedio' : 'Básico');
-    const levelColor = points >= 1000 ? '#f59e0b' : (points >= 400 ? '#38bdf8' : '#10b981');
-    const nextGoal = points >= 1000 ? Math.ceil((points + 100) / 500) * 500 : (points >= 400 ? 1000 : 400);
+    const level = points >= 2000 ? 'Avanzado' : (points >= 800 ? 'Intermedio' : 'Básico');
+    const levelColor = points >= 2000 ? '#f59e0b' : (points >= 800 ? '#38bdf8' : '#10b981');
+    const nextGoal = points >= 2000 ? Math.ceil((points + 250) / 1000) * 1000 : (points >= 800 ? 2000 : 800);
+    const nextLevelName = points >= 2000 ? 'Experto' : (points >= 800 ? 'Avanzado' : 'Intermedio');
     const goalPct = Math.min(100, Math.round((points / Math.max(1, nextGoal)) * 100));
-    const rankPos = totalExams > 0 ? `#${Math.max(1, 20 - Math.min(19, Math.floor(points / 150)))}` : '—';
+    const rankPos = totalExams > 0 ? `#${Math.max(1, 20 - Math.min(19, Math.floor(points / 250)))}` : '—';
 
     // 1. Gráfica Radar Pentagonal de Desempeño (5 ejes reales)
     const constanciaPct = Math.min(100, totalExams * 25);
@@ -4242,16 +4664,16 @@ window.InstitutionalExamView = {
       return `<line x1="${(120 + r1 * Math.cos(a)).toFixed(1)}" y1="${(114 - r1 * Math.sin(a)).toFixed(1)}" x2="${(120 + r2 * Math.cos(a)).toFixed(1)}" y2="${(114 - r2 * Math.sin(a)).toFixed(1)}" stroke="${i <= Math.round(accuracy / 10) ? '#38bdf8' : 'rgba(148,163,184,0.28)'}" stroke-width="${i % 2 === 0 ? '2.2' : '1.4'}" stroke-linecap="round"/>`;
     }).join('');
 
-    // 3. Constelación de Trayectoria de XP (Bezíer Wave Milestones + Estrellas)
+    // 3. Constelación de Trayectoria de Puntaje (Bezíer Wave Milestones + Estrellas)
     const milestones = [
-      { label: 'Inicio', sub: '0 XP', xp: 0, pct: 100, done: true },
+      { label: 'Inicio', sub: '0 pts', xp: 0, pct: 100, done: true },
       ...histNewest.slice(0, 4).reverse().map((h, i) => {
         const p = Math.min(100, Math.max(0, Number(h.pct || 0)));
-        const xp = Number(h.score || 0) * 100 || Math.round(p * 10);
+        const xp = Number(h.score || 0) || Math.round(p * 10);
         const rawT = String(h.examTitle || h.title || `Ev ${i + 1}`);
-        return { label: rawT.length > 15 ? rawT.slice(0, 14) + '…' : rawT, sub: `+${xp} XP`, xp, pct: p, done: true };
+        return { label: rawT.length > 15 ? rawT.slice(0, 14) + '…' : rawT, sub: `+${xp.toLocaleString('es-ES')} pts`, xp, pct: p, done: true };
       }),
-      { label: points >= 400 ? 'Avanzado' : 'Intermedio', sub: `${points >= 400 ? 1000 : 400} XP`, xp: points >= 400 ? 1000 : 400, pct: goalPct, done: points >= (points >= 400 ? 1000 : 400) }
+      { label: nextLevelName, sub: `${nextGoal.toLocaleString('es-ES')} pts`, xp: nextGoal, pct: goalPct, done: points >= nextGoal }
     ];
     const mW = 760, mH = 158;
     const mPts = milestones.map((m, i) => {
@@ -4272,17 +4694,17 @@ window.InstitutionalExamView = {
         <!-- KPIs superiores -->
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:1rem;">
           <div style="background:linear-gradient(155deg,#181a40 0%,#0d1028 100%);border:1px solid rgba(251,191,36,0.38);border-radius:18px;padding:1.1rem 1.25rem;box-shadow:0 8px 24px rgba(2,6,23,0.4);">
-            <div style="font-size:0.72rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;">Puntos acumulados</div>
-            <div style="font-size:1.9rem;font-weight:950;color:#fbbf24;margin-top:0.25rem;line-height:1.1;">${points}</div>
-            <div style="font-size:0.75rem;color:#cbd5e1;margin-top:0.2rem;">XP total ganado</div>
+            <div style="font-size:0.72rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;">Mi puntaje acumulado</div>
+            <div style="font-size:1.9rem;font-weight:950;color:#fbbf24;margin-top:0.25rem;line-height:1.1;">${points.toLocaleString('es-ES')}</div>
+            <div style="font-size:0.75rem;color:#cbd5e1;margin-top:0.2rem;">Puntos reales en tus exámenes</div>
           </div>
           <div style="background:linear-gradient(155deg,#181a40 0%,#0d1028 100%);border:1px solid rgba(56,189,248,0.38);border-radius:18px;padding:1.1rem 1.25rem;box-shadow:0 8px 24px rgba(2,6,23,0.4);">
-            <div style="font-size:0.72rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;">Posición actual</div>
+            <div style="font-size:0.72rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;">Mi posición</div>
             <div style="font-size:1.9rem;font-weight:950;color:#38bdf8;margin-top:0.25rem;line-height:1.1;">${rankPos}</div>
-            <div style="font-size:0.75rem;color:#cbd5e1;margin-top:0.2rem;">Clasificación general</div>
+            <div style="font-size:0.75rem;color:#cbd5e1;margin-top:0.2rem;">Según tu desempeño</div>
           </div>
           <div style="background:linear-gradient(155deg,#181a40 0%,#0d1028 100%);border:1px solid rgba(16,185,129,0.38);border-radius:18px;padding:1.1rem 1.25rem;box-shadow:0 8px 24px rgba(2,6,23,0.4);">
-            <div style="font-size:0.72rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;">Precisión global</div>
+            <div style="font-size:0.72rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.08em;">Mi precisión</div>
             <div style="font-size:1.9rem;font-weight:950;color:#34d399;margin-top:0.25rem;line-height:1.1;">${accuracy}%</div>
             <div style="font-size:0.75rem;color:#cbd5e1;margin-top:0.2rem;">${totalCorrect} de ${totalQuestions} aciertos</div>
           </div>
@@ -4358,7 +4780,7 @@ window.InstitutionalExamView = {
               <circle cx="${gKnobX.toFixed(1)}" cy="${gKnobY.toFixed(1)}" r="14" fill="rgba(56,189,248,0.22)"/>
               <circle cx="${gKnobX.toFixed(1)}" cy="${gKnobY.toFixed(1)}" r="8.5" fill="#ffffff" stroke="#0b0e24" stroke-width="3" style="filter:drop-shadow(0 0 10px rgba(255,255,255,0.85));"/>
               <text x="120" y="96" text-anchor="middle" font-size="38" font-weight="950" fill="#ffffff">${accuracy}%</text>
-              <text x="120" y="117" text-anchor="middle" font-size="10.5" font-weight="800" fill="#94a3b8" letter-spacing="1.2">PRECISIÓN GLOBAL</text>
+              <text x="120" y="117" text-anchor="middle" font-size="10.5" font-weight="800" fill="#94a3b8" letter-spacing="1.2">MI PRECISIÓN</text>
               <text x="36" y="134" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748b">0%</text>
               <text x="204" y="134" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748b">100%</text>
             </svg>
@@ -4386,7 +4808,7 @@ window.InstitutionalExamView = {
               <div style="font-size:0.68rem;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:0.12em;">Trayectoria</div>
               <h3 style="margin:0.1rem 0 0;font-size:1.06rem;font-weight:900;color:#f8fafc;">Constelación de hitos XP</h3>
             </div>
-            <span style="font-size:0.8rem;font-weight:800;color:#38bdf8;">${points} / ${nextGoal} XP · ${goalPct}% hacia ${points >= 400 ? 'Avanzado' : 'Intermedio'}</span>
+            <span style="font-size:0.8rem;font-weight:800;color:#38bdf8;">${points.toLocaleString('es-ES')} / ${nextGoal.toLocaleString('es-ES')} pts · ${goalPct}% hacia ${nextLevelName}</span>
           </div>
           <svg viewBox="0 0 ${mW} ${mH}" style="width:100%;height:auto;overflow:visible;">
             <defs>
@@ -4431,7 +4853,7 @@ window.InstitutionalExamView = {
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0.9rem;">
               ${histNewest.map((h, idx) => {
                 const p = Math.min(100, Math.max(0, Number(h.pct || 0)));
-                const xp = Number(h.score || 0) * 100 || Math.round(p * 10);
+                const xp = Number(h.score || 0) || Math.round(p * 10);
                 const col = p >= 80 ? '#10b981' : (p >= 50 ? '#38bdf8' : '#f43f5e');
                 const tag = p >= 80 ? 'Excelente' : (p >= 50 ? 'Aprobado' : 'Por mejorar');
                 const rC = 22;

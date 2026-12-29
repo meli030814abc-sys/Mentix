@@ -3,6 +3,27 @@
  * Conecta todas las vistas, modales, autenticación, experiencia XP y sonido.
  */
 
+// En desarrollo local (localhost/127.0.0.1), evitar tormenta de errores CORS contra el backend serverless de Vercel
+// (toda la persistencia institucional y de usuarios ya corre directo contra Supabase).
+(function () {
+  try {
+    const h = (window.location.hostname || '').toLowerCase();
+    if ((h === 'localhost' || h === '127.0.0.1') && typeof window.fetch === 'function' && !window.__mentixLocalFetchWrapped) {
+      window.__mentixLocalFetchWrapped = true;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        const url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+        if (url && /^https?:\/\/mentix-alpha\.vercel\.app\/api\//i.test(url)) {
+          const isArr = /[?&](users|deletedUsers|deleted|adminGroups|hubs|customCodes)=1/i.test(url);
+          const body = isArr ? '[]' : '{"ok":true,"localSkip":true}';
+          return Promise.resolve(new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        }
+        return origFetch(input, init);
+      };
+    }
+  } catch (e) {}
+})();
+
 class AppRouter {
   constructor() {
     this.currentView = 'home';
@@ -1931,9 +1952,43 @@ class AppRouter {
     });
   }
 
+  async sendExternalAuthRequest(groupObj, email) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail || !window.supabaseService?.client) return false;
+    try {
+      const instUuid = typeof window.supabaseService.toUuid === 'function'
+        ? window.supabaseService.toUuid(groupObj?.id || '')
+        : String(groupObj?.id || '00000000-0000-0000-0000-000000000001');
+      const mSubj = groupObj?.matchedSubject || {};
+      const sName = mSubj.name || groupObj?.subjectName || groupObj?.name || 'Asignatura';
+      const authName = `[AUTH] ${sName}`;
+      const subjId = String(mSubj.id || groupObj?._subjectId || groupObj?.subjectId || groupObj?.id || 'subj_main');
+      // Evitar duplicados si ya existe una solicitud pendiente para el mismo correo y asignatura
+      const { data: existing } = await window.supabaseService.client
+        .from('subject_invitations')
+        .select('id')
+        .ilike('student_email', cleanEmail)
+        .eq('subject_name', authName)
+        .eq('status', 'pending')
+        .limit(1);
+      if (Array.isArray(existing) && existing.length > 0) return true;
+      const { error } = await window.supabaseService.client.from('subject_invitations').insert({
+        institution_id: instUuid,
+        group_id: String(groupObj?.id || ''),
+        subject_id: subjId,
+        subject_name: authName,
+        student_email: cleanEmail,
+        status: 'pending'
+      });
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  }
+
   async handleGroupLogin(e) {
     e.preventDefault();
-    const code = (document.getElementById('grp-login-code')?.value || '').replace(/\D/g, '').trim();
+    const code = (document.getElementById('grp-login-code')?.value || '').trim();
     const email = (document.getElementById('grp-login-email')?.value || '').trim().toLowerCase();
     if (!code) {
       alert('⚠️ Ingresa el código de tu grupo o asignatura.');
@@ -1949,17 +2004,19 @@ class AppRouter {
 
     try {
       // 0. Validar dominio institucional autorizado si la asignatura/institución lo exige
-      const preGrp = await this.findGroupByCode(code);
-      if (preGrp && preGrp.institutionDomain && window.supabaseService && typeof window.supabaseService.validateInstitutionalEmail === 'function') {
-        const domainCheck = window.supabaseService.validateInstitutionalEmail(email, preGrp.institutionDomain);
-        if (!domainCheck.valid) {
-          alert('🚫 ' + domainCheck.reason);
-          return;
-        }
-        if (preGrp.requireOtp) {
-          const otpOk = await this.promptGroupOtpVerification(email);
-          if (!otpOk) return;
-        }
+      let preGrp = await this.findGroupByCode(code);
+      if (!preGrp && window.supabaseService && typeof window.supabaseService.findGroupOrSubjectByCode === 'function') {
+        preGrp = await window.supabaseService.findGroupOrSubjectByCode(code);
+      }
+      if (preGrp && preGrp.institutionDomain && !this.matchInstitutionalDomain(email, preGrp.institutionDomain)) {
+        await this.sendExternalAuthRequest(preGrp, email);
+        const dom = String(preGrp.institutionDomain).trim();
+        alert(`🔐 Tu correo no pertenece al dominio ${dom.startsWith('@') ? dom : '@' + dom}. Ya enviamos una solicitud de autorización al administrador para que apruebe tu acceso.`);
+        return;
+      }
+      if (preGrp && preGrp.institutionDomain && preGrp.requireOtp) {
+        const otpOk = await this.promptGroupOtpVerification(email);
+        if (!otpOk) return;
       }
 
       // 1. Buscar correo en Supabase (profiles)
@@ -2075,46 +2132,45 @@ class AppRouter {
   }
 
   async findGroupByCode(code) {
-    const cleanCode = String(code || '').replace(/\D/g, '').trim();
-    if (cleanCode) {
-      const adminGroups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
-      let subjMap = {};
-      try { subjMap = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}'); } catch (e) {}
-      for (const g of adminGroups) {
-        const subjs = (Array.isArray(g.subjects) && g.subjects.length) ? g.subjects : (subjMap[g.id] || []);
-        const hit = subjs.find(s => String(s.code || '').replace(/\D/g, '').trim() === cleanCode);
-        if (hit) {
-          return {
-            ...g,
-            id: hit.id,
-            name: `${g.name} — ${hit.name}`,
-            accessCode: hit.code,
-            activeExamId: hit.examId || g.activeExamId,
-            assignedExamIds: hit.examId ? [hit.examId] : g.assignedExamIds,
-            institutionDomain: hit.email || g.institutionDomain,
-            _subjectId: hit.id,
-            _subjectName: hit.name
-          };
-        }
-      }
-    }
-    const clean = String(code || '').replace(/\D/g, '').trim();
-    if (!clean) return null;
-    let grp = (window.appState?.groups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === clean)
-      || (window.appState?.adminGroups || []).find(g => g && String(g.accessCode || '').replace(/\D/g, '').trim() === clean);
-    if (!grp) {
+    const rawClean = String(code || '').trim();
+    if (!rawClean) return null;
+
+    // 1. Fuente primaria: Supabase (public.subjects y public.institutions)
+    if (window.supabaseService && typeof window.supabaseService.findGroupOrSubjectByCode === 'function') {
       try {
-        const res = await fetch(`${this.getApiBase()}/api/challenges?groupCode=${encodeURIComponent(clean)}&t=${Date.now()}`, { cache: 'no-store' });
-        if (res.ok) {
-          const j = await res.json();
-          if (j && j.group) {
-            grp = j.group;
-            if (!Array.isArray(window.appState.groups)) window.appState.groups = [];
-            window.appState.groups.unshift(grp);
-          }
-        }
+        const dbMatch = await window.supabaseService.findGroupOrSubjectByCode(rawClean);
+        if (dbMatch) return dbMatch;
       } catch (e) {}
     }
+
+    // 2. Respaldo local (solo si Supabase no devolvió coincidencia o está sin conexión)
+    const lowerClean = rawClean.toLowerCase();
+    const adminGroups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    let subjMap = {};
+    try { subjMap = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}'); } catch (e) {}
+    for (const g of adminGroups) {
+      const subjs = (Array.isArray(g.subjects) && g.subjects.length) ? g.subjects : (subjMap[g.id] || []);
+      const hit = subjs.find(s => String(s.code || s.access_code || '').trim().toLowerCase() === lowerClean);
+      if (hit) {
+        const eids = Array.isArray(hit.examIds) && hit.examIds.length ? hit.examIds : (hit.examId ? [hit.examId] : (g.assignedExamIds || []));
+        return {
+          ...g,
+          id: hit.id,
+          name: `${g.name} — ${hit.name}`,
+          accessCode: hit.code || hit.access_code || rawClean,
+          code: hit.code || hit.access_code || rawClean,
+          activeExamId: eids[0] || g.activeExamId,
+          assignedExamIds: eids,
+          institutionDomain: hit.email || g.institutionDomain,
+          studentThemeMode: hit.studentThemeMode || g.studentThemeMode || 'juvenil',
+          antiCheatEnabled: hit.antiCheatEnabled !== false,
+          _subjectId: hit.id,
+          _subjectName: hit.name
+        };
+      }
+    }
+    const grp = (window.appState?.groups || []).find(g => g && String(g.accessCode || g.code || '').trim().toLowerCase() === lowerClean)
+      || adminGroups.find(g => g && String(g.accessCode || g.code || '').trim().toLowerCase() === lowerClean);
     return grp || null;
   }
 
@@ -2174,18 +2230,20 @@ class AppRouter {
     this.groupWizSaveCurrentInputs();
 
     if (w.step === 1) {
-      const clean = String(w.code || '').replace(/\D/g, '').trim();
-      if (clean.length < 4) return this.groupWizSetError('⚠️ Escribe el código de grupo que te dio tu profesor.');
+      const clean = String(w.code || '').trim();
+      const digitsOnly = clean.replace(/\D/g, '');
+      if (clean.length < 3) return this.groupWizSetError('⚠️ Escribe el código de grupo que te dio tu profesor.');
       const btn = document.getElementById('gw-next-btn');
       if (btn) { btn.disabled = true; btn.textContent = 'Buscando grupo...'; }
       let grp = await this.findGroupByCode(clean);
+      if (!grp && digitsOnly && digitsOnly !== clean) grp = await this.findGroupByCode(digitsOnly);
       if (!grp) {
         try {
           const adm = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
           const map = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
           for (const g of adm) {
             const subjs = (Array.isArray(g.subjects) && g.subjects.length) ? g.subjects : (Array.isArray(map[g.id]) ? map[g.id] : []);
-            const hit = subjs.find(s => String(s.code || '').replace(/\D/g, '') === clean);
+            const hit = subjs.find(s => String(s.code || '').trim().toLowerCase() === clean.toLowerCase());
             if (hit) { grp = { ...g, matchedSubject: hit, institutionDomain: hit.email || g.institutionDomain }; break; }
           }
         } catch (e) {}
@@ -2202,7 +2260,8 @@ class AppRouter {
       const emailRe = (dom && !dom.includes('.')) ? /^[^\s@]+@[^\s@]+$/ : /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRe.test(w.email)) return this.groupWizSetError('⚠️ Escribe un correo electrónico válido.');
       if (dom && !this.matchInstitutionalDomain(w.email, dom)) {
-        return this.groupWizSetError(`🚫 Este grupo solo permite correos del dominio ${dom.startsWith('@') ? dom : '@' + dom}. Usa tu correo institucional para continuar.`);
+        await this.sendExternalAuthRequest(w.group, w.email);
+        return this.groupWizSetError(`🔐 Tu correo no pertenece al dominio ${dom.startsWith('@') ? dom : '@' + dom}. Ya enviamos una solicitud de autorización al administrador para que apruebe tu acceso.`);
       }
     } else if (w.step === 3) {
       if (w.name.length < 3) return this.groupWizSetError('⚠️ Escribe tu nombre completo.');
@@ -3413,7 +3472,7 @@ class AppRouter {
     const password = document.getElementById('reg-password').value;
     const password2 = document.getElementById('reg-password2').value;
     const role = document.getElementById('reg-role').value;
-    const groupCode = (this._pendingGroupCode || document.getElementById('reg-group-code')?.value || '').replace(/\D/g, '').trim();
+    const groupCode = (this._pendingGroupCode || document.getElementById('reg-group-code')?.value || '').trim();
     this._pendingGroupCode = '';
 
     if (password.length < 6) {
@@ -3425,14 +3484,20 @@ class AppRouter {
       return;
     }
 
-    // Validar formato de correo y dominio institucional si ingresa con código de grupo
-    if (window.supabaseService && typeof window.supabaseService.validateInstitutionalEmail === 'function') {
-      let allowedDomains = '';
-      if (groupCode) {
-        const regGrp = await this.findGroupByCode(groupCode);
-        if (regGrp && regGrp.institutionDomain) allowedDomains = regGrp.institutionDomain;
+    // Validar formato de correo y dominio institucional si ingresa con código de grupo (y enviar autorización si es externo)
+    if (groupCode) {
+      let regGrp = await this.findGroupByCode(groupCode);
+      if (!regGrp && window.supabaseService && typeof window.supabaseService.findGroupOrSubjectByCode === 'function') {
+        regGrp = await window.supabaseService.findGroupOrSubjectByCode(groupCode);
       }
-      const domCheck = window.supabaseService.validateInstitutionalEmail(email, allowedDomains);
+      const allowedDom = String(regGrp?.institutionDomain || regGrp?.domain || '').trim();
+      if (allowedDom && !this.matchInstitutionalDomain(email, allowedDom)) {
+        await this.sendExternalAuthRequest(regGrp, email);
+        alert(`🔐 Tu correo no pertenece al dominio ${allowedDom.startsWith('@') ? allowedDom : '@' + allowedDom}. Ya enviamos una solicitud de autorización al administrador para que apruebe tu acceso.`);
+        return;
+      }
+    } else if (window.supabaseService && typeof window.supabaseService.validateInstitutionalEmail === 'function') {
+      const domCheck = window.supabaseService.validateInstitutionalEmail(email, '');
       if (!domCheck.valid) {
         alert('🚫 ' + domCheck.reason);
         return;
@@ -3476,7 +3541,7 @@ class AppRouter {
             if (window.HomeView && typeof window.HomeView.render === 'function') window.HomeView.render();
             return;
           }
-          alert('⚠️ Ya existe una cuenta registrada en la base de datos con ese correo o usuario. Inicia sesión.');
+          alert('⚠️ Ya existe una cuenta registrada con ese correo o usuario. Inicia sesión.');
           this.switchAuthTab('login');
           return;
         }
@@ -3562,10 +3627,11 @@ class AppRouter {
           }
         } catch(e) {}
       }
-      // El correo debe pertenecer al dominio del grupo cuando el grupo define uno
+      // El correo debe pertenecer al dominio del grupo cuando el grupo define uno; si es externo, enviar autorización al Admin
       const grpDomain = matchedGroup ? String(matchedGroup.institutionDomain || matchedGroup.domain || '').trim() : '';
       if (grpDomain && !this.matchInstitutionalDomain(email, grpDomain)) {
-        alert(`⚠️ Tu correo debe ser del dominio del grupo (${grpDomain.startsWith('@') ? grpDomain : '@' + grpDomain}).`);
+        await this.sendExternalAuthRequest(matchedGroup, email);
+        alert(`🔐 Tu correo no pertenece al dominio del grupo (${grpDomain.startsWith('@') ? grpDomain : '@' + grpDomain}). Ya enviamos una solicitud de autorización al administrador.`);
         return;
       }
     }
@@ -5053,7 +5119,7 @@ class AppRouter {
       window.supabaseService.setCredentials(url, key);
       const ok = await window.supabaseService.testConnection();
       if (ok) {
-        alert('🎉 ¡Conectado con éxito a la base de datos de Supabase! Tus proyectos y avances del asistente se guardarán en la nube.');
+        alert('🎉 ¡Conectado con éxito a la nube! Tus proyectos y avances del asistente se guardarán automáticamente.');
         this.closeModal('supabase-modal');
       } else {
         alert('🟡 Credenciales guardadas correctamente. Si estás usando una base de datos nueva, recuerda ejecutar el script "supabase_schema.sql" en el SQL Editor de Supabase para habilitar las tablas de proyectos.');

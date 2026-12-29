@@ -3074,7 +3074,7 @@ window.ProjectsView = {
         finalUrl = await this.compressBannerDataUrl(finalUrl, 1500, 0.78);
       }
       // Subir la imagen real a la BD / repositorio del proyecto para que sea liviana, permanente y visible para TODOS!
-      this.showToast('☁️ Guardando imagen en la base de datos de Mentix...');
+      this.showToast('☁️ Guardando imagen en Mentix...');
       finalUrl = await this.uploadImageToMentixCloud(finalUrl, projId === 'main_hero' ? 'global_hero' : String(projId || 'project'), 'banner');
     }
 
@@ -3879,6 +3879,37 @@ window.ProjectsView = {
         }
       }
     });
+
+    // Proteger reproducción de video activa SOLO en refrescos de fondo de la MISMA vista/proyecto (nunca al cambiar de vista o volver a Mis Proyectos)
+    try {
+      const sameView = (this._lastRenderedViewMode === this.viewMode && String(this._lastRenderedProjectId || '') === String(this.selectedProjectId || ''));
+      if (!this._forceRenderModeSwitch && sameView) {
+        const activeVideos = Array.from(container.querySelectorAll('video'));
+        const activeVideoFrames = container.querySelector('iframe[data-playing="1"]');
+        if (activeVideoFrames || activeVideos.some(v => !v.paused && !v.ended && v.readyState >= 2)) {
+          return;
+        }
+      }
+      this._forceRenderModeSwitch = false;
+      this._lastRenderedViewMode = this.viewMode;
+      this._lastRenderedProjectId = this.selectedProjectId || '';
+    } catch (e) {}
+
+    // Sincronizar ProjectX directamente desde Supabase (public.challenges) con cooldown para no saturar ni trabar
+    try {
+      const nowTs = Date.now();
+      if (window.supabaseService && typeof window.supabaseService.syncChallenges === 'function' && (!this._lastSupabaseProjSync || nowTs - this._lastSupabaseProjSync > 15000)) {
+        this._lastSupabaseProjSync = nowTs;
+        const prevSig = (window.appState?.challenges || []).map(x => `${x?.id}:${x?.title}:${x?.approvalStatus}`).join('|');
+        window.supabaseService.syncChallenges().then(() => {
+          const nextSig = (window.appState?.challenges || []).map(x => `${x?.id}:${x?.title}:${x?.approvalStatus}`).join('|');
+          const playingNow = Array.from(document.querySelectorAll('#view-projects video')).some(v => !v.paused && !v.ended);
+          if (nextSig !== prevSig && !playingNow && window.appRouter?.currentView === 'projects' && this.viewMode !== 'wizard') {
+            this.render();
+          }
+        }).catch(() => {});
+      }
+    } catch (e) {}
 
     // En MENTIX, los proyectos son exclusivamente: Presentaciones, Video Clases, Documentos Didácticos, Enlaces Web/URL y Proyectos GovData / Asistente.
     // Las pruebas evaluativas y retos gamificados (quizzes) NO pertenecen a Proyectos (pertenecen a Retos).
@@ -5147,12 +5178,34 @@ window.ProjectsView = {
     this.render();
   },
 
+  openGovDataLanding() {
+    if (typeof this.openProjectLanding === 'function') {
+      return this.openProjectLanding('proj_gov_data');
+    }
+  },
+
   switchViewMode(mode) {
     const auditBar = document.getElementById('admin-audit-floating-banner');
     if (auditBar) auditBar.remove();
     document.body.style.paddingTop = '';
 
+    // Detener cualquier reproductor activo y forzar el cambio de vista inmediato
+    this._forceRenderModeSwitch = true;
+    try {
+      document.querySelectorAll('#view-projects video').forEach(v => { try { v.pause(); } catch (e) {} });
+      document.querySelectorAll('#view-projects iframe[data-playing="1"]').forEach(f => f.remove());
+    } catch (e) {}
+
     this.viewMode = mode;
+    if (mode === 'list') {
+      this.selectedProjectId = null;
+      this._lastSupabaseProjSync = 0; // Forzar sincronización fresca desde Supabase al volver a Mis Proyectos
+      try {
+        if (window.appRouter && typeof window.appRouter.pushSubState === 'function') {
+          window.appRouter.pushSubState({ view: 'projects', subMode: 'list' }, '#projects');
+        }
+      } catch (e) {}
+    }
     const navEl = document.getElementById('main-navbar');
     if (navEl) {
       if (mode === 'wizard') {
@@ -8947,16 +9000,32 @@ window.ProjectsView = {
     let videoShowcaseHtml = '';
     if (hasVideo) {
       const ytMatch = videoUrl.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+      const vimeoMatch = videoUrl.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+      const driveMatch = videoUrl.match(/drive\.google\.com\/file\/d\/([^/]+)/i);
+      const isDirectVideo = videoUrl.startsWith('data:video/') || videoUrl.startsWith('blob:') || /\/storage\/v1\/object\//i.test(videoUrl) || /\.(mp4|webm|ogg|mov|m4v)($|\?)/i.test(videoUrl);
       const vTitle = this.escapeHtml(vc.title || (selectedTitle ? `Video: ${selectedTitle}` : 'Video oficial del proyecto'));
       const vDesc = this.escapeHtml(vc.description || 'Conoce el contenido audiovisual de este proyecto.');
 
       let playerHtml = '';
       if (ytMatch) {
-        playerHtml = `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?rel=0&modestbranding=1" referrerpolicy="strict-origin-when-cross-origin" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0; border-radius:0 0 20px 20px;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
-      } else if (videoUrl.startsWith('data:video/') || videoUrl.match(/\.(mp4|webm|ogg)($|\?)/i)) {
-        playerHtml = `<video controls style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:contain; border-radius:0 0 20px 20px; background:#000;"><source src="${this.escapeHtml(videoUrl)}" type="video/mp4"></video>`;
+        const ytId = ytMatch[1];
+        playerHtml = `
+          <div id="inno-yt-facade-${ytId}" onclick="window.ProjectsView.mountInlineYoutube('inno-yt-facade-${ytId}', '${ytId}')" style="position:absolute; inset:0; width:100%; height:100%; cursor:pointer; background:#0b1120; overflow:hidden; display:flex; align-items:center; justify-content:center;" title="Haz clic para reproducir el video">
+            <img src="https://i.ytimg.com/vi/${ytId}/maxresdefault.jpg" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://i.ytimg.com/vi/${ytId}/sddefault.jpg';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='https://i.ytimg.com/vi/${ytId}/hqdefault.jpg';}" alt="${vTitle}" loading="eager" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0.96;" />
+            <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(15,23,42,0.35) 0%, rgba(15,23,42,0.12) 45%, rgba(15,23,42,0.58) 100%); pointer-events:none;"></div>
+            <div style="position:relative; z-index:2; width:82px; height:58px; border-radius:16px; background:#ef4444; display:flex; align-items:center; justify-content:center; box-shadow:0 12px 32px rgba(239,68,68,0.55); border:2px solid rgba(255,255,255,0.85);">
+              <div style="width:0; height:0; border-top:13px solid transparent; border-bottom:13px solid transparent; border-left:22px solid #ffffff; margin-left:5px;"></div>
+            </div>
+            <div style="position:absolute; bottom:14px; left:18px; z-index:2; padding:0.35rem 0.8rem; border-radius:999px; background:rgba(15,23,42,0.78); color:#ffffff; font-size:0.8rem; font-weight:800; pointer-events:none;">▶ Haz clic para reproducir</div>
+          </div>`;
+      } else if (vimeoMatch) {
+        playerHtml = `<iframe data-playing="1" src="https://player.vimeo.com/video/${vimeoMatch[1]}" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0; border-radius:0 0 20px 20px;" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+      } else if (driveMatch) {
+        playerHtml = `<iframe data-playing="1" src="https://drive.google.com/file/d/${driveMatch[1]}/preview" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0; border-radius:0 0 20px 20px;" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+      } else if (isDirectVideo) {
+        playerHtml = `<video src="${this.escapeHtml(videoUrl)}" controls playsinline preload="metadata" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:contain; border-radius:0 0 20px 20px; background:#000; transform:translateZ(0);"></video>`;
       } else {
-        playerHtml = `<iframe src="${this.escapeHtml(videoUrl)}" referrerpolicy="strict-origin-when-cross-origin" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0; border-radius:0 0 20px 20px;" allowfullscreen></iframe>`;
+        playerHtml = `<iframe data-playing="1" src="${this.escapeHtml(videoUrl)}" referrerpolicy="strict-origin-when-cross-origin" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0; border-radius:0 0 20px 20px;" allowfullscreen></iframe>`;
       }
 
       videoShowcaseHtml = `
@@ -9819,6 +9888,20 @@ window.ProjectsView = {
     }
   },
 
+  mountInlineYoutube(facadeId, ytId) {
+    const el = document.getElementById(facadeId);
+    if (!el || !ytId) return;
+    const parent = el.parentElement;
+    if (!parent) return;
+    const embedSrc = `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1`;
+    parent.innerHTML = `
+      <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.65rem; background:#0f172a; color:#cbd5e1; font-size:0.88rem; font-weight:700; z-index:1;">
+        <span>Cargando reproductor de YouTube...</span>
+        <a href="https://youtu.be/${encodeURIComponent(ytId)}" target="_blank" rel="noopener noreferrer" style="padding:0.4rem 0.95rem; border-radius:999px; background:#dc2626; color:#ffffff; text-decoration:none; font-size:0.8rem; font-weight:800;">▶ Abrir directo en YouTube</a>
+      </div>
+      <iframe data-playing="1" src="${embedSrc}" referrerpolicy="strict-origin-when-cross-origin" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0; border-radius:0 0 20px 20px; z-index:2; background:transparent;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen></iframe>`;
+  },
+
   playLandingVideo() {
     const { modal, body } = this.getOrMountLightbox();
     if (!modal || !body) return;
@@ -9865,14 +9948,18 @@ window.ProjectsView = {
     let videoHtml = '';
     const ytMatch = rawUrl.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
     const vimeoMatch = rawUrl.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    const driveMatch = rawUrl.match(/drive\.google\.com\/file\/d\/([^/]+)/i);
+    const isDirectVideo = rawUrl.startsWith('data:video/') || rawUrl.startsWith('blob:') || /\/storage\/v1\/object\//i.test(rawUrl) || /\.(mp4|webm|ogg|mov|m4v)($|\?)/i.test(rawUrl);
     const frameStyle = 'border:0 !important; width:100vw !important; height:calc(100vh - 64px) !important; flex:1 1 auto !important; display:block !important; border-radius:0 !important; background:#000 !important;';
 
     if (ytMatch) {
-      videoHtml = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&modestbranding=1" referrerpolicy="strict-origin-when-cross-origin" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen style="${frameStyle}"></iframe>`;
+      videoHtml = `<iframe data-playing="1" width="100%" height="100%" src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1" referrerpolicy="strict-origin-when-cross-origin" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen style="${frameStyle}"></iframe>`;
     } else if (vimeoMatch) {
-      videoHtml = `<iframe width="100%" height="100%" src="https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="${frameStyle}"></iframe>`;
-    } else if (rawUrl.startsWith('data:video/') || rawUrl.match(/\.(mp4|webm|ogg)($|\?)/i)) {
-      videoHtml = `<video controls autoplay style="${frameStyle} object-fit:contain;"><source src="${rawUrl}" type="video/mp4">Tu navegador no soporta reproducción de video.</video>`;
+      videoHtml = `<iframe data-playing="1" width="100%" height="100%" src="https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="${frameStyle}"></iframe>`;
+    } else if (driveMatch) {
+      videoHtml = `<iframe data-playing="1" width="100%" height="100%" src="https://drive.google.com/file/d/${driveMatch[1]}/preview" frameborder="0" allow="autoplay; fullscreen" allowfullscreen style="${frameStyle}"></iframe>`;
+    } else if (isDirectVideo) {
+      videoHtml = `<video src="${rawUrl}" controls playsinline preload="metadata" autoplay style="${frameStyle} object-fit:contain; transform:translateZ(0);">Tu navegador no soporta reproducción de video.</video>`;
     } else {
       videoHtml = `<iframe width="100%" height="100%" src="${rawUrl}" frameborder="0" allowfullscreen style="${frameStyle}"></iframe>`;
     }
@@ -10308,7 +10395,7 @@ window.ProjectsView = {
         } else if (isImage) {
           stage.innerHTML = topBar + `<div style="flex:1; width:100%; display:flex; align-items:center; justify-content:center; padding:1.5rem; overflow:auto;"><img src="${this.escapeHtml(bUrl)}" alt="${this.escapeHtml(name)}" style="max-width:94%; max-height:84vh; object-fit:contain; border-radius:12px;" /></div>`;
         } else if (isVideo) {
-          stage.innerHTML = topBar + `<div style="flex:1; width:100%; background:#000; display:flex; align-items:center; justify-content:center;"><video controls autoplay style="max-width:92%; max-height:82vh; border-radius:12px;"><source src="${this.escapeHtml(bUrl)}" type="${this.escapeHtml(result.mime || 'video/mp4')}"></video></div>`;
+          stage.innerHTML = topBar + `<div style="flex:1; width:100%; background:#000; display:flex; align-items:center; justify-content:center;"><video controls playsinline preload="metadata" autoplay style="max-width:92%; max-height:82vh; border-radius:12px; transform:translateZ(0);"><source src="${this.escapeHtml(bUrl)}" type="${this.escapeHtml(result.mime || 'video/mp4')}"></video></div>`;
         } else {
           stage.innerHTML = topBar + `
             <div style="flex:1; width:100%; display:flex; align-items:center; justify-content:center; padding:2rem;">
@@ -10437,7 +10524,7 @@ window.ProjectsView = {
       // 4. Video real
       contentHtml = `
         <div style="flex:1; width:100%; height:calc(100vh - 66px); background:#000000; display:flex; align-items:center; justify-content:center;">
-          <video controls autoplay style="max-width:92%; max-height:85vh; border-radius:12px; outline:none;">
+          <video controls playsinline preload="metadata" autoplay style="max-width:92%; max-height:85vh; border-radius:12px; outline:none; transform:translateZ(0);">
             <source src="${blobUrl || rawUrl}" type="video/mp4">
             Tu navegador no soporta reproducción de video.
           </video>

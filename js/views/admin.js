@@ -314,6 +314,20 @@ window.AdminView = {
     const container = document.getElementById('view-admin');
     if (!container) return;
 
+    // Asegurar siempre visible la barra principal (#main-navbar) en el panel Admin (incluso en recarga directa F5)
+    const mainNav = document.getElementById('main-navbar');
+    if (mainNav) {
+      mainNav.classList.add('glass-nav');
+      mainNav.style.setProperty('display', 'flex', 'important');
+      mainNav.style.setProperty('visibility', 'visible', 'important');
+      mainNav.style.setProperty('opacity', '1', 'important');
+      mainNav.style.setProperty('position', 'sticky', 'important');
+      mainNav.style.setProperty('top', '0', 'important');
+      mainNav.style.setProperty('z-index', '2000', 'important');
+      mainNav.style.setProperty('background', '#0b0f1e', 'important');
+      mainNav.style.setProperty('background-color', '#0b0f1e', 'important');
+    }
+
     // Control estricto de acceso exclusivo para administradores
     if (!this.isAdminUser()) {
       const u = window.appState && window.appState.currentUser;
@@ -369,6 +383,11 @@ window.AdminView = {
     container.classList.toggle('theme-light', currentTheme === 'light');
     container.classList.toggle('theme-dark', currentTheme !== 'light');
     this.initRealTimeUpdates();
+
+    // Si ya estamos en Autorización y el DOM está montado, no destruir la vista en re-renders de fondo
+    if (this.activeTab === 'authorizations' && document.getElementById('adm-auth-approved-list')) {
+      return;
+    }
 
     // Inyectar layout SaaS completo
     container.innerHTML = `
@@ -437,7 +456,7 @@ window.AdminView = {
             <button class="admin-nav-item ${this.activeTab === 'projects' ? 'active' : ''}" onclick="window.AdminView.switchTab('projects')">
               <span class="admin-nav-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/File%20folder/3D/file_folder_3d.png" alt="Mis Proyectos" width="24" height="24" class="rv3d-ico" /></span>
               <span class="admin-nav-label sidebar-hideable">Mis Proyectos</span>
-              <span class="admin-nav-badge sidebar-hideable">${this.getRealProjects().length}</span>
+              <span class="admin-nav-badge sidebar-hideable" id="admin-projects-nav-badge">${this.getRealProjects().length}</span>
             </button>
             <button class="admin-nav-item ${this.activeTab === 'slides' ? 'active' : ''}" onclick="window.AdminView.switchTab('slides')">
               <span class="admin-nav-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Bar%20chart/3D/bar_chart_3d.png" alt="Diapositivas" width="24" height="24" class="rv3d-ico" /></span>
@@ -447,7 +466,7 @@ window.AdminView = {
             <button class="admin-nav-item ${this.activeTab === 'community' || this.activeTab === 'roles' ? 'active' : ''}" onclick="window.AdminView.switchTab('community')">
               <span class="admin-nav-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Busts%20in%20silhouette/3D/busts_in_silhouette_3d.png" alt="Comunidad" width="24" height="24" class="rv3d-ico" /></span>
               <span class="admin-nav-label sidebar-hideable">Comunidad</span>
-              <span class="admin-nav-badge sidebar-hideable">${(window.appState && window.appState.users ? window.appState.users.length : 0)}</span>
+              <span class="admin-nav-badge sidebar-hideable" id="admin-users-nav-badge">${(window.appState && window.appState.users ? window.appState.users.length : 0)}</span>
             </button>
             <button class="admin-nav-item ${this.activeTab === 'reports' ? 'active' : ''}" onclick="window.AdminView.switchTab('reports')">
               <span class="admin-nav-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Bar%20chart/3D/bar_chart_3d.png" alt="Reportes" width="24" height="24" class="rv3d-ico" /></span>
@@ -460,12 +479,17 @@ window.AdminView = {
             <button class="admin-nav-item ${this.activeTab === 'exams' ? 'active' : ''}" onclick="window.AdminView.switchTab('exams')">
               <span class="admin-nav-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Open%20book/3D/open_book_3d.png" alt="Exámenes" width="24" height="24" class="rv3d-ico" /></span>
               <span class="admin-nav-label sidebar-hideable">Exámenes</span>
-              <span class="admin-nav-badge sidebar-hideable">${this.getAllExams().length}</span>
+              <span class="admin-nav-badge sidebar-hideable" id="admin-exams-nav-badge">${this.getAllExams().length}</span>
             </button>
             <button class="admin-nav-item ${this.activeTab === 'groups' ? 'active' : ''}" onclick="window.AdminView.switchTab('groups')">
               <span class="admin-nav-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Busts%20in%20silhouette/3D/busts_in_silhouette_3d.png" alt="Grupos" width="24" height="24" class="rv3d-ico" /></span>
               <span class="admin-nav-label sidebar-hideable">Grupos</span>
               <span class="admin-nav-badge sidebar-hideable" id="admin-groups-nav-badge">${(window.appState?.adminGroups || []).length}</span>
+            </button>
+            <button class="admin-nav-item ${this.activeTab === 'authorizations' ? 'active' : ''}" onclick="window.AdminView.switchTab('authorizations')">
+              <span class="admin-nav-icon"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Shield/3D/shield_3d.png" alt="Autorización" width="24" height="24" class="rv3d-ico" /></span>
+              <span class="admin-nav-label sidebar-hideable">Autorización</span>
+              <span class="admin-nav-badge sidebar-hideable" id="admin-auth-nav-badge" style="background:#f59e0b;color:#ffffff;">${this.getPendingAuthCount()}</span>
             </button>
           </nav>
         </aside>
@@ -480,7 +504,7 @@ window.AdminView = {
                 <span>☰</span>
               </button>
               <div class="admin-global-search">
-                <span class="admin-search-icon">🔍</span>
+                <span class="admin-search-icon" style="display:inline-flex;align-items:center;"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Magnifying%20glass%20tilted%20left/3D/magnifying_glass_tilted_left_3d.png" alt="Buscar" width="20" height="20" class="rv3d-ico" style="object-fit:contain;filter:drop-shadow(0 2px 4px rgba(15,23,42,0.18));" /></span>
                 <input type="text" id="admin-global-search-input" placeholder="Búsqueda global de proyectos, usuarios, categorías..." oninput="window.AdminView.handleGlobalSearch(this.value)">
               </div>
             </div>
@@ -488,56 +512,30 @@ window.AdminView = {
             <div class="admin-topbar-right">
               <!-- Botón rápido hacia la plataforma de estudiantes -->
               <button class="admin-btn-portal" onclick="window.appRouter.navigate('projects')" title="Ver portal de estudiantes">
-                <span>🌐</span> Ver Plataforma
+                <span style="display:inline-flex;align-items:center;"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Globe%20with%20meridians/3D/globe_with_meridians_3d.png" alt="Plataforma" width="20" height="20" class="rv3d-ico" style="object-fit:contain;filter:drop-shadow(0 2px 4px rgba(14,165,233,0.32));" /></span> Ver Plataforma
               </button>
 
-              <!-- Selector de Tema Claro / Oscuro con textos brillantes -->
+              <!-- Selector de Tema Claro / Oscuro con íconos 3D -->
               <button class="admin-theme-toggle-btn" id="admin-theme-btn" onclick="window.AdminView.toggleTheme()" title="Cambiar a Modo Claro / Oscuro">
-                <span id="admin-theme-icon">${currentTheme === 'light' ? '🌙' : '☀️'}</span>
+                <span id="admin-theme-icon" style="display:inline-flex;align-items:center;"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/${currentTheme === 'light' ? 'Crescent%20moon/3D/crescent_moon_3d.png' : 'Sun/3D/sun_3d.png'}" alt="Tema" width="20" height="20" class="rv3d-ico" style="object-fit:contain;filter:drop-shadow(0 2px 4px rgba(217,119,6,0.32));" /></span>
                 <span id="admin-theme-text">${currentTheme === 'light' ? 'Modo Oscuro' : 'Modo Claro'}</span>
               </button>
 
-              <!-- Notificaciones -->
-              <div class="admin-notifications-dropdown-wrapper">
-                <button class="admin-icon-btn" onclick="window.AdminView.toggleNotificationsMenu()" title="Centro de Notificaciones">
-                  <span>🔔</span>
-                  <span class="admin-notif-dot"></span>
+              <!-- Notificaciones en vivo -->
+              <div class="admin-notifications-dropdown-wrapper" style="position:relative;">
+                <button class="admin-icon-btn" id="admin-notif-bell-btn" onclick="window.AdminView.toggleNotificationsMenu(event)" title="Centro de Notificaciones">
+                  <span style="display:inline-flex;align-items:center;"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Bell/3D/bell_3d.png" alt="Notificaciones" width="22" height="22" class="rv3d-ico" style="object-fit:contain;filter:drop-shadow(0 3px 6px rgba(217,119,6,0.35));" /></span>
+                  <span class="admin-notif-dot" id="admin-notif-dot" style="${this.getSystemNotifications().length > 0 ? '' : 'display:none;'}"></span>
                 </button>
-                <div class="admin-notif-popover" id="admin-notif-popover" style="display: none;">
-                  <div class="admin-notif-header">
-                    <h4>Notificaciones del Sistema</h4>
-                    <span class="badge-tag">3 Nuevas</span>
-                  </div>
-                  <div class="admin-notif-list">
-                    <div class="admin-notif-item unread">
-                      <div class="notif-icon cyan">🚀</div>
-                      <div class="notif-body">
-                        <p class="notif-title">Nuevo proyecto registrado</p>
-                        <span class="notif-time">Hace 5 minutos</span>
-                      </div>
-                    </div>
-                    <div class="admin-notif-item unread">
-                      <div class="notif-icon gold">👤</div>
-                      <div class="notif-body">
-                        <p class="notif-title">Estudiante completó reto</p>
-                        <span class="notif-time">Hace 22 minutos</span>
-                      </div>
-                    </div>
-                    <div class="admin-notif-item">
-                      <div class="notif-icon blue">🛡️</div>
-                      <div class="notif-body">
-                        <p class="notif-title">Copia de respaldo generada</p>
-                        <span class="notif-time">Hoy 04:30 AM</span>
-                      </div>
-                    </div>
-                  </div>
+                <div class="admin-notif-popover" id="admin-notif-popover" style="display: none; position: fixed; width: 400px; max-width: calc(100vw - 24px); background: #ffffff; border: 1px solid rgba(99,102,241,0.22); border-radius: 22px; box-shadow: 0 26px 65px rgba(15,23,42,0.26), 0 6px 18px rgba(79,70,229,0.12); overflow: hidden; z-index: 999999; padding: 0;">
+                  ${this.renderNotificationsPopoverHtml()}
                 </div>
               </div>
 
               <!-- Avatar y Perfil de Administrador -->
               <div class="admin-user-profile-chip" onclick="window.AdminView.toggleUserMenu()">
-                <div class="admin-user-avatar">
-                  <span>👨‍💼</span>
+                <div class="admin-user-avatar" style="display:inline-flex;align-items:center;justify-content:center;">
+                  <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Crown/3D/crown_3d.png" alt="Admin" width="22" height="22" class="rv3d-ico" style="object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.28));" />
                 </div>
                 <div class="admin-user-info">
                   <span class="admin-user-name">${(window.appState && window.appState.currentUser ? window.appState.currentUser.name : 'Administrador')}</span>
@@ -566,6 +564,400 @@ window.AdminView = {
 
     // Renderizar la pestaña activa
     this.renderActiveTab();
+
+    // Hidratar en vivo desde Supabase (proyectos, usuarios, grupos, categorías, autorizaciones y auditoría)
+    this.hydrateDashboardFromSupabase(false).catch(() => {});
+  },
+
+  getPendingAuthCount() {
+    const pendingGroups = (window.appState?.adminGroups || []).filter(g => g && g.approvalStatus === 'pending_approval').length;
+    const pendingInvites = Number(this._pendingAuthInvitesCount || 0);
+    return pendingGroups + pendingInvites;
+  },
+
+  getSystemNotifications() {
+    const F3D = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets';
+    const items = [];
+    const fmtDate = (d) => {
+      if (!d) return 'Reciente';
+      const dt = new Date(d);
+      if (isNaN(dt.getTime())) return String(d);
+      return dt.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+    };
+
+    // 1. Autorizaciones pendientes (estudiantes externos + instituciones)
+    const pendingInvs = Array.isArray(this._pendingAuthRows) ? this._pendingAuthRows : [];
+    pendingInvs.forEach(inv => {
+      const subjClean = String(inv.subject_name || '').replace(/^\[AUTH\]\s*/i, '').trim() || 'Asignatura';
+      items.push({
+        category: 'auth',
+        tag: 'Autorización',
+        tagStyle: 'background:#fef3c7;color:#b45309;border:1px solid #fcd34d;',
+        iconUrl: `${F3D}/Shield/3D/shield_3d.png`,
+        iconBg: 'background:linear-gradient(135deg,#fef3c7,#fde68a);border:1px solid #fcd34d;',
+        title: `Solicitud de acceso: ${inv.student_email || 'Estudiante'}`,
+        subtitle: `Asignatura: ${subjClean}`,
+        time: fmtDate(inv.created_at),
+        ts: new Date(inv.created_at || 0).getTime() || Date.now(),
+        priority: 1,
+        unread: true,
+        tab: 'authorizations'
+      });
+    });
+
+    (window.appState?.adminGroups || []).filter(g => g && g.approvalStatus === 'pending_approval').forEach(g => {
+      items.push({
+        category: 'auth',
+        tag: 'Institución',
+        tagStyle: 'background:#fef3c7;color:#b45309;border:1px solid #fcd34d;',
+        iconUrl: `${F3D}/Classical%20building/3D/classical_building_3d.png`,
+        iconBg: 'background:linear-gradient(135deg,#fef3c7,#fde68a);border:1px solid #fcd34d;',
+        title: `Institución pendiente: ${g.name || 'Grupo'}`,
+        subtitle: `Dominio: ${g.institutionDomain || 'Sin dominio'}`,
+        time: fmtDate(g.createdAt || g.created_at),
+        ts: new Date(g.createdAt || g.created_at || 0).getTime() || Date.now(),
+        priority: 1,
+        unread: true,
+        tab: 'authorizations'
+      });
+    });
+
+    // 2. Proyectos recientes (ProjectX)
+    this.getRealProjects().forEach(p => {
+      const isPending = p.status === 'pending' || p.status === 'review' || p.approvalStatus === 'pending';
+      items.push({
+        category: 'projects',
+        tag: isPending ? 'Proyecto pendiente' : 'Proyecto',
+        tagStyle: isPending ? 'background:#ffedd5;color:#c2410c;border:1px solid #fdba74;' : 'background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;',
+        iconUrl: `${F3D}/Rocket/3D/rocket_3d.png`,
+        iconBg: 'background:linear-gradient(135deg,#e0f2fe,#bae6fd);border:1px solid #7dd3fc;',
+        title: String(p.title || 'Proyecto sin título'),
+        subtitle: `Por ${p.author || p.creatorName || 'Estudiante'} · ${isPending ? 'Requiere revisión' : 'Publicado'}`,
+        time: fmtDate(p.createdAt || p.created_at),
+        ts: new Date(p.createdAt || p.created_at || 0).getTime() || 0,
+        priority: isPending ? 2 : 3,
+        unread: isPending,
+        tab: 'projects'
+      });
+    });
+
+    // 3. Exámenes recientes
+    this.getAllExams().slice(0, 6).forEach(ex => {
+      const qLen = Array.isArray(ex.questions) ? ex.questions.length : 0;
+      items.push({
+        category: 'exams',
+        tag: 'Examen',
+        tagStyle: 'background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;',
+        iconUrl: `${F3D}/Open%20book/3D/open_book_3d.png`,
+        iconBg: 'background:linear-gradient(135deg,#eef2ff,#e0e7ff);border:1px solid #c7d2fe;',
+        title: String(ex.title || 'Examen'),
+        subtitle: `${qLen} ${qLen === 1 ? 'pregunta' : 'preguntas'} · ${String(ex.category || 'General').replace(/_/g, ' ')}`,
+        time: fmtDate(ex.createdAt || ex.created_at),
+        ts: new Date(ex.createdAt || ex.created_at || 0).getTime() || 0,
+        priority: 3,
+        unread: false,
+        tab: 'exams'
+      });
+    });
+
+    // 4. Diapositivas recientes
+    this.getAllSlidesDecks().slice(0, 3).forEach(sl => {
+      items.push({
+        category: 'projects',
+        tag: 'Diapositivas',
+        tagStyle: 'background:#f3e8ff;color:#7c3aed;border:1px solid #d8b4fe;',
+        iconUrl: `${F3D}/Bar%20chart/3D/bar_chart_3d.png`,
+        iconBg: 'background:linear-gradient(135deg,#f3e8ff,#e9d5ff);border:1px solid #d8b4fe;',
+        title: String(sl.title || 'Presentación interactiva'),
+        subtitle: 'Presentación registrada en plataforma',
+        time: fmtDate(sl.createdAt || sl.created_at),
+        ts: new Date(sl.createdAt || sl.created_at || 0).getTime() || 0,
+        priority: 3,
+        unread: false,
+        tab: 'slides'
+      });
+    });
+
+    // 5. Instituciones / Grupos activos
+    (window.appState?.adminGroups || []).filter(g => g && g.approvalStatus !== 'pending_approval').slice(0, 4).forEach(g => {
+      const subCount = Array.isArray(g.subjects) ? g.subjects.length : 0;
+      items.push({
+        category: 'groups',
+        tag: 'Grupo',
+        tagStyle: 'background:#dcfce7;color:#15803d;border:1px solid #86efac;',
+        iconUrl: `${F3D}/Classical%20building/3D/classical_building_3d.png`,
+        iconBg: 'background:linear-gradient(135deg,#dcfce7,#bbf7d0);border:1px solid #86efac;',
+        title: String(g.name || 'Institución'),
+        subtitle: `${subCount} ${subCount === 1 ? 'asignatura' : 'asignaturas'} · Código ${g.code || '—'}`,
+        time: fmtDate(g.createdAt || g.created_at),
+        ts: new Date(g.createdAt || g.created_at || 0).getTime() || 0,
+        priority: 4,
+        unread: false,
+        tab: 'groups'
+      });
+    });
+
+    // 6. Usuarios recientes
+    (window.appState?.users || []).slice(0, 6).forEach(u => {
+      items.push({
+        category: 'users',
+        tag: String(u.role || 'student').toLowerCase() === 'admin' ? 'Admin' : 'Usuario',
+        tagStyle: 'background:#fce7f3;color:#be185d;border:1px solid #fbcfe8;',
+        iconUrl: `${F3D}/Busts%20in%20silhouette/3D/busts_in_silhouette_3d.png`,
+        iconBg: 'background:linear-gradient(135deg,#fce7f3,#fbcfe8);border:1px solid #f9a8d4;',
+        title: `Nuevo registro: ${u.name || u.email || 'Miembro'}`,
+        subtitle: u.email || `Rol: ${u.role || 'Estudiante'}`,
+        time: fmtDate(u.createdAt || u.created_at),
+        ts: new Date(u.createdAt || u.created_at || 0).getTime() || 0,
+        priority: 3,
+        unread: false,
+        tab: 'community'
+      });
+    });
+
+    // 7. Eventos de auditoría recientes
+    (Array.isArray(this._supabaseAuditLogs) ? this._supabaseAuditLogs : []).slice(0, 6).forEach(a => {
+      items.push({
+        category: 'audit',
+        tag: a.module || 'Sistema',
+        tagStyle: 'background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;',
+        iconUrl: `${F3D}/Clipboard/3D/clipboard_3d.png`,
+        iconBg: 'background:linear-gradient(135deg,#f1f5f9,#e2e8f0);border:1px solid #cbd5e1;',
+        title: String(a.action || 'Evento registrado'),
+        subtitle: `Por ${a.admin || 'Sistema'}`,
+        time: a.timestamp || fmtDate(a.created_at),
+        ts: new Date(a.created_at || 0).getTime() || 0,
+        priority: 2,
+        unread: false,
+        tab: 'audit'
+      });
+    });
+
+    return items.sort((a, b) => {
+      if ((a.priority || 9) !== (b.priority || 9)) return (a.priority || 9) - (b.priority || 9);
+      return (b.ts || 0) - (a.ts || 0);
+    });
+  },
+
+  setNotifFilter(cat) {
+    this._notifFilter = cat || 'all';
+    const pop = document.getElementById('admin-notif-popover');
+    if (pop) pop.innerHTML = this.renderNotificationsPopoverHtml();
+  },
+
+  renderNotificationsPopoverHtml() {
+    const F3D = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets';
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const allNotifs = this.getSystemNotifications();
+    const activeCat = this._notifFilter || 'all';
+    const filtered = activeCat === 'all' ? allNotifs : allNotifs.filter(n => n.category === activeCat);
+    const countBy = (c) => allNotifs.filter(n => n.category === c).length;
+
+    const filterTabs = [
+      { id: 'all', label: `Todas (${allNotifs.length})` },
+      { id: 'auth', label: `🛡️ (${countBy('auth')})` },
+      { id: 'projects', label: `🚀 (${countBy('projects')})` },
+      { id: 'exams', label: `📝 (${countBy('exams')})` },
+      { id: 'users', label: `👤 (${countBy('users')})` }
+    ];
+
+    return `
+      <div style="font-family:'Inter','Segoe UI',system-ui,sans-serif;color:#0f172a;">
+        <!-- Header Premium -->
+        <div style="background:linear-gradient(125deg,#0f172a 0%,#312e81 55%,#4f46e5 100%);padding:1rem 1.15rem;color:#ffffff;display:flex;align-items:center;justify-content:space-between;gap:0.6rem;">
+          <div style="display:flex;align-items:center;gap:0.65rem;min-width:0;">
+            <span style="width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <img src="${F3D}/Bell/3D/bell_3d.png" alt="" width="22" height="22" style="object-fit:contain;">
+            </span>
+            <div style="min-width:0;">
+              <div style="font-size:0.95rem;font-weight:900;color:#ffffff !important;line-height:1.2;">Notificaciones del Sistema</div>
+              <div style="font-size:0.72rem;font-weight:650;color:rgba(224,231,255,0.88);">${allNotifs.length} eventos en tiempo real</div>
+            </div>
+          </div>
+          <button type="button" onclick="window.AdminView.hydrateDashboardFromSupabase(true);" title="Actualizar notificaciones"
+            style="padding:0.32rem 0.65rem;border-radius:999px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.14);color:#ffffff !important;font-size:0.72rem;font-weight:850;cursor:pointer;flex-shrink:0;">
+            ↻ Actualizar
+          </button>
+        </div>
+
+        <!-- Filtros rápidos por categoría -->
+        <div style="padding:0.6rem 0.85rem;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;gap:0.32rem;flex-wrap:wrap;">
+          ${filterTabs.map(t => {
+            const on = activeCat === t.id;
+            return `<button type="button" onclick="window.AdminView.setNotifFilter('${t.id}')"
+              style="padding:0.26rem 0.62rem;border-radius:999px;border:1px solid ${on ? '#4f46e5' : '#cbd5e1'};background:${on ? '#4f46e5' : '#ffffff'};color:${on ? '#ffffff' : '#334155'};font-size:0.72rem;font-weight:850;cursor:pointer;">
+              ${t.label}
+            </button>`;
+          }).join('')}
+        </div>
+
+        <!-- Lista de notificaciones -->
+        <div style="max-height:350px;overflow-y:auto;padding:0.6rem;display:flex;flex-direction:column;gap:0.45rem;background:#ffffff;">
+          ${filtered.length === 0 ? `
+            <div style="padding:2rem 1rem;text-align:center;color:#64748b;font-size:0.84rem;font-weight:700;">
+              ✅ Sin notificaciones en esta categoría
+            </div>
+          ` : filtered.slice(0, 20).map(n => `
+            <div onclick="window.AdminView.switchTab('${n.tab}'); const p=document.getElementById('admin-notif-popover'); if(p) p.style.display='none';"
+              style="display:flex;align-items:flex-start;gap:0.72rem;padding:0.68rem 0.78rem;border-radius:14px;background:${n.unread ? '#f5f3ff' : '#f8fafc'};border:1px solid ${n.unread ? '#c7d2fe' : '#e2e8f0'};cursor:pointer;transition:all 0.14s ease;"
+              onmouseover="this.style.background='#eef2ff';this.style.borderColor='#a5b4fc';"
+              onmouseout="this.style.background='${n.unread ? '#f5f3ff' : '#f8fafc'}';this.style.borderColor='${n.unread ? '#c7d2fe' : '#e2e8f0'}';">
+              <span style="width:36px;height:36px;border-radius:11px;${n.iconBg}display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <img src="${n.iconUrl}" alt="" width="22" height="22" style="object-fit:contain;">
+              </span>
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;margin-bottom:0.18rem;">
+                  <span style="font-size:0.66rem;font-weight:900;padding:0.1rem 0.48rem;border-radius:999px;${n.tagStyle}">${esc(n.tag)}</span>
+                  <span style="font-size:0.69rem;font-weight:700;color:#64748b;white-space:nowrap;">${esc(n.time)}</span>
+                </div>
+                <div style="font-size:0.83rem;font-weight:850;color:#0f172a;line-height:1.28;word-break:break-word;">${esc(n.title)}</div>
+                <div style="font-size:0.74rem;font-weight:600;color:#64748b;margin-top:0.14rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(n.subtitle)}</div>
+              </div>
+              ${n.unread ? `<span style="width:8px;height:8px;border-radius:50%;background:#4f46e5;flex-shrink:0;margin-top:5px;"></span>` : ''}
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Pie del centro de notificaciones -->
+        <div style="padding:0.65rem 0.9rem;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+          <button type="button" onclick="window.AdminView.switchTab('audit'); const p=document.getElementById('admin-notif-popover'); if(p) p.style.display='none';"
+            style="border:none;background:transparent;color:#4f46e5;font-size:0.78rem;font-weight:850;cursor:pointer;padding:0.2rem 0.4rem;">
+            📋 Ver registro completo →
+          </button>
+          <button type="button" onclick="const p=document.getElementById('admin-notif-popover'); if(p) p.style.display='none';"
+            style="padding:0.28rem 0.72rem;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#475569;font-size:0.74rem;font-weight:800;cursor:pointer;">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  updateSidebarBadges() {
+    const set = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(val);
+    };
+    set('admin-projects-nav-badge', this.getRealProjects().length);
+    set('admin-slides-nav-badge', this.getAllSlidesDecks().length);
+    set('admin-users-nav-badge', (window.appState?.users || []).length);
+    set('admin-exams-nav-badge', this.getAllExams().length);
+    set('admin-groups-nav-badge', (window.appState?.adminGroups || []).length);
+    set('admin-auth-nav-badge', this.getPendingAuthCount());
+    const pop = document.getElementById('admin-notif-popover');
+    if (pop) pop.innerHTML = this.renderNotificationsPopoverHtml();
+    const dot = document.getElementById('admin-notif-dot');
+    if (dot) dot.style.display = this.getSystemNotifications().length > 0 ? '' : 'none';
+  },
+
+  async hydrateDashboardFromSupabase(force = false) {
+    if (!window.supabaseService || !window.supabaseService.client) return;
+    const now = Date.now();
+    if (!force && this._lastDashSupaSyncAt && (now - this._lastDashSupaSyncAt) < 12000) return;
+    if (this._dashSupaSyncing) return;
+    this._dashSupaSyncing = true;
+    this._lastDashSupaSyncAt = now;
+
+    try {
+      const sb = window.supabaseService.client;
+      const [
+        challengesRes,
+        profilesRes,
+        categoriesRes,
+        pendingInvRes,
+        auditRes,
+        groupsRes
+      ] = await Promise.allSettled([
+        typeof window.supabaseService.getChallenges === 'function' ? window.supabaseService.getChallenges() : Promise.resolve(null),
+        sb.from('profiles').select('id, name, full_name, username, email, role, avatar, created_at').order('created_at', { ascending: false }),
+        typeof window.supabaseService.getCategories === 'function' ? window.supabaseService.getCategories(false) : Promise.resolve([]),
+        sb.from('subject_invitations').select('id, student_email, subject_name, status, created_at').eq('status', 'pending').order('created_at', { ascending: false }),
+        typeof window.supabaseService.getAuditLogs === 'function' ? window.supabaseService.getAuditLogs(50) : Promise.resolve([]),
+        typeof this.syncAdminGroupsFromCloud === 'function' ? this.syncAdminGroupsFromCloud() : Promise.resolve(null)
+      ]);
+
+      // 1. Challenges (Proyectos, Diapositivas, Exámenes)
+      if (challengesRes.status === 'fulfilled' && Array.isArray(challengesRes.value) && challengesRes.value.length > 0) {
+        if (!window.appState) window.appState = {};
+        const supaList = challengesRes.value;
+        const supaIds = new Set(supaList.map(c => String(c.id)));
+        const localOnly = (window.appState.challenges || []).filter(c => c && c.id && !supaIds.has(String(c.id)) && String(c.id).startsWith('proj_') && c._localDraftOnly);
+        window.appState.challenges = [...supaList, ...localOnly];
+      }
+
+      // 2. Profiles (Usuarios y Administradores)
+      if (profilesRes.status === 'fulfilled' && !profilesRes.value?.error && Array.isArray(profilesRes.value?.data)) {
+        if (!window.appState) window.appState = {};
+        const mappedUsers = profilesRes.value.data.map(p => ({
+          id: p.id,
+          name: p.full_name || p.name || p.username || (p.email ? p.email.split('@')[0] : 'Usuario'),
+          username: p.username || p.name || '',
+          email: p.email || '',
+          role: String(p.role || 'student').toLowerCase(),
+          avatar: p.avatar || '',
+          createdAt: p.created_at || null,
+          created_at: p.created_at || null,
+          isBlocked: false
+        }));
+        window.appState.users = mappedUsers;
+        try { localStorage.setItem('mentix_users_cache', JSON.stringify(mappedUsers)); } catch (e) {}
+      }
+
+      // 3. Categories (question_categories)
+      if (categoriesRes.status === 'fulfilled' && Array.isArray(categoriesRes.value) && categoriesRes.value.length > 0) {
+        if (!window.appState) window.appState = {};
+        const existingById = new Map((window.appState.categories || []).map(c => [String(c.id).toLowerCase(), c]));
+        const mergedCats = categoriesRes.value.map(c => ({
+          id: c.id,
+          name: c.name || c.id,
+          icon: c.icon || '📚',
+          color: c.color || '#6366f1',
+          active: c.is_active !== false
+        }));
+        const supaCatIds = new Set(mergedCats.map(c => String(c.id).toLowerCase()));
+        existingById.forEach((v, k) => {
+          if (!supaCatIds.has(k)) mergedCats.push(v);
+        });
+        window.appState.categories = mergedCats;
+      }
+
+      // 4. Pending external authorizations count & rows
+      if (pendingInvRes.status === 'fulfilled' && !pendingInvRes.value?.error && Array.isArray(pendingInvRes.value?.data)) {
+        const authRows = pendingInvRes.value.data.filter(r =>
+          String(r.subject_name || '').startsWith('[AUTH]')
+        );
+        this._pendingAuthRows = authRows;
+        this._pendingAuthInvitesCount = authRows.length;
+      }
+
+      // 5. Audit logs from Supabase
+      if (auditRes.status === 'fulfilled' && Array.isArray(auditRes.value)) {
+        this._supabaseAuditLogs = auditRes.value.map(row => ({
+          id: row.id,
+          timestamp: row.created_at ? new Date(row.created_at).toLocaleString('es-CO') : '',
+          created_at: row.created_at || '',
+          admin: row.metadata?.admin || row.metadata?.actor || 'Sistema',
+          action: row.action || 'Evento',
+          module: row.entity_type || 'General',
+          ip: row.metadata?.source || 'Nube',
+          status: 'success'
+        }));
+      }
+
+      // 6. Actualizar badges del sidebar y re-renderizar si no hay modal abierto ni input enfocado
+      this.updateSidebarBadges();
+      const modalRoot = document.getElementById('admin-modal-root');
+      const hasModal = modalRoot && modalRoot.innerHTML.trim().length > 0;
+      const activeEl = document.activeElement;
+      const isTyping = activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName);
+      if (!hasModal && !isTyping && ['dashboard', 'reports', 'audit', 'community', 'roles', 'exams', 'slides'].includes(this.activeTab)) {
+        this.renderActiveTab();
+      }
+    } catch (e) {
+      console.warn('AdminView.hydrateDashboardFromSupabase:', e);
+    } finally {
+      this._dashSupaSyncing = false;
+    }
   },
 
   /**
@@ -641,6 +1033,13 @@ window.AdminView = {
       case 'settings':
       case 'design':
         content.innerHTML = this.templateDesign();
+        break;
+      case 'authorizations':
+        // Si ya está montada esta pestaña, no destruir el DOM en re-renders de fondo (evita parpadeos y desapariciones)
+        if (!document.getElementById('adm-auth-approved-list')) {
+          content.innerHTML = this.templateAuthorizations();
+          this.loadAuthorizationsFromSupabase();
+        }
         break;
       case 'exams':
         content.innerHTML = this.templateExams();
@@ -959,42 +1358,196 @@ window.AdminView = {
     if (this._adminGroupsSyncInFlight) return;
     this._adminGroupsSyncInFlight = true;
     try {
-      const res = await fetch(`${this.getAdminGroupsApiUrl()}?adminGroups=1&t=${Date.now()}`, {
-        cache: 'no-store',
-        headers: this.getAdminAuthHeaders()
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.adminGroups)) {
-          const prevGroups = Array.isArray(window.appState.adminGroups) ? window.appState.adminGroups : [];
+      // 1) Hidratación primaria 100% desde Supabase (institutions + subjects + subject_exams + invitations/enrollments)
+      if (window.supabaseService && window.supabaseService.client) {
+        const sb = window.supabaseService.client;
+        const [instRes, subjRes, seRes, invRes, enrRes] = await Promise.all([
+          sb.from('institutions').select('*'),
+          sb.from('subjects').select('*'),
+          sb.from('subject_exams').select('subject_id,exam_id,max_attempts,ends_at'),
+          sb.from('subject_invitations').select('id,institution_id,group_id,subject_id,subject_name,student_email,status'),
+          sb.from('subject_enrollments').select('subject_id,student_email,student_name,student_id')
+        ]);
+        const dbInsts = Array.isArray(instRes?.data) ? instRes.data : [];
+        const dbSubjs = Array.isArray(subjRes?.data) ? subjRes.data : [];
+        const dbSE = Array.isArray(seRes?.data) ? seRes.data : [];
+        const dbInvs = Array.isArray(invRes?.data) ? invRes.data : [];
+        const dbEnrs = Array.isArray(enrRes?.data) ? enrRes.data : [];
+
+        if (dbInsts.length > 0) {
+          const prevGroups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
           let savedSubjMap = {};
           try { savedSubjMap = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}'); } catch (e) {}
-          const mergedGroups = data.adminGroups.map(remote => {
-            const local = prevGroups.find(p => String(p.id) === String(remote.id)) || {};
+
+          // Indexar exámenes por subject_id
+          const examsBySubj = {};
+          dbSE.forEach(r => {
+            if (!r || !r.subject_id || !r.exam_id) return;
+            const sid = String(r.subject_id);
+            if (!examsBySubj[sid]) examsBySubj[sid] = [];
+            examsBySubj[sid].push(r);
+          });
+
+          // Agrupar asignaturas por institution_id (y por nombre/código para evitar duplicados visuales)
+          const subjsByInst = {};
+          dbSubjs.forEach(s => {
+            if (!s || !s.institution_id) return;
+            const iid = String(s.institution_id);
+            if (!subjsByInst[iid]) subjsByInst[iid] = [];
+            subjsByInst[iid].push(s);
+          });
+
+          const toUuidFn = typeof window.supabaseService.toUuid === 'function'
+            ? (v) => window.supabaseService.toUuid(v)
+            : (v) => String(v || '');
+
+          const nextGroups = prevGroups.map(local => {
+            const localUuid = toUuidFn(local.id);
+            const matchInst = dbInsts.find(di =>
+              String(di.id) === String(local.id) ||
+              String(di.id) === String(localUuid) ||
+              (di.name && local.name && String(di.name).trim().toLowerCase() === String(local.name).trim().toLowerCase())
+            );
+            const settings = matchInst?.settings || {};
+            const instIdsToMatch = new Set([String(local.id), String(localUuid)]);
+            if (matchInst?.id) instIdsToMatch.add(String(matchInst.id));
+
+            // Reunir todas las filas de subjects en Supabase para esta institución
+            const rawSubjs = [];
+            instIdsToMatch.forEach(iid => {
+              if (Array.isArray(subjsByInst[iid])) rawSubjs.push(...subjsByInst[iid]);
+            });
+
+            // Deduplicar por access_code o name (conservando todos sus exámenes combinados)
+            const dedupMap = new Map();
+            const themeModes = settings.subject_theme_modes || {};
+            const banners = settings.subject_banners || {};
+            const antiCheatMap = settings.subject_anticheat || {};
+            const endsAtMap = settings.subject_ends_at || {};
+            const maxAttMap = settings.subject_max_attempts || {};
+            const pickSetting = (obj, sid, codeVal, nameVal) => {
+              if (!obj) return undefined;
+              if (sid && Object.prototype.hasOwnProperty.call(obj, sid)) return obj[sid];
+              if (codeVal && Object.prototype.hasOwnProperty.call(obj, codeVal)) return obj[codeVal];
+              if (nameVal && Object.prototype.hasOwnProperty.call(obj, `name:${nameVal}`)) return obj[`name:${nameVal}`];
+              return undefined;
+            };
+            rawSubjs.forEach(s => {
+              const code = String(s.access_code || s.code || '').trim();
+              const nameNorm = String(s.name || '').trim().toLowerCase();
+              const key = code || nameNorm || String(s.id);
+              const seList = examsBySubj[String(s.id)] || [];
+              const existing = dedupMap.get(key);
+              if (existing) {
+                seList.forEach(r => {
+                  const eid = String(r.exam_id);
+                  if (!existing.assignedExamIds.includes(eid)) existing.assignedExamIds.push(eid);
+                  if (Number(r.max_attempts || 1) > existing.maxAttempts) existing.maxAttempts = Number(r.max_attempts || 1);
+                  if (r.ends_at && !existing.endsAt) existing.endsAt = r.ends_at;
+                });
+                if (!existing.bannerUrl && s.banner_url) existing.bannerUrl = s.banner_url;
+              } else {
+                const examIds = [...new Set(seList.map(r => String(r.exam_id)))];
+                const savedMaxAtt = pickSetting(maxAttMap, String(s.id), code, nameNorm);
+                const maxAtt = seList.reduce((m, r) => Math.max(m, Number(r.max_attempts || 1)), Math.max(1, Number(savedMaxAtt || 1)));
+                const savedEndsAt = pickSetting(endsAtMap, String(s.id), code, nameNorm);
+                const endsAt = seList.find(r => r.ends_at)?.ends_at || savedEndsAt || '';
+                const savedAntiCheat = pickSetting(antiCheatMap, String(s.id), code, nameNorm);
+                const antiCheatEnabled = savedAntiCheat !== undefined ? savedAntiCheat !== false : true;
+                const sTheme = themeModes[String(s.id)] || (code && themeModes[code]) || (nameNorm && themeModes[`name:${nameNorm}`]) || settings.student_theme_mode || local.studentThemeMode || 'maduro';
+                const sBanner = s.banner_url || banners[String(s.id)] || (code && banners[code]) || (nameNorm && banners[`name:${nameNorm}`]) || '';
+                dedupMap.set(key, {
+                  id: String(s.id),
+                  name: String(s.name || 'Asignatura'),
+                  code,
+                  level: s.level || 'Pregrado',
+                  email: s.email_domain || local.institutionDomain || '',
+                  assignedExamIds: examIds,
+                  examIds,
+                  examId: examIds[0] || '',
+                  maxAttempts: maxAtt,
+                  endsAt,
+                  antiCheatEnabled,
+                  bannerUrl: sBanner,
+                  studentThemeMode: sTheme,
+                  isActive: s.is_active !== false
+                });
+              }
+            });
+
+            // Fusionar con asignaturas locales si alguna aún no está en dedupMap
             const localSubjs = (Array.isArray(local.subjects) && local.subjects.length)
               ? local.subjects
-              : (Array.isArray(savedSubjMap[remote.id]) ? savedSubjMap[remote.id] : []);
-            const mergedSubjs = (Array.isArray(remote.subjects) && remote.subjects.length) ? remote.subjects : localSubjs;
+              : (Array.isArray(savedSubjMap[local.id]) ? savedSubjMap[local.id] : []);
+            const finalSubjs = Array.from(dedupMap.values());
+            localSubjs.forEach(ls => {
+              if (!ls) return;
+              const lCode = String(ls.code || '').trim();
+              const lName = String(ls.name || '').trim().toLowerCase();
+              const exists = finalSubjs.some(fs =>
+                String(fs.id) === String(ls.id) ||
+                (lCode && String(fs.code) === lCode) ||
+                (lName && String(fs.name).trim().toLowerCase() === lName)
+              );
+              if (!exists) finalSubjs.push(ls);
+            });
+
+            // Reunir estudiantes reales de enrollments + invitaciones aceptadas para las asignaturas de esta institución
+            const subjIdSet = new Set(finalSubjs.map(s => String(s.id)));
+            rawSubjs.forEach(s => subjIdSet.add(String(s.id)));
+            const studentMap = new Map();
+            (Array.isArray(local.students) ? local.students : []).forEach(st => {
+              if (st && st.email) studentMap.set(`${String(st.email).toLowerCase()}::${String(st.subjectId || '')}`, st);
+            });
+            dbEnrs.forEach(er => {
+              if (!er || !er.student_email || !subjIdSet.has(String(er.subject_id))) return;
+              const em = String(er.student_email).toLowerCase();
+              const k = `${em}::${String(er.subject_id)}`;
+              if (!studentMap.has(k)) {
+                studentMap.set(k, {
+                  id: er.student_id || `enr_${em}`,
+                  name: er.student_name || em.split('@')[0],
+                  email: em,
+                  subjectId: String(er.subject_id),
+                  progress: 0,
+                  completed: false
+                });
+              }
+            });
+            dbInvs.forEach(iv => {
+              if (!iv || iv.status !== 'accepted' || !iv.student_email) return;
+              if (!subjIdSet.has(String(iv.subject_id)) && !instIdsToMatch.has(String(iv.institution_id))) return;
+              const em = String(iv.student_email).toLowerCase();
+              const k = `${em}::${String(iv.subject_id || '')}`;
+              if (!studentMap.has(k)) {
+                studentMap.set(k, {
+                  id: `inv_${iv.id}`,
+                  name: em.split('@')[0],
+                  email: em,
+                  subjectId: String(iv.subject_id || ''),
+                  progress: 0,
+                  completed: false
+                });
+              }
+            });
+
+            savedSubjMap[local.id] = finalSubjs;
             return {
               ...local,
-              ...remote,
-              logoUrl: remote.logoUrl || local.logoUrl || '',
-              iconUrl: remote.iconUrl || local.iconUrl || '',
-              studentThemeMode: local.studentThemeMode || remote.studentThemeMode || '',
-              subjectThemeModes: { ...(remote.subjectThemeModes || {}), ...(local.subjectThemeModes || {}) },
-              subjectBanners: { ...(remote.subjectBanners || {}), ...(local.subjectBanners || {}) },
-              assignedExamIds: (Array.isArray(remote.assignedExamIds) && remote.assignedExamIds.length) ? remote.assignedExamIds : (local.assignedExamIds || []),
-              students: (Array.isArray(remote.students) && remote.students.length) ? remote.students : (local.students || []),
-              subjects: mergedSubjs
+              name: matchInst?.name || local.name,
+              logoUrl: matchInst?.logo_url || local.logoUrl || '',
+              iconUrl: settings.icon_url || local.iconUrl || '',
+              studentThemeMode: settings.student_theme_mode || local.studentThemeMode || 'maduro',
+              subjectThemeModes: { ...(local.subjectThemeModes || {}), ...(settings.subject_theme_modes || {}) },
+              subjectBanners: { ...(local.subjectBanners || {}), ...(settings.subject_banners || {}) },
+              subjects: finalSubjs,
+              students: Array.from(studentMap.values()),
+              assignedExamIds: [...new Set(finalSubjs.flatMap(s => s.assignedExamIds || []))]
             };
           });
-          // Keep any locally created groups not yet returned by the cloud API
-          prevGroups.forEach(local => {
-            if (!mergedGroups.some(m => String(m.id) === String(local.id))) {
-              mergedGroups.push(local);
-            }
-          });
-          window.appState.adminGroups = mergedGroups;
+
+          try { localStorage.setItem('mentix_admin_subjects_v1', JSON.stringify(savedSubjMap)); } catch (e) {}
+          window.appState.adminGroups = nextGroups;
           this.syncLocalChallengeExclusivity(window.appState.adminGroups);
           if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
           const badgeEl = document.getElementById('admin-groups-nav-badge');
@@ -1003,7 +1556,7 @@ window.AdminView = {
         }
       }
     } catch (e) {
-      console.warn('No se pudieron sincronizar accesos institucionales:', e);
+      console.warn('No se pudieron sincronizar accesos institucionales desde Supabase:', e);
     } finally {
       this._adminGroupsSyncInFlight = false;
     }
@@ -1402,7 +1955,7 @@ window.AdminView = {
         });
       }
     } catch (e) {}
-    alert('✅ Cambios guardados en la base de datos.');
+    alert('✅ Cambios guardados correctamente.');
   },
 
   renderPremiumRegistrationCode(code = '') {
@@ -1691,7 +2244,7 @@ window.AdminView = {
                 <span style="font-size:0.64rem;font-weight:900;color:${(s.studentThemeMode || grp.studentThemeMode) === 'maduro' ? '#0f172a' : ((s.studentThemeMode || grp.studentThemeMode) === 'juvenil_2' ? '#4338ca' : '#92400e')};white-space:nowrap;">${(s.studentThemeMode || grp.studentThemeMode) === 'maduro' ? '🎓' : ((s.studentThemeMode || grp.studentThemeMode) === 'juvenil_2' ? '🚀' : '✨')}</span>
               </label>
               <span class="mentix-subj-status ${active ? 'is-active' : 'is-pending'}" style="flex-shrink:0;">${active ? 'Activo' : 'Pendiente'}</span>
-              <button type="button" onclick="window.AdminView.addSubjectToAdminGroup('${esc(grp.id)}', '${esc(s.id)}')" title="Editar asignatura y exámenes" style="width:26px;height:26px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:#475569;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-weight:900;font-size:15px;line-height:1;flex-shrink:0;">⋮</button>
+              <button type="button" onclick="window.AdminView.toggleSubjectActionMenu(event, '${esc(grp.id)}', '${esc(s.id)}')" title="Opciones de asignatura" style="width:26px;height:26px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:#475569;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-weight:900;font-size:15px;line-height:1;flex-shrink:0;">⋮</button>
             </div>
                 </div>`;
               }).join('')}
@@ -1701,8 +2254,8 @@ window.AdminView = {
         })()}
         <button type="button" onclick="window.AdminView.addSubjectToAdminGroup('${esc(grp.id)}')" style="width:100%; padding:0.85rem 1rem; border-radius:14px; border:1.5px dashed #4f46e5; background:#faf9ff; color:#000000; font-weight:800; font-size:1.12rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:0.55rem;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="6"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Agregar Asignatura</span></button>
         <div class="premium-stat-grid">
-          ${this.renderPremiumStatCard({ label: 'Asignaturas', value: Math.max(1, grpSubjects.length), variant: 'violet', icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z" fill="rgba(255,255,255,0.92)"/><path d="M6.5 16.5H20v3.5H6.5a1.75 1.75 0 0 1 0-3.5Z" fill="rgba(255,255,255,0.55)"/></svg>' })}
-          ${this.renderPremiumStatCard({ label: 'Exámenes', value: exam ? 1 : 0, variant: 'blue', icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="4" y="2.5" width="16" height="19" rx="3.5" fill="rgba(255,255,255,0.92)"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5" stroke="#1d4ed8" stroke-width="2.1" stroke-linecap="round"/></svg>' })}
+          ${this.renderPremiumStatCard({ label: 'Asignaturas', value: grpSubjects.length, variant: 'violet', icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z" fill="rgba(255,255,255,0.92)"/><path d="M6.5 16.5H20v3.5H6.5a1.75 1.75 0 0 1 0-3.5Z" fill="rgba(255,255,255,0.55)"/></svg>' })}
+          ${this.renderPremiumStatCard({ label: 'Exámenes', value: (() => { const es = new Set(); if (Array.isArray(grp.assignedExamIds)) grp.assignedExamIds.forEach(id => { if (id) es.add(String(id)); }); grpSubjects.forEach(sub => { if (Array.isArray(sub?.assignedExamIds)) sub.assignedExamIds.forEach(id => { if (id) es.add(String(id)); }); if (sub?.examId) es.add(String(sub.examId)); }); return es.size || (exam ? 1 : 0); })(), variant: 'blue', icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="4" y="2.5" width="16" height="19" rx="3.5" fill="rgba(255,255,255,0.92)"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5" stroke="#1d4ed8" stroke-width="2.1" stroke-linecap="round"/></svg>' })}
           ${this.renderPremiumStatCard({ label: 'Estudiantes', value: (() => { const s = new Set(); members.forEach(m => { if (m) s.add(String(m.email || m.id || m.name || '').toLowerCase().trim()); }); grpSubjects.forEach(sub => { (window._supaSubjectEnrollmentsMap?.[String(sub.id)] || []).forEach(m => { if (m) s.add(String(m.email || m.id || m.name || '').toLowerCase().trim()); }); }); s.delete(''); return s.size; })(), variant: 'emerald', icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.4" fill="rgba(255,255,255,0.95)"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5" fill="rgba(255,255,255,0.95)"/><circle cx="16.5" cy="9" r="2.7" fill="rgba(255,255,255,0.65)"/><path d="M14.5 19c0-2.1 1.6-3.6 3.8-3.6 1.8 0 2.9 1.1 3.4 3.6" fill="rgba(255,255,255,0.65)"/></svg>', onClick: `window.AdminView.openAllStudentsModal('${esc(grp.id)}')` })}
           ${this.renderPremiumStatCard({ label: 'Activación', value: `${completionPct}%`, variant: 'amber', icon: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="3" y="12" width="4.2" height="9" rx="1.6" fill="rgba(255,255,255,0.65)"/><rect x="9.9" y="7.5" width="4.2" height="13.5" rx="1.6" fill="rgba(255,255,255,0.85)"/><rect x="16.8" y="3" width="4.2" height="18" rx="1.6" fill="rgba(255,255,255,0.98)"/></svg>' })}
         </div>
@@ -1783,10 +2336,10 @@ window.AdminView = {
             const extra = data.filter(r => r && r.student_email && !existingEmails.has(String(r.student_email).toLowerCase()));
             if (extra.length === 0) return;
             invBox.innerHTML = `<div style="font-size:0.74rem;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;margin-top:0.25rem;">Invitaciones enviadas (${extra.length})</div>` + extra.map(inv => {
-              const isApproval = inv.status === 'pending_approval';
+              const isApproval = inv.status === 'pending_approval' || (inv.status === 'pending' && String(inv.subject_name || '').startsWith('[AUTH] '));
               if (isApproval) {
                 const reqDomLabel = grp.institutionDomain ? String(grp.institutionDomain) : 'la institución';
-                const subjLabel = inv.subject_name || 'Asignatura';
+                const subjLabel = String(inv.subject_name || 'Asignatura').replace(/^\[AUTH\]\s*/i, '');
                 return `<style>
                   @keyframes mentixAuthSlideIn { from { opacity:0; transform:translateY(10px) scale(0.985); } to { opacity:1; transform:translateY(0) scale(1); } }
                   @keyframes mentixAuthShimmer { 0% { background-position:0% 50%; } 50% { background-position:100% 50%; } 100% { background-position:0% 50%; } }
@@ -1845,20 +2398,393 @@ window.AdminView = {
   async approveExternalStudent(inviteId, approve, groupId, subjectId) {
     if (!window.supabaseService?.client || !inviteId) return;
     try {
-      const nextStatus = approve ? 'pending' : 'rejected';
+      const { data: curRow } = await window.supabaseService.client
+        .from('subject_invitations')
+        .select('subject_name')
+        .eq('id', String(inviteId))
+        .maybeSingle();
+      const cleanSubjName = String(curRow?.subject_name || 'Asignatura').replace(/^\[AUTH\]\s*/i, '');
       const { error } = await window.supabaseService.client
         .from('subject_invitations')
-        .update({ status: nextStatus, responded_at: new Date().toISOString() })
+        .update(approve
+          ? { status: 'pending', subject_name: cleanSubjName, responded_at: new Date().toISOString() }
+          : { status: 'rejected', responded_at: new Date().toISOString() })
         .eq('id', String(inviteId));
       if (error) {
         alert('❌ No se pudo actualizar la autorización: ' + error.message);
         return;
       }
       alert(approve ? '✅ Estudiante autorizado. Ya recibió la invitación en su portal.' : '✕ Solicitud rechazada.');
-      this.openAllStudentsModal(groupId, subjectId);
+      if (this.activeTab === 'authorizations') {
+        this.loadAuthorizationsFromSupabase();
+      } else if (groupId) {
+        this.openAllStudentsModal(groupId, subjectId);
+      }
     } catch (e) {
       alert('❌ Error al actualizar la solicitud.');
     }
+  },
+
+  templateAuthorizations() {
+    const pendingInsts = (window.appState?.adminGroups || []).filter(g => g && g.approvalStatus === 'pending_approval');
+    const c = this._cachedAuthCounts || null;
+    const initExtHtml = this._cachedAuthPendingHtml || '<div style="padding:1.5rem;text-align:center;color:#64748b;font-size:0.88rem;">Cargando solicitudes...</div>';
+    const initAppHtml = this._cachedAuthApprovedHtml || '<div style="padding:1.5rem;text-align:center;color:#64748b;font-size:0.88rem;">Cargando autorizados...</div>';
+    return `
+      <div style="display:flex;flex-direction:column;gap:1.35rem;padding:0.25rem 0 2rem;">
+        <style>
+          .adm-auth-hero-btn:hover { background: rgba(255,255,255,0.26) !important; border-color: rgba(255,255,255,0.72) !important; transform: translateY(-1px); }
+          .adm-auth-kpi-card { transition: transform 0.15s ease, background 0.15s ease; }
+          .adm-auth-kpi-card:hover { transform: translateY(-2px); background: rgba(255,255,255,0.18) !important; }
+        </style>
+        <div style="position:relative;overflow:hidden;border-radius:30px;min-height:320px;background:radial-gradient(circle at 14% 18%,rgba(56,189,248,0.42) 0%,transparent 42%),radial-gradient(circle at 52% 96%,rgba(192,38,211,0.34) 0%,transparent 48%),radial-gradient(circle at 88% 16%,rgba(16,185,129,0.28) 0%,transparent 40%),linear-gradient(118deg,#0f172a 0%,#1e1b4b 28%,#3730a3 58%,#4338ca 80%,#1d4ed8 100%);color:#ffffff;box-shadow:0 18px 42px -12px rgba(30,27,75,0.45),inset 0 1px 0 rgba(255,255,255,0.26);border:1px solid rgba(165,180,252,0.34);display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:nowrap;contain:paint layout;">
+          <!-- Fondo geométrico de cuadrícula fina + ondas luminosas en capas (estático, 0 lag) -->
+          <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,0.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.055) 1px,transparent 1px);background-size:38px 38px;"></div>
+          <svg aria-hidden="true" viewBox="0 0 1200 320" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
+            <defs>
+              <linearGradient id="authWave1" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
+                <stop offset="50%" stop-color="#818cf8" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#34d399" stop-opacity="0.30"/>
+              </linearGradient>
+              <linearGradient id="authWave2" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#c084fc" stop-opacity="0.24"/>
+                <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.26"/>
+                <stop offset="100%" stop-color="#60a5fa" stop-opacity="0.18"/>
+              </linearGradient>
+            </defs>
+            <path d="M0,225 C190,140 390,290 640,195 C870,108 1040,210 1200,145 L1200,320 L0,320 Z" fill="url(#authWave1)"/>
+            <path d="M0,268 C250,200 470,310 760,225 C960,165 1090,245 1200,205 L1200,320 L0,320 Z" fill="url(#authWave2)"/>
+            <path d="M0,190 C260,115 480,255 760,160 C960,92 1085,175 1200,120" fill="none" stroke="rgba(103,232,249,0.34)" stroke-width="1.8"/>
+            <circle cx="98" cy="52" r="135" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="5 7"/>
+            <circle cx="98" cy="52" r="88" fill="none" stroke="rgba(103,232,249,0.18)" stroke-width="1"/>
+            <circle cx="660" cy="48" r="3" fill="#67e8f9" opacity="0.85"/>
+            <circle cx="520" cy="28" r="2.2" fill="#e879f9" opacity="0.8"/>
+            <circle cx="745" cy="272" r="2.6" fill="#34d399" opacity="0.85"/>
+            <circle cx="410" cy="76" r="2" fill="#ffffff" opacity="0.75"/>
+          </svg>
+
+          <!-- Contenido principal izquierdo -->
+          <div style="position:relative;z-index:2;padding:2.35rem 1rem 2.35rem 2.75rem;display:flex;flex-direction:column;justify-content:center;gap:1.35rem;flex:1 1 56%;min-width:0;">
+            <div>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+                <span style="display:inline-flex;align-items:center;gap:0.52rem;padding:0.38rem 1rem;border-radius:999px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.48);font-size:0.8rem;font-weight:850;color:#a7f3d0 !important;-webkit-text-fill-color:#a7f3d0 !important;text-transform:uppercase;letter-spacing:0.09em;">
+                  <span style="width:9px;height:9px;border-radius:50%;background:#34d399;display:inline-block;"></span>
+                  Centro de Seguridad · Supabase en Vivo
+                </span>
+                <button type="button" id="adm-auth-sync-btn" class="adm-auth-hero-btn" onclick="window.AdminView.syncAuthorizationsNow()" style="display:inline-flex;align-items:center;gap:0.46rem;padding:0.4rem 1.05rem;border-radius:999px;border:1px solid rgba(255,255,255,0.38);background:rgba(255,255,255,0.16);color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;font-size:0.84rem;font-weight:800;cursor:pointer;transition:transform 0.15s ease,background 0.15s ease;">
+                  <span>↻</span>
+                  <span>Sincronizar</span>
+                </button>
+              </div>
+
+              <h2 style="margin:0.85rem 0 0;font-size:2.6rem;font-weight:900;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;line-height:1.12;letter-spacing:-0.025em;text-shadow:0 3px 14px rgba(15,23,42,0.35);">
+                Autorizaciones y <span style="color:#67e8f9 !important;-webkit-text-fill-color:#67e8f9 !important;">Control de Accesos</span>
+              </h2>
+              <p style="margin:0.7rem 0 0;font-size:1.06rem;color:#e0e7ff !important;-webkit-text-fill-color:#e0e7ff !important;font-weight:500;max-width:620px;line-height:1.52;">
+                Valida solicitudes de correos externos, aprueba nuevas instituciones educativas y consulta el registro verificado en tiempo real.
+              </p>
+            </div>
+
+            <!-- 3 Tarjetas KPI ligeras -->
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(145px,182px));gap:0.9rem;">
+              <div class="adm-auth-kpi-card" style="padding:0.92rem 1.15rem;border-radius:18px;background:rgba(255,255,255,0.13);border:1px solid rgba(255,255,255,0.24);">
+                <div style="display:flex;align-items:center;gap:0.45rem;font-size:0.78rem;font-weight:750;color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;text-transform:uppercase;letter-spacing:0.06em;">
+                  <span style="width:9px;height:9px;border-radius:50%;background:#fb923c;"></span>
+                  Pendientes
+                </div>
+                <div id="adm-auth-hero-pending" style="margin-top:0.32rem;font-size:1.75rem;font-weight:900;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;line-height:1.1;">${c ? c.pending : '0'}</div>
+              </div>
+              <div class="adm-auth-kpi-card" style="padding:0.92rem 1.15rem;border-radius:18px;background:rgba(255,255,255,0.13);border:1px solid rgba(255,255,255,0.24);">
+                <div style="display:flex;align-items:center;gap:0.45rem;font-size:0.78rem;font-weight:750;color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;text-transform:uppercase;letter-spacing:0.06em;">
+                  <span style="width:9px;height:9px;border-radius:50%;background:#4ade80;"></span>
+                  Autorizados
+                </div>
+                <div id="adm-auth-hero-approved" style="margin-top:0.32rem;font-size:1.75rem;font-weight:900;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;line-height:1.1;">${c ? c.approved : '0'}</div>
+              </div>
+              <div class="adm-auth-kpi-card" style="padding:0.92rem 1.15rem;border-radius:18px;background:rgba(255,255,255,0.13);border:1px solid rgba(255,255,255,0.24);">
+                <div style="display:flex;align-items:center;gap:0.45rem;font-size:0.78rem;font-weight:750;color:#cbd5e1 !important;-webkit-text-fill-color:#cbd5e1 !important;text-transform:uppercase;letter-spacing:0.06em;">
+                  <span style="width:9px;height:9px;border-radius:50%;background:#38bdf8;"></span>
+                  Instituciones
+                </div>
+                <div id="adm-auth-hero-insts" style="margin-top:0.32rem;font-size:1.75rem;font-weight:900;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;line-height:1.1;">${pendingInsts.length}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ilustración 3D PNG optimizada con contorno cian brillante (sin animación costosa) -->
+          <div aria-hidden="true" style="position:relative;z-index:2;flex:0 0 38%;max-width:410px;height:310px;display:flex;align-items:center;justify-content:center;padding:0.75rem 2.2rem 0.75rem 0.5rem;pointer-events:none;">
+            <img src="assets/img/banner_autorizaciones_3d.png?v=6" alt="" decoding="async" style="width:100%;height:100%;max-height:285px;object-fit:contain;object-position:center;display:block;filter:drop-shadow(0 0 2px #a5f3fc) drop-shadow(0 0 12px rgba(34,211,238,0.85));" />
+          </div>
+        </div>
+
+        <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:20px;padding:1.45rem 1.65rem;box-shadow:0 6px 20px rgba(15,23,42,0.05);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid #f1f5f9;">
+            <h3 style="margin:0;font-size:1.08rem;font-weight:900;color:#0f172a;display:flex;align-items:center;gap:0.55rem;"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Envelope%20with%20arrow/3D/envelope_with_arrow_3d.png" alt="" width="26" height="26" loading="lazy" decoding="async" style="object-fit:contain;filter:drop-shadow(0 2px 3px rgba(15,23,42,0.22));" /> Correos Externos Pendientes de Autorización</h3>
+            <span id="adm-auth-ext-count" style="padding:0.2rem 0.7rem;border-radius:999px;background:#fff7ed;border:1px solid #fdba74;color:#c2410c;font-size:0.74rem;font-weight:850;">${c ? `${c.pending} pendientes` : '0 pendientes'}</span>
+          </div>
+          <div id="adm-auth-external-list" style="display:flex;flex-direction:column;gap:0.8rem;">
+            ${initExtHtml}
+          </div>
+        </div>
+
+        <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:20px;padding:1.45rem 1.65rem;box-shadow:0 6px 20px rgba(15,23,42,0.05);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid #f1f5f9;">
+            <h3 style="margin:0;font-size:1.08rem;font-weight:900;color:#0f172a;display:flex;align-items:center;gap:0.55rem;"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Classical%20building/3D/classical_building_3d.png" alt="" width="24" height="24" loading="lazy" decoding="async" style="object-fit:contain;" /> Instituciones Pendientes de Aprobación</h3>
+            <span style="padding:0.2rem 0.7rem;border-radius:999px;background:#eef2ff;border:1px solid #c7d2fe;color:#4338ca;font-size:0.74rem;font-weight:850;">${pendingInsts.length} pendientes</span>
+          </div>
+          ${pendingInsts.length === 0 ? `<div style="padding:1.5rem;text-align:center;color:#64748b;font-size:0.88rem;background:#f8fafc;border-radius:14px;border:1px dashed #cbd5e1;">No hay instituciones pendientes de autorización.</div>` : `
+            <div style="display:flex;flex-direction:column;gap:0.8rem;">
+              ${pendingInsts.map(g => `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:1rem 1.2rem;border-radius:16px;background:#f8fafc;border:1px solid #e2e8f0;">
+                  <div>
+                    <div style="font-weight:900;font-size:1rem;color:#0f172a;">${g.name}</div>
+                    <div style="font-size:0.8rem;color:#475569;margin-top:2px;">Dominio: <strong>${g.institutionDomain || 'Sin dominio'}</strong> · Código: <strong>${g.accessCode || '—'}</strong> · Solicitado por ${g.createdBy || 'Usuario'}</div>
+                  </div>
+                  <div style="display:flex;gap:0.55rem;">
+                    <button type="button" onclick="window.AdminView.approveInstitutionRequest('${g.id}', false)" style="padding:0.48rem 1rem;border-radius:999px;border:1.5px solid #fca5a5;background:#ffffff;color:#dc2626;font-size:0.8rem;font-weight:800;cursor:pointer;">✕ Rechazar</button>
+                    <button type="button" onclick="window.AdminView.approveInstitutionRequest('${g.id}', true)" style="padding:0.5rem 1.2rem;border-radius:999px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#ffffff;font-size:0.8rem;font-weight:850;cursor:pointer;">✓ Aprobar institución</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+        <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:20px;padding:1.45rem 1.65rem;box-shadow:0 6px 20px rgba(15,23,42,0.05);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid #f1f5f9;">
+            <h3 style="margin:0;font-size:1.08rem;font-weight:900;color:#0f172a;display:flex;align-items:center;gap:0.55rem;"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Check%20mark%20button/3D/check_mark_button_3d.png" alt="" width="24" height="24" loading="lazy" decoding="async" style="object-fit:contain;" /> Lista de Autorizados</h3>
+            <span id="adm-auth-approved-count" style="padding:0.2rem 0.7rem;border-radius:999px;background:#dcfce7;border:1px solid #86efac;color:#15803d;font-size:0.74rem;font-weight:850;">${c ? `${c.approved} autorizados` : '0 autorizados'}</span>
+          </div>
+          <div id="adm-auth-approved-list" style="display:flex;flex-direction:column;gap:0.75rem;">
+            ${initAppHtml}
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  async syncAuthorizationsNow() {
+    const btn = document.getElementById('adm-auth-sync-btn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span>⏳</span><span>Sincronizando...</span>'; }
+    try {
+      if (typeof this.syncAdminGroupsFromCloud === 'function') {
+        await this.syncAdminGroupsFromCloud().catch(() => {});
+      }
+      await this.loadAuthorizationsFromSupabase();
+      if (typeof this.showToast === 'function') this.showToast('Autorizaciones sincronizadas con Supabase', 'success');
+    } finally {
+      if (btn && document.body.contains(btn)) {
+        btn.disabled = false;
+        btn.innerHTML = '<span>↻</span><span>Sincronizar</span>';
+      }
+    }
+  },
+
+  async loadAuthorizationsFromSupabase() {
+    const listEl = document.getElementById('adm-auth-external-list');
+    const cntEl = document.getElementById('adm-auth-ext-count');
+    const appListEl = document.getElementById('adm-auth-approved-list');
+    const appCntEl = document.getElementById('adm-auth-approved-count');
+    const navBadge = document.getElementById('admin-auth-nav-badge');
+    if (!listEl) return;
+    if (!window.supabaseService?.client) {
+      listEl.innerHTML = '<div style="padding:1.25rem;text-align:center;color:#ef4444;">Sin conexión con Supabase.</div>';
+      return;
+    }
+    try {
+      const [invRes, instRes] = await Promise.all([
+        window.supabaseService.client
+          .from('subject_invitations')
+          .select('id,group_id,subject_id,subject_name,student_email,status,created_at,responded_at')
+          .order('created_at', { ascending: false }),
+        window.supabaseService.client
+          .from('institutions')
+          .select('id,code,name,domain,is_active,settings,created_at')
+          .order('created_at', { ascending: false })
+      ]);
+      const allRows = (!invRes.error && Array.isArray(invRes.data)) ? invRes.data : [];
+      const rows = allRows.filter(r => r.status === 'pending' && String(r.subject_name || '').startsWith('[AUTH] '));
+      const approvedStudentRows = allRows.filter(r => (r.status === 'accepted') || (r.status === 'pending' && !String(r.subject_name || '').startsWith('[AUTH] ')));
+
+      // Instituciones autorizadas desde Supabase (+ respaldo local sin duplicar)
+      const dbInsts = (!instRes.error && Array.isArray(instRes.data)) ? instRes.data : [];
+      const seenInst = new Set();
+      const approvedInsts = [];
+      dbInsts.forEach(inst => {
+        if (!inst || inst.is_active === false) return;
+        const st = inst.settings?.approvalStatus;
+        if (st === 'pending_approval' || st === 'rejected') return;
+        const key = String(inst.name || inst.id || '').trim().toLowerCase();
+        if (!key || seenInst.has(key)) return;
+        seenInst.add(key);
+        approvedInsts.push({
+          kind: 'institution',
+          name: inst.name || 'Institución',
+          domain: inst.domain || inst.settings?.institutionDomain || '',
+          code: inst.code || ''
+        });
+      });
+      (window.appState?.adminGroups || []).forEach(g => {
+        if (!g || g.approvalStatus === 'pending_approval' || g.approvalStatus === 'rejected') return;
+        const key = String(g.name || g.id || '').trim().toLowerCase();
+        if (!key || seenInst.has(key)) return;
+        seenInst.add(key);
+        approvedInsts.push({
+          kind: 'institution',
+          name: g.name || 'Institución',
+          domain: g.institutionDomain || '',
+          code: g.accessCode || g.code || ''
+        });
+      });
+
+      const approvedItems = [
+        ...approvedInsts,
+        ...approvedStudentRows.map(inv => ({
+          kind: 'student',
+          email: inv.student_email,
+          subject: inv.subject_name || 'Asignatura',
+          accepted: inv.status === 'accepted'
+        }))
+      ];
+
+      const pendingInstCount = (window.appState?.adminGroups || []).filter(g => g && g.approvalStatus === 'pending_approval').length;
+      this._cachedAuthCounts = { pending: rows.length, approved: approvedItems.length, insts: pendingInstCount };
+      if (cntEl) cntEl.textContent = `${rows.length} pendientes`;
+      if (appCntEl) appCntEl.textContent = `${approvedItems.length} autorizados`;
+      const heroPend = document.getElementById('adm-auth-hero-pending');
+      const heroApp = document.getElementById('adm-auth-hero-approved');
+      const heroInst = document.getElementById('adm-auth-hero-insts');
+      if (heroPend) heroPend.textContent = String(rows.length);
+      if (heroApp) heroApp.textContent = String(approvedItems.length);
+      if (heroInst) heroInst.textContent = String(pendingInstCount);
+      if (navBadge) navBadge.textContent = String(rows.length + pendingInstCount);
+      let nextExtHtml = '';
+      if (rows.length === 0) {
+        nextExtHtml = '<div style="padding:1.75rem;text-align:center;color:#64748b;font-size:0.88rem;background:#f8fafc;border-radius:14px;border:1px dashed #cbd5e1;">No hay correos externos pendientes de autorización por ahora.</div>';
+      } else {
+        nextExtHtml = rows.map(inv => {
+          const cleanName = String(inv.subject_name || 'Asignatura').replace(/^\[AUTH\]\s*/i, '');
+          return `
+          <div style="position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(145deg,#ffffff 0%,#f5f3ff 100%);border:1.5px solid #c7d2fe;box-shadow:0 8px 22px rgba(79,70,229,0.09);">
+            <div style="height:4px;width:100%;background:linear-gradient(90deg,#7c3aed,#4f46e5,#06b6d4,#f59e0b);"></div>
+            <div style="padding:1rem 1.2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+              <div>
+                <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                  <span style="font-weight:900;font-size:0.96rem;color:#0f172a;">${inv.student_email}</span>
+                  <span style="display:inline-flex;align-items:center;gap:0.32rem;padding:0.16rem 0.65rem;border-radius:999px;background:#fff7ed;border:1px solid #fdba74;color:#c2410c;font-size:0.68rem;font-weight:850;"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Locked/3D/locked_3d.png" alt="" width="15" height="15" loading="lazy" decoding="async" style="object-fit:contain;" /> Correo externo</span>
+                </div>
+                <div style="font-size:0.78rem;color:#475569;margin-top:4px;">Asignatura: <strong style="color:#4338ca;">${cleanName}</strong> · Pendiente de autorización</div>
+              </div>
+              <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
+                <button type="button" onclick="window.AdminView.approveExternalStudent('${inv.id}', false, '${inv.group_id || ''}', '${inv.subject_id || ''}')" style="padding:0.48rem 1.05rem;border-radius:999px;border:1.5px solid #fca5a5;background:#ffffff;color:#dc2626;font-size:0.8rem;font-weight:800;cursor:pointer;">✕ Rechazar</button>
+                <button type="button" onclick="window.AdminView.approveExternalStudent('${inv.id}', true, '${inv.group_id || ''}', '${inv.subject_id || ''}')" style="padding:0.5rem 1.25rem;border-radius:999px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#ffffff;font-size:0.8rem;font-weight:850;cursor:pointer;box-shadow:0 6px 14px rgba(16,185,129,0.28);">✓ Aprobar acceso</button>
+              </div>
+            </div>
+          </div>`;
+        }).join('');
+      }
+      if (this._cachedAuthPendingHtml !== nextExtHtml || listEl.innerHTML !== nextExtHtml) {
+        this._cachedAuthPendingHtml = nextExtHtml;
+        listEl.innerHTML = nextExtHtml;
+      }
+      if (appListEl) {
+        let nextAppHtml = '';
+        if (approvedItems.length === 0) {
+          nextAppHtml = '<div style="padding:1.75rem;text-align:center;color:#64748b;font-size:0.88rem;background:#f8fafc;border-radius:14px;border:1px dashed #cbd5e1;">Aún no hay instituciones ni estudiantes autorizados por ahora.</div>';
+        } else {
+          const perPage = 5;
+          const totalPages = Math.max(1, Math.ceil(approvedItems.length / perPage));
+          const curPage = Math.min(totalPages, Math.max(1, Number(this._authApprovedPage || 1)));
+          this._authApprovedPage = curPage;
+          const pageRows = approvedItems.slice((curPage - 1) * perPage, curPage * perPage);
+          const pagHtml = totalPages <= 1 ? '' : `
+            <div style="display:flex;flex-direction:column;align-items:center;gap:0.7rem;margin-top:1.1rem;padding-top:1rem;border-top:1px solid #f1f5f9;">
+              <svg width="150" height="40" viewBox="0 0 180 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Mentix" style="display:block;overflow:visible;">
+                <g transform="translate(8,2) rotate(-14)">
+                  <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="#1e3a8a"/>
+                  <path d="M6 9.5V13.5C6 13.5 8.8 15.5 12 15.5C15.2 15.5 18 13.5 18 13.5V9.5L12 12.5L6 9.5Z" fill="#1e40af"/>
+                  <line x1="20" y1="8" x2="20" y2="15" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+                  <circle cx="20" cy="15.8" r="1.6" fill="#f59e0b"/>
+                </g>
+                <text x="16" y="40" font-family="'Inter',system-ui,sans-serif" font-size="34" font-weight="900" fill="#1e3a8a">M</text>
+                <text x="48" y="40" font-family="'Inter',system-ui,sans-serif" font-size="32" font-weight="900" fill="#e11d48">e</text>
+                <text x="70" y="40" font-family="'Inter',system-ui,sans-serif" font-size="32" font-weight="900" fill="#0d9488">n</text>
+                <text x="93" y="40" font-family="'Inter',system-ui,sans-serif" font-size="32" font-weight="900" fill="#d97706">t</text>
+                <text x="110" y="40" font-family="'Inter',system-ui,sans-serif" font-size="32" font-weight="900" fill="#6d28d9">i</text>
+                <text x="123" y="40" font-family="'Inter',system-ui,sans-serif" font-size="32" font-weight="900" fill="#1d4ed8">x</text>
+              </svg>
+              <div style="display:flex;align-items:center;justify-content:center;gap:0.4rem;flex-wrap:wrap;">
+                <button type="button" ${curPage <= 1 ? 'disabled' : ''} onclick="window.AdminView._authApprovedPage=${curPage - 1};window.AdminView.loadAuthorizationsFromSupabase();" style="padding:0.42rem 0.85rem;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;color:${curPage <= 1 ? '#94a3b8' : '#0f172a'};font-size:0.8rem;font-weight:750;cursor:${curPage <= 1 ? 'not-allowed' : 'pointer'};">‹ Anterior</button>
+                ${Array.from({ length: totalPages }, (_, i) => i + 1).map(p => {
+                  const active = p === curPage;
+                  return `<button type="button" onclick="window.AdminView._authApprovedPage=${p};window.AdminView.loadAuthorizationsFromSupabase();" style="min-width:34px;height:34px;padding:0 0.45rem;border-radius:10px;border:1px solid ${active ? '#0f172a' : '#cbd5e1'};background:${active ? '#0f172a' : '#ffffff'};color:${active ? '#ffffff' : '#0f172a'};font-size:0.82rem;font-weight:800;cursor:pointer;">${p}</button>`;
+                }).join('')}
+                <button type="button" ${curPage >= totalPages ? 'disabled' : ''} onclick="window.AdminView._authApprovedPage=${curPage + 1};window.AdminView.loadAuthorizationsFromSupabase();" style="padding:0.42rem 0.85rem;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;color:${curPage >= totalPages ? '#94a3b8' : '#0f172a'};font-size:0.8rem;font-weight:750;cursor:${curPage >= totalPages ? 'not-allowed' : 'pointer'};">Siguiente ›</button>
+              </div>
+              <div style="font-size:0.74rem;color:#64748b;font-weight:600;">Página ${curPage} de ${totalPages} · ${approvedItems.length} autorizados</div>
+            </div>`;
+          nextAppHtml = pageRows.map(item => {
+            if (item.kind === 'institution') {
+              const metaParts = [];
+              if (item.domain) metaParts.push(`Dominio: <strong style="color:#3730a3;">${item.domain}</strong>`);
+              if (item.code) metaParts.push(`Código: <strong style="color:#1e3a5f;">${item.code}</strong>`);
+              return `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:0.85rem 1.15rem;border-radius:14px;background:linear-gradient(135deg,#f8fafc 0%,#eef2ff 100%);border:1px solid #c7d2fe;">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                  <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Classical%20building/3D/classical_building_3d.png" alt="" width="28" height="28" loading="lazy" decoding="async" style="object-fit:contain;flex-shrink:0;" />
+                  <div>
+                    <div style="font-weight:850;font-size:0.94rem;color:#0f172a;">${item.name}</div>
+                    <div style="font-size:0.76rem;color:#475569;margin-top:2px;">${metaParts.length ? metaParts.join(' · ') : 'Institución educativa registrada'}</div>
+                  </div>
+                </div>
+                <span style="display:inline-flex;align-items:center;gap:0.42rem;padding:0.28rem 0.85rem;border-radius:999px;font-size:0.74rem;font-weight:850;background:#ede9fe;border:1px solid #a78bfa;color:#5b21b6;">
+                  <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Check%20mark%20button/3D/check_mark_button_3d.png" alt="" width="18" height="18" loading="lazy" decoding="async" style="object-fit:contain;filter:drop-shadow(0 1px 2px rgba(91,33,182,0.3));" /> Institución autorizada
+                </span>
+              </div>`;
+            }
+            const isAcc = item.accepted;
+            return `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:0.85rem 1.15rem;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;">
+                <div>
+                  <div style="font-weight:850;font-size:0.92rem;color:#0f172a;">${item.email}</div>
+                  <div style="font-size:0.76rem;color:#475569;margin-top:2px;">Asignatura: <strong style="color:#1e3a5f;">${item.subject}</strong></div>
+                </div>
+                <span style="display:inline-flex;align-items:center;gap:0.42rem;padding:0.28rem 0.85rem;border-radius:999px;font-size:0.74rem;font-weight:850;background:${isAcc ? '#dcfce7' : '#dbeafe'};border:1px solid ${isAcc ? '#86efac' : '#60a5fa'};color:${isAcc ? '#15803d' : '#1d4ed8'};">
+                  ${isAcc
+                    ? '<img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Check%20mark%20button/3D/check_mark_button_3d.png" alt="" width="18" height="18" loading="lazy" decoding="async" style="object-fit:contain;filter:drop-shadow(0 1px 2px rgba(21,128,61,0.35));" /> Aceptado y unido'
+                    : '<img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Envelope%20with%20arrow/3D/envelope_with_arrow_3d.png" alt="" width="18" height="18" loading="lazy" decoding="async" style="object-fit:contain;filter:drop-shadow(0 1px 2px rgba(29,78,216,0.45));" /> Autorizado (Invitado)'}
+                </span>
+              </div>`;
+          }).join('') + pagHtml;
+        }
+        if (this._cachedAuthApprovedHtml !== nextAppHtml || appListEl.innerHTML !== nextAppHtml) {
+          this._cachedAuthApprovedHtml = nextAppHtml;
+          appListEl.innerHTML = nextAppHtml;
+        }
+      }
+    } catch (e) {
+      listEl.innerHTML = '<div style="padding:1.25rem;text-align:center;color:#ef4444;">Error al consultar Supabase.</div>';
+    }
+  },
+
+  async approveInstitutionRequest(groupId, approve) {
+    const groups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    const grp = groups.find(g => String(g.id) === String(groupId));
+    if (!grp) return;
+    if (approve) {
+      grp.approvalStatus = 'approved';
+      grp.isActive = true;
+      grp.updatedAt = Date.now();
+      if (window.supabaseService && typeof window.supabaseService.saveInstitution === 'function') {
+        await window.supabaseService.saveInstitution(grp);
+      }
+      alert(`✅ Institución "${grp.name}" aprobada y activada.`);
+    } else {
+      window.appState.adminGroups = groups.filter(g => String(g.id) !== String(groupId));
+      alert(`✕ Solicitud de institución "${grp.name}" rechazada.`);
+    }
+    if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+    this.renderActiveTab();
   },
 
   moveAdminGroupOrder(groupId, delta) {
@@ -1945,7 +2871,7 @@ window.AdminView = {
       this._isExternalApprovalRequest = false;
     }
     if (!window.supabaseService || !window.supabaseService.client) {
-      return alert('❌ Error: Sin conexión con la base de datos.');
+      return alert('❌ Error: Sin conexión con el servidor.');
     }
     let profile = null;
     if (typeof window.supabaseService.findProfileByEmail === 'function') {
@@ -2003,14 +2929,14 @@ window.AdminView = {
         const instUuid = (window.supabaseService && typeof window.supabaseService.toUuid === 'function')
           ? window.supabaseService.toUuid(grp.id)
           : String(grp.id);
-        const targetStatus = this._isExternalApprovalRequest ? 'pending_approval' : 'pending';
+        const finalSubjName = this._isExternalApprovalRequest ? `[AUTH] ${resolvedSubjectName}` : resolvedSubjectName;
         const { error: invErr } = await window.supabaseService.client.from('subject_invitations').insert({
           institution_id: instUuid,
           group_id: String(grp.id),
           subject_id: subjectId || 'subj_main',
-          subject_name: resolvedSubjectName,
+          subject_name: finalSubjName,
           student_email: email,
-          status: targetStatus
+          status: 'pending'
         });
         if (!invErr) invSaved = true;
         else console.warn('subject_invitations insert error:', invErr.message);
@@ -2027,6 +2953,402 @@ window.AdminView = {
     }
     this._isExternalApprovalRequest = false;
     this.openAllStudentsModal(groupId, subjectId);
+  },
+
+  toggleSubjectActionMenu(event, groupId, subjectId) {
+    if (event) event.stopPropagation();
+    const existing = document.getElementById('adm-subj-action-menu');
+    const triggerKey = `${groupId}::${subjectId}`;
+    if (existing) {
+      const same = existing.dataset.trigger === triggerKey;
+      existing.remove();
+      if (same) return;
+    }
+
+    const btn = event?.currentTarget;
+    const rect = btn ? btn.getBoundingClientRect() : { right: window.innerWidth - 20, bottom: 200 };
+    const menu = document.createElement('div');
+    menu.id = 'adm-subj-action-menu';
+    menu.dataset.trigger = triggerKey;
+    const menuWidth = 248;
+    const left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth));
+    const top = Math.min(window.innerHeight - 165, rect.bottom + 8);
+    const F3D = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets';
+    menu.style.cssText = `position:fixed;left:${left}px;top:${top}px;width:${menuWidth}px;z-index:999999;background:rgba(255,255,255,0.98);backdrop-filter:blur(14px);border:1px solid rgba(99,102,241,0.22);border-radius:18px;box-shadow:0 20px 50px rgba(15,23,42,0.22),0 4px 12px rgba(79,70,229,0.1);padding:8px;display:flex;flex-direction:column;gap:5px;font-family:'Inter','Segoe UI',system-ui,sans-serif;`;
+
+    const safeGrp = String(groupId || '').replace(/'/g, "\\'");
+    const safeSubj = String(subjectId || '').replace(/'/g, "\\'");
+
+    menu.innerHTML = `
+      <div style="padding:4px 10px 6px;font-size:0.67rem;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;color:#64748b;border-bottom:1px solid #f1f5f9;">
+        Opciones de asignatura
+      </div>
+      <button type="button" onclick="document.getElementById('adm-subj-action-menu')?.remove(); window.AdminView.openQuickAddExamToSubject('${safeGrp}', '${safeSubj}');"
+        style="width:100%;display:flex;align-items:center;gap:0.7rem;padding:0.62rem 0.72rem;border:1px solid transparent;border-radius:13px;background:transparent;color:#0f172a;cursor:pointer;text-align:left;transition:all 0.16s ease;"
+        onmouseover="this.style.background='linear-gradient(135deg,#eef2ff,#e0f2fe)';this.style.borderColor='#c7d2fe';this.style.transform='translateX(2px)';"
+        onmouseout="this.style.background='transparent';this.style.borderColor='transparent';this.style.transform='none';">
+        <span style="width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#eef2ff,#e0e7ff);border:1px solid #c7d2fe;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <img src="${F3D}/Memo/3D/memo_3d.png" alt="" width="22" height="22" style="object-fit:contain;">
+        </span>
+        <span style="display:flex;flex-direction:column;gap:1px;min-width:0;">
+          <span style="font-size:0.86rem;font-weight:850;color:#1e1b4b;">Agregar examen</span>
+          <span style="font-size:0.71rem;font-weight:600;color:#64748b;">Asignar o crear exámenes</span>
+        </span>
+      </button>
+      <button type="button" onclick="document.getElementById('adm-subj-action-menu')?.remove(); window.AdminView.addSubjectToAdminGroup('${safeGrp}', '${safeSubj}');"
+        style="width:100%;display:flex;align-items:center;gap:0.7rem;padding:0.62rem 0.72rem;border:1px solid transparent;border-radius:13px;background:transparent;color:#0f172a;cursor:pointer;text-align:left;transition:all 0.16s ease;"
+        onmouseover="this.style.background='linear-gradient(135deg,#faf5ff,#f3e8ff)';this.style.borderColor='#e9d5ff';this.style.transform='translateX(2px)';"
+        onmouseout="this.style.background='transparent';this.style.borderColor='transparent';this.style.transform='none';">
+        <span style="width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#faf5ff,#f3e8ff);border:1px solid #e9d5ff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <img src="${F3D}/Pencil/3D/pencil_3d.png" alt="" width="22" height="22" style="object-fit:contain;">
+        </span>
+        <span style="display:flex;flex-direction:column;gap:1px;min-width:0;">
+          <span style="font-size:0.86rem;font-weight:850;color:#3b0764;">Editar asignatura</span>
+          <span style="font-size:0.71rem;font-weight:600;color:#64748b;">Nombre, banner e intentos</span>
+        </span>
+      </button>
+    `;
+
+    document.body.appendChild(menu);
+
+    const closeOnOutside = (ev) => {
+      if (!menu.contains(ev.target) && ev.target !== btn) {
+        menu.remove();
+        document.removeEventListener('click', closeOnOutside, true);
+      }
+    };
+    setTimeout(() => document.addEventListener('click', closeOnOutside, true), 0);
+  },
+
+  openQuickAddExamToSubject(groupId, subjectId) {
+    const groups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    const grp = groups.find(g => String(g.id) === String(groupId));
+    if (!grp) return;
+    let subjList = Array.isArray(grp.subjects) ? grp.subjects : [];
+    if (subjList.length === 0) {
+      try {
+        const map = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
+        if (Array.isArray(map[grp.id])) { grp.subjects = map[grp.id]; subjList = grp.subjects; }
+      } catch (e) {}
+    }
+    const subj = subjList.find(x => String(x.id) === String(subjectId) || String(x.code) === String(subjectId) || String(x.name) === String(subjectId));
+    if (!subj) return;
+
+    document.getElementById('adm-quick-exam-modal')?.remove();
+    const allExams = this.getAllExams();
+    const currentIds = new Set(
+      (Array.isArray(subj.examIds) && subj.examIds.length ? subj.examIds : (subj.examId ? [subj.examId] : [])).map(String)
+    );
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const F3D = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets';
+
+    const m = document.createElement('div');
+    m.id = 'adm-quick-exam-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 30% 20%,rgba(49,46,129,0.45),rgba(15,23,42,0.78));backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:1.25rem;';
+    m.onclick = (e) => { if (e.target === m) m.remove(); };
+
+    const updateModalCounters = () => {
+      const chks = Array.from(m.querySelectorAll('.adm-quick-exam-chk'));
+      const selCount = chks.filter(c => c.checked).length;
+      const availCount = chks.length - selCount;
+      const badge = m.querySelector('#adm-qex-sel-badge');
+      if (badge) badge.innerHTML = `✨ ${selCount} ${selCount === 1 ? 'asignado' : 'asignados'}`;
+      const tabAll = m.querySelector('#adm-qex-tab-all');
+      const tabAss = m.querySelector('#adm-qex-tab-assigned');
+      const tabAv = m.querySelector('#adm-qex-tab-avail');
+      if (tabAll) tabAll.textContent = `Todos (${chks.length})`;
+      if (tabAss) tabAss.textContent = `Asignados (${selCount})`;
+      if (tabAv) tabAv.textContent = `Disponibles (${availCount})`;
+    };
+
+    const applyFilter = () => {
+      const q = String(m.querySelector('#adm-qex-search')?.value || '').trim().toLowerCase();
+      const activeFilter = m.dataset.filter || 'all';
+      let visible = 0;
+      m.querySelectorAll('.adm-qex-item').forEach(el => {
+        const chk = el.querySelector('.adm-quick-exam-chk');
+        const isChecked = !!chk?.checked;
+        const matchesQ = !q || (el.dataset.title || '').includes(q) || (el.dataset.cat || '').includes(q);
+        const matchesTab = activeFilter === 'all' || (activeFilter === 'assigned' && isChecked) || (activeFilter === 'avail' && !isChecked);
+        const show = matchesQ && matchesTab;
+        el.style.display = show ? 'flex' : 'none';
+        if (show) visible++;
+      });
+      const emptyEl = m.querySelector('#adm-qex-empty');
+      if (emptyEl) emptyEl.style.display = visible === 0 ? 'block' : 'none';
+    };
+
+    m.dataset.filter = 'all';
+    m.innerHTML = `
+      <div style="width:100%;max-width:780px;max-height:90vh;display:flex;flex-direction:column;background:#ffffff;color:#0f172a;border-radius:28px;overflow:hidden;box-shadow:0 32px 80px rgba(15,23,42,0.45),0 0 0 1px rgba(255,255,255,0.18);font-family:'Inter','Segoe UI',system-ui,sans-serif;">
+        
+        <!-- Hero Aurora Header Premium -->
+        <div style="background:linear-gradient(125deg,#0b1120 0%,#1e1b4b 36%,#4338ca 72%,#0284c7 100%);padding:1.65rem 1.9rem;color:#ffffff;position:relative;overflow:hidden;border-bottom:1px solid rgba(255,255,255,0.14);">
+          <!-- Luces aurora y malla geométrica sutil -->
+          <div style="position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,0.08) 1px,transparent 1px);background-size:22px 22px;opacity:0.45;pointer-events:none;"></div>
+          <div style="position:absolute;top:-65px;right:-20px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,0.45),transparent 68%);pointer-events:none;"></div>
+          <div style="position:absolute;bottom:-85px;left:12%;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(192,132,252,0.34),transparent 70%);pointer-events:none;"></div>
+          <svg viewBox="0 0 800 120" preserveAspectRatio="none" style="position:absolute;bottom:-2px;left:0;width:100%;height:46px;opacity:0.16;pointer-events:none;">
+            <path d="M0,70 C180,120 340,10 540,68 C670,105 745,45 800,60 L800,120 L0,120 Z" fill="#ffffff"/>
+          </svg>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:1.1rem;position:relative;z-index:2;">
+            <div style="display:flex;align-items:center;gap:1.05rem;min-width:0;flex:1;">
+              <!-- Emblema 3D con aro cian brillante -->
+              <div style="width:68px;height:68px;border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,0.22),rgba(15,23,42,0.35));border:1.5px solid rgba(125,211,252,0.55);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 14px 30px rgba(0,0,0,0.32),0 0 22px rgba(56,189,248,0.28),inset 0 1px 0 rgba(255,255,255,0.5);">
+                <img src="${F3D}/Memo/3D/memo_3d.png" alt="" width="44" height="44" style="object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,0.35));">
+              </div>
+
+              <div style="min-width:0;flex:1;">
+                <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.32rem;">
+                  <span style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.68rem;font-weight:900;letter-spacing:0.09em;text-transform:uppercase;padding:0.22rem 0.7rem;border-radius:999px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.32);color:#f0f9ff !important;backdrop-filter:blur(6px);">
+                    <img src="${F3D}/Books/3D/books_3d.png" alt="" width="13" height="13" style="object-fit:contain;">
+                    Biblioteca de Exámenes
+                  </span>
+                  <span id="adm-qex-sel-badge" style="display:inline-flex;align-items:center;gap:0.3rem;font-size:0.73rem;font-weight:900;padding:0.22rem 0.75rem;border-radius:999px;background:linear-gradient(135deg,#10b981,#059669);border:1px solid rgba(167,243,208,0.45);color:#ffffff !important;box-shadow:0 4px 16px rgba(16,185,129,0.48);">
+                    ✨ ${currentIds.size} ${currentIds.size === 1 ? 'asignado' : 'asignados'}
+                  </span>
+                </div>
+
+                <!-- Título en blanco puro forzado (!important) para contraste total -->
+                <div style="margin:0;font-weight:950;font-size:1.55rem;line-height:1.15;letter-spacing:-0.02em;color:#ffffff !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 3px 14px rgba(15,23,42,0.45);">
+                  ${esc(subj.name)}
+                </div>
+
+                <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:0.48rem;">
+                  <span style="display:inline-flex;align-items:center;gap:0.38rem;font-size:0.77rem;font-weight:750;padding:0.22rem 0.72rem;border-radius:999px;background:rgba(15,23,42,0.42);border:1px solid rgba(255,255,255,0.2);color:#e2e8f0 !important;">
+                    <img src="${F3D}/Classical%20building/3D/classical_building_3d.png" alt="" width="15" height="15" style="object-fit:contain;">
+                    ${esc(grp.name)}
+                  </span>
+                  <span style="display:inline-flex;align-items:center;gap:0.38rem;font-size:0.77rem;font-weight:850;padding:0.22rem 0.72rem;border-radius:999px;background:rgba(14,165,233,0.28);border:1px solid rgba(125,211,252,0.5);color:#ffffff !important;letter-spacing:0.04em;">
+                    <img src="${F3D}/Key/3D/key_3d.png" alt="" width="15" height="15" style="object-fit:contain;">
+                    ${esc(subj.code || '—')}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Composición 3D decorativa + Botón cerrar -->
+            <div style="display:flex;align-items:center;gap:0.85rem;flex-shrink:0;">
+              <div style="display:flex;align-items:center;gap:-6px;padding:0.45rem 0.7rem;border-radius:18px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);backdrop-filter:blur(6px);">
+                <img src="${F3D}/Graduation%20cap/3D/graduation_cap_3d.png" alt="" width="34" height="34" style="object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,0.32));transform:rotate(-8deg);">
+                <img src="${F3D}/Sparkles/3D/sparkles_3d.png" alt="" width="24" height="24" style="object-fit:contain;margin-left:-4px;margin-top:-14px;filter:drop-shadow(0 4px 8px rgba(250,204,21,0.45));">
+              </div>
+              <button type="button" onclick="document.getElementById('adm-quick-exam-modal')?.remove()" title="Cerrar"
+                style="width:38px;height:38px;border-radius:13px;border:1px solid rgba(255,255,255,0.32);background:rgba(255,255,255,0.14);color:#ffffff !important;cursor:pointer;font-weight:900;font-size:1rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s;box-shadow:0 4px 12px rgba(0,0,0,0.2);"
+                onmouseover="this.style.background='rgba(255,255,255,0.28)';this.style.transform='scale(1.05)';" onmouseout="this.style.background='rgba(255,255,255,0.14)';this.style.transform='none';">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de búsqueda y pestañas -->
+        <div style="padding:1.05rem 1.65rem 0.85rem;background:linear-gradient(180deg,#f8fafc 0%,#f1f5f9 100%);border-bottom:1px solid #e2e8f0;display:flex;flex-direction:column;gap:0.75rem;">
+          <div style="position:relative;display:flex;align-items:center;">
+            <span style="position:absolute;left:1rem;font-size:1rem;pointer-events:none;opacity:0.75;">🔍</span>
+            <input id="adm-qex-search" type="text" placeholder="Buscar examen por título o categoría..."
+              style="width:100%;padding:0.74rem 1.05rem 0.74rem 2.75rem;border-radius:16px;border:1.5px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:0.91rem;font-weight:650;box-sizing:border-box;outline:none;box-shadow:0 2px 8px rgba(15,23,42,0.04);transition:all 0.15s;"
+              onfocus="this.style.borderColor='#6366f1';this.style.boxShadow='0 0 0 4px rgba(99,102,241,0.14)';"
+              onblur="this.style.borderColor='#cbd5e1';this.style.boxShadow='0 2px 8px rgba(15,23,42,0.04)';">
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+            <div style="display:inline-flex;gap:0.35rem;padding:4px;border-radius:999px;background:#e2e8f0;flex-wrap:wrap;">
+              <button type="button" id="adm-qex-tab-all" data-qtab="all" style="padding:0.38rem 0.9rem;border-radius:999px;border:none;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#ffffff;font-size:0.78rem;font-weight:850;cursor:pointer;box-shadow:0 3px 8px rgba(79,70,229,0.28);">Todos (${allExams.length})</button>
+              <button type="button" id="adm-qex-tab-assigned" data-qtab="assigned" style="padding:0.38rem 0.9rem;border-radius:999px;border:none;background:transparent;color:#475569;font-size:0.78rem;font-weight:800;cursor:pointer;">Asignados (${currentIds.size})</button>
+              <button type="button" id="adm-qex-tab-avail" data-qtab="avail" style="padding:0.38rem 0.9rem;border-radius:999px;border:none;background:transparent;color:#475569;font-size:0.78rem;font-weight:800;cursor:pointer;">Disponibles (${Math.max(0, allExams.length - currentIds.size)})</button>
+            </div>
+            <div style="display:flex;gap:0.45rem;">
+              <button type="button" id="adm-qex-sel-all" style="padding:0.36rem 0.78rem;border-radius:10px;border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;font-size:0.76rem;font-weight:850;cursor:pointer;">✓ Marcar visibles</button>
+              <button type="button" id="adm-qex-clr-all" style="padding:0.36rem 0.78rem;border-radius:10px;border:1px solid #fecaca;background:#fff1f2;color:#e11d48;font-size:0.76rem;font-weight:850;cursor:pointer;">✕ Limpiar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grid de tarjetas premium -->
+        <div style="flex:1;overflow-y:auto;padding:1.15rem 1.65rem;background:#f8fafc;display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:0.8rem;align-content:start;min-height:240px;max-height:48vh;">
+          ${allExams.length === 0 ? `
+            <div style="grid-column:1/-1;padding:2.8rem 1rem;text-align:center;color:#64748b;background:#ffffff;border-radius:20px;border:1.5px dashed #cbd5e1;">
+              <img src="${F3D}/Open%20book/3D/open_book_3d.png" alt="" width="56" height="56" style="margin-bottom:0.65rem;">
+              <div style="font-weight:900;color:#0f172a;font-size:1.05rem;">Aún no hay exámenes creados</div>
+              <p style="margin:0.3rem 0 0;font-size:0.85rem;">Usa el botón <strong>Crear nuevo examen</strong> para crear el primero.</p>
+            </div>
+          ` : allExams.map(ex => {
+            const checked = currentIds.has(String(ex.id));
+            const qCount = Array.isArray(ex.questions) ? ex.questions.length : 0;
+            const rawMod = String(ex.modality || ex.mode || (ex.randomQuestions ? 'Aleatoria' : 'Única')).toLowerCase();
+            const modLabel = rawMod.includes('aleat') || rawMod.includes('rand') ? 'Aleatoria' : (rawMod.includes('mix') ? 'Mixta' : 'Única');
+            const modStyle = modLabel === 'Aleatoria'
+              ? 'background:#f3e8ff;color:#7c3aed;border:1px solid #d8b4fe;'
+              : (modLabel === 'Mixta' ? 'background:#fef3c7;color:#b45309;border:1px solid #fcd34d;' : 'background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;');
+            const catName = String(ex.category || 'General').replace(/_/g, ' ');
+            return `
+              <label class="adm-qex-item" data-title="${esc(String(ex.title || '').toLowerCase())}" data-cat="${esc(catName.toLowerCase())}"
+                style="display:flex;flex-direction:column;gap:0.7rem;padding:0.95rem 1.05rem;border-radius:18px;background:${checked ? 'linear-gradient(145deg,#ffffff 0%,#eef2ff 100%)' : '#ffffff'};border:2px solid ${checked ? '#4f46e5' : '#e2e8f0'};cursor:pointer;transition:all 0.18s ease;box-shadow:${checked ? '0 10px 24px rgba(79,70,229,0.16)' : '0 2px 8px rgba(15,23,42,0.04)'};position:relative;">
+                <div style="display:flex;align-items:flex-start;gap:0.75rem;">
+                  <span style="width:42px;height:42px;border-radius:13px;background:${checked ? 'linear-gradient(135deg,#eef2ff,#e0e7ff)' : '#f8fafc'};border:1px solid ${checked ? '#a5b4fc' : '#e2e8f0'};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 8px rgba(15,23,42,0.05);">
+                    <img src="${F3D}/Open%20book/3D/open_book_3d.png" alt="" width="26" height="26" style="object-fit:contain;">
+                  </span>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:0.93rem;font-weight:850;color:#0f172a;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${esc(ex.title)}</div>
+                    <div style="margin-top:0.25rem;font-size:0.73rem;font-weight:700;color:#64748b;text-transform:capitalize;">📂 ${esc(catName)}</div>
+                  </div>
+                  <input type="checkbox" class="adm-quick-exam-chk" value="${esc(ex.id)}" ${checked ? 'checked' : ''} style="width:20px;height:20px;accent-color:#4f46e5;cursor:pointer;flex-shrink:0;margin-top:2px;">
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;padding-top:0.55rem;border-top:1px solid ${checked ? 'rgba(99,102,241,0.16)' : '#f1f5f9'};">
+                  <div style="display:flex;align-items:center;gap:0.38rem;">
+                    <span style="font-size:0.72rem;font-weight:900;color:#4338ca;background:#eef2ff;border:1px solid #c7d2fe;padding:0.16rem 0.58rem;border-radius:999px;">${qCount} preg.</span>
+                    <span style="font-size:0.69rem;font-weight:850;padding:0.16rem 0.52rem;border-radius:999px;${modStyle}">${modLabel}</span>
+                  </div>
+                  <span class="adm-qex-state-pill" style="font-size:0.71rem;font-weight:900;padding:0.16rem 0.56rem;border-radius:999px;${checked ? 'background:#dcfce7;color:#15803d;' : 'background:#f1f5f9;color:#94a3b8;'}">${checked ? '✓ Asignado' : 'Disponible'}</span>
+                </div>
+              </label>
+            `;
+          }).join('')}
+          <div id="adm-qex-empty" style="grid-column:1/-1;display:none;padding:2.2rem 1rem;text-align:center;color:#64748b;font-size:0.9rem;font-weight:750;background:#ffffff;border-radius:18px;border:1.5px dashed #cbd5e1;">
+            No se encontraron exámenes con ese filtro.
+          </div>
+        </div>
+
+        <!-- Footer Premium -->
+        <div style="padding:1.05rem 1.65rem;background:#ffffff;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+          <button type="button" onclick="document.getElementById('adm-quick-exam-modal')?.remove(); if(window.appRouter) window.appRouter.navigate('create');"
+            style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.66rem 1.15rem;border-radius:14px;border:1.5px solid #c7d2fe;background:linear-gradient(135deg,#f5f3ff,#eef2ff);color:#4338ca;cursor:pointer;font-weight:850;font-size:0.85rem;box-shadow:0 4px 12px rgba(99,102,241,0.12);transition:all 0.15s;"
+            onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 6px 16px rgba(99,102,241,0.22)';"
+            onmouseout="this.style.transform='none';this.style.boxShadow='0 4px 12px rgba(99,102,241,0.12)';">
+            <img src="${F3D}/Sparkles/3D/sparkles_3d.png" alt="" width="18" height="18" style="object-fit:contain;">
+            <span>Crear nuevo examen</span>
+          </button>
+          <div style="display:flex;gap:0.6rem;align-items:center;">
+            <button type="button" onclick="document.getElementById('adm-quick-exam-modal')?.remove()"
+              style="padding:0.66rem 1.2rem;border-radius:14px;border:1.5px solid #cbd5e1;background:#ffffff;color:#475569;cursor:pointer;font-weight:800;font-size:0.86rem;">Cancelar</button>
+            <button type="button" id="adm-quick-exam-save-btn" onclick="window.AdminView.saveQuickExamsToSubject('${esc(grp.id)}', '${esc(subj.id)}')"
+              style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.68rem 1.55rem;border-radius:14px;border:none;background:linear-gradient(135deg,#0ea5e9 0%,#4f46e5 55%,#7c3aed 100%);color:#ffffff;cursor:pointer;font-weight:900;font-size:0.88rem;box-shadow:0 10px 24px rgba(79,70,229,0.36),inset 0 1px 0 rgba(255,255,255,0.35);transition:all 0.15s;"
+              onmouseover="this.style.transform='translateY(-1px)';this.style.filter='brightness(1.06)';"
+              onmouseout="this.style.transform='none';this.style.filter='none';">
+              <span>💾</span><span>Guardar exámenes</span>
+            </button>
+          </div>
+        </div>
+      </div>`;
+
+    document.body.appendChild(m);
+
+    // Interactividad en vivo de tarjetas, búsqueda y filtros
+    const styleCard = (chk) => {
+      const card = chk.closest('.adm-qex-item');
+      if (!card) return;
+      const on = chk.checked;
+      card.style.background = on ? 'linear-gradient(145deg,#ffffff 0%,#eef2ff 100%)' : '#ffffff';
+      card.style.borderColor = on ? '#4f46e5' : '#e2e8f0';
+      card.style.boxShadow = on ? '0 10px 24px rgba(79,70,229,0.16)' : '0 2px 8px rgba(15,23,42,0.04)';
+      const pill = card.querySelector('.adm-qex-state-pill');
+      if (pill) {
+        pill.textContent = on ? '✓ Asignado' : 'Disponible';
+        pill.style.background = on ? '#dcfce7' : '#f1f5f9';
+        pill.style.color = on ? '#15803d' : '#94a3b8';
+      }
+    };
+
+    m.querySelectorAll('.adm-quick-exam-chk').forEach(chk => {
+      chk.addEventListener('change', () => {
+        styleCard(chk);
+        updateModalCounters();
+        applyFilter();
+      });
+    });
+
+    const searchInput = m.querySelector('#adm-qex-search');
+    if (searchInput) searchInput.addEventListener('input', applyFilter);
+
+    m.querySelectorAll('[data-qtab]').forEach(tabBtn => {
+      tabBtn.addEventListener('click', () => {
+        m.dataset.filter = tabBtn.dataset.qtab;
+        m.querySelectorAll('[data-qtab]').forEach(b => {
+          const active = b === tabBtn;
+          b.style.background = active ? 'linear-gradient(135deg,#4f46e5,#6366f1)' : 'transparent';
+          b.style.color = active ? '#ffffff' : '#475569';
+          b.style.boxShadow = active ? '0 3px 8px rgba(79,70,229,0.28)' : 'none';
+        });
+        applyFilter();
+      });
+    });
+
+    m.querySelector('#adm-qex-sel-all')?.addEventListener('click', () => {
+      m.querySelectorAll('.adm-qex-item').forEach(el => {
+        if (el.style.display !== 'none') {
+          const chk = el.querySelector('.adm-quick-exam-chk');
+          if (chk && !chk.checked) { chk.checked = true; styleCard(chk); }
+        }
+      });
+      updateModalCounters();
+      applyFilter();
+    });
+
+    m.querySelector('#adm-qex-clr-all')?.addEventListener('click', () => {
+      m.querySelectorAll('.adm-quick-exam-chk').forEach(chk => {
+        if (chk.checked) { chk.checked = false; styleCard(chk); }
+      });
+      updateModalCounters();
+      applyFilter();
+    });
+  },
+
+  async saveQuickExamsToSubject(groupId, subjectId) {
+    const groups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
+    const grp = groups.find(g => String(g.id) === String(groupId));
+    if (!grp) return;
+    const subj = (grp.subjects || []).find(x => String(x.id) === String(subjectId));
+    if (!subj) return;
+
+    const btn = document.getElementById('adm-quick-exam-save-btn');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Guardando...'; }
+
+    try {
+      const examIds = Array.from(document.querySelectorAll('.adm-quick-exam-chk:checked')).map(c => c.value).filter(Boolean);
+      subj.examIds = examIds;
+      subj.assignedExamIds = examIds;
+      subj.examId = examIds[0] || '';
+
+      const allAssigned = new Set();
+      (grp.subjects || []).forEach(s => {
+        (Array.isArray(s.examIds) ? s.examIds : (s.examId ? [s.examId] : [])).forEach(id => { if (id) allAssigned.add(String(id)); });
+      });
+      grp.assignedExamIds = Array.from(allAssigned);
+
+      this.saveAdminGroupsLocal();
+      try {
+        const map = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
+        map[grp.id] = grp.subjects;
+        localStorage.setItem('mentix_admin_subjects_v1', JSON.stringify(map));
+      } catch (e) {}
+
+      const syncTasks = [];
+      if (window.supabaseService) {
+        if (typeof window.supabaseService.saveInstitution === 'function') syncTasks.push(window.supabaseService.saveInstitution(grp));
+        if (typeof window.supabaseService.saveSubject === 'function') syncTasks.push(window.supabaseService.saveSubject(subj, grp.id));
+        if (typeof window.supabaseService.syncSubjectExams === 'function') {
+          syncTasks.push(window.supabaseService.syncSubjectExams(subj.id, examIds, window.appState?.currentUser?.id || null, {
+            endsAt: subj.endsAt || null,
+            maxAttempts: subj.maxAttempts || 1
+          }));
+        }
+      }
+      if (syncTasks.length > 0) {
+        await Promise.race([
+          Promise.allSettled(syncTasks),
+          new Promise(r => setTimeout(r, 5000))
+        ]);
+      }
+
+      document.getElementById('adm-quick-exam-modal')?.remove();
+      this.logAuditEvent(`Exámenes actualizados en "${subj.name}" (${examIds.length} asignados)`, 'Grupos');
+      if (typeof this.showToast === 'function') {
+        this.showToast(`Exámenes guardados en "${subj.name}" (${examIds.length})`, 'success');
+      }
+      this.renderActiveTab();
+    } catch (err) {
+      console.warn('saveQuickExamsToSubject:', err);
+      if (btn) { btn.disabled = false; btn.textContent = '💾 Guardar exámenes'; }
+    }
   },
 
   addSubjectToAdminGroup(groupId, subjectId = null) {
@@ -2119,6 +3441,19 @@ window.AdminView = {
               <input id="adm-subj-max-attempts" type="number" min="1" max="10" value="${Math.max(1, Number(editSubj?.maxAttempts || 1))}" style="width:100%;padding:0.55rem 0.7rem;border-radius:10px;border:1.5px solid #cbd5e1;font-size:0.84rem;box-sizing:border-box;">
             </div>
           </div>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.8rem 0.95rem;border-radius:14px;border:1.5px solid ${(!editSubj || editSubj.antiCheatEnabled !== false) ? '#a5b4fc' : '#e2e8f0'};background:${(!editSubj || editSubj.antiCheatEnabled !== false) ? 'linear-gradient(135deg,#eef2ff 0%,#f5f3ff 100%)' : '#f8fafc'};cursor:pointer;transition:all 0.15s;">
+            <span style="display:flex;align-items:center;gap:0.65rem;min-width:0;">
+              <img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Shield/3D/shield_3d.png" alt="" width="26" height="26" style="object-fit:contain;flex-shrink:0;">
+              <span style="display:flex;flex-direction:column;gap:2px;">
+                <span style="font-weight:900;font-size:0.88rem;color:#0f172a;">Escudo Antitrampas en Exámenes</span>
+                <span style="font-size:0.74rem;font-weight:600;color:#64748b;">Controla cambio de pestaña, pantalla completa y bloqueo de copiar/pegar</span>
+              </span>
+            </span>
+            <span style="display:inline-flex;align-items:center;gap:0.5rem;flex-shrink:0;">
+              <span id="adm-subj-ac-pill" style="font-size:0.72rem;font-weight:900;padding:0.18rem 0.6rem;border-radius:999px;${(!editSubj || editSubj.antiCheatEnabled !== false) ? 'background:#4f46e5;color:#ffffff;' : 'background:#e2e8f0;color:#475569;'}">${(!editSubj || editSubj.antiCheatEnabled !== false) ? 'Activado' : 'Desactivado'}</span>
+              <input id="adm-subj-anticheat" type="checkbox" ${!editSubj || editSubj.antiCheatEnabled !== false ? 'checked' : ''} onchange="const p=document.getElementById('adm-subj-ac-pill');if(p){p.textContent=this.checked?'Activado':'Desactivado';p.style.background=this.checked?'#4f46e5':'#e2e8f0';p.style.color=this.checked?'#ffffff':'#475569';}" style="width:19px;height:19px;accent-color:#4f46e5;cursor:pointer;">
+            </span>
+          </label>
           <div>
             <label style="display:block;font-weight:850;font-size:0.84rem;margin-bottom:0.3rem;">🖼️ Banner de la Asignatura *</label>
             <div style="display:flex;gap:0.5rem;align-items:center;">
@@ -2136,13 +3471,14 @@ window.AdminView = {
         </div>
         <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:1.1rem;">
           <button type="button" onclick="document.getElementById('adm-subj-modal').remove()" style="padding:0.5rem 1rem;border-radius:999px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:700;">Cancelar</button>
-          <button type="button" onclick="window.AdminView.saveSubjectToAdminGroup('${groupId}', '${subjectId || ''}')" style="padding:0.5rem 1.25rem;border-radius:999px;border:none;background:#4f46e5;color:#fff;cursor:pointer;font-weight:900;">💾 Guardar Asignatura</button>
+          <button type="button" id="adm-subj-save-btn" onclick="window.AdminView.saveSubjectToAdminGroup('${groupId}', '${subjectId || ''}')" style="padding:0.5rem 1.25rem;border-radius:999px;border:none;background:#4f46e5;color:#fff;cursor:pointer;font-weight:900;">💾 Guardar Asignatura</button>
         </div>
       </div>`;
     document.body.appendChild(m);
   },
 
   async saveSubjectToAdminGroup(groupId, subjectId = null) {
+    if (this._savingSubject) return;
     const groups = Array.isArray(window.appState?.adminGroups) ? window.appState.adminGroups : [];
     const grp = groups.find(g => String(g.id) === String(groupId));
     if (!grp) return;
@@ -2157,55 +3493,103 @@ window.AdminView = {
     const endsAtRaw = document.getElementById('adm-subj-ends-at')?.value || '';
     const endsAt = endsAtRaw ? new Date(endsAtRaw).toISOString() : null;
     const maxAttempts = Math.max(1, parseInt(document.getElementById('adm-subj-max-attempts')?.value || '1', 10) || 1);
+    const antiCheatEnabled = !!document.getElementById('adm-subj-anticheat')?.checked;
     const bannerUrl = document.getElementById('adm-subj-banner')?.value.trim() || '';
     if (!bannerUrl) return alert('Ingresa o sube el banner de la asignatura.');
-    grp.subjects = Array.isArray(grp.subjects) ? grp.subjects : [];
-    if (grp.subjects.length === 0) {
+
+    this._savingSubject = true;
+    const saveBtn = document.getElementById('adm-subj-save-btn');
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = '⏳ Guardando...';
+      saveBtn.style.opacity = '0.75';
+    }
+
+    try {
+      grp.subjects = Array.isArray(grp.subjects) ? grp.subjects : [];
+      if (grp.subjects.length === 0) {
+        try {
+          const savedMap = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
+          if (Array.isArray(savedMap[grp.id]) && savedMap[grp.id].length > 0) {
+            grp.subjects = savedMap[grp.id];
+          }
+        } catch (e) {}
+      }
+      const existing = subjectId ? grp.subjects.find(x => String(x.id) === String(subjectId)) : null;
+      const isNew = !existing;
+      const code = existing?.code || String(Math.floor(100000 + Math.random() * 900000));
+      const newSubj = existing
+        ? Object.assign(existing, { name, email, level, examId, examIds, isActive, icon, endsAt, maxAttempts, antiCheatEnabled, bannerUrl })
+        : { id: `subj_${Date.now()}`, name, email, level, examId, examIds, isActive, icon, code, endsAt, maxAttempts, antiCheatEnabled, bannerUrl };
+      if (isNew) grp.subjects.push(newSubj);
+
+      // Persistir inmediatamente en localStorage y estado global para respuesta instantánea sin trabas
       try {
-        const savedMap = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
-        if (Array.isArray(savedMap[grp.id]) && savedMap[grp.id].length > 0) {
-          grp.subjects = savedMap[grp.id];
+        const map = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
+        map[grp.id] = grp.subjects;
+        localStorage.setItem('mentix_admin_subjects_v1', JSON.stringify(map));
+        Object.keys(sessionStorage).forEach(k => { if (k.startsWith('mentix_portal_cache_')) sessionStorage.removeItem(k); });
+      } catch (e) {}
+      if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
+
+      // Sincronizar en Supabase con timeout seguro para que nunca congele la ventana
+      if (window.supabaseService && typeof window.supabaseService.saveSubject === 'function') {
+        const cloudWork = (async () => {
+          try { await window.supabaseService.saveInstitution(grp); } catch (e) {}
+          try { await window.supabaseService.saveSubject(newSubj, grp.id); } catch (e) {}
+          const followUps = [];
+          if (typeof window.supabaseService.assignSubjectToGroup === 'function') {
+            followUps.push(window.supabaseService.assignSubjectToGroup(grp.id, newSubj.id).catch(() => {}));
+          }
+          if (typeof window.supabaseService.syncSubjectExams === 'function') {
+            followUps.push(window.supabaseService.syncSubjectExams(newSubj.id, examIds, null, { endsAt, maxAttempts, code: newSubj.code }).catch(() => {}));
+          } else if (typeof window.supabaseService.assignExamToSubject === 'function') {
+            examIds.forEach(exId => followUps.push(window.supabaseService.assignExamToSubject(newSubj.id, exId).catch(() => {})));
+          }
+          await Promise.all(followUps);
+        })();
+        await Promise.race([cloudWork, new Promise(res => setTimeout(res, 5000))]);
+      }
+
+      try {
+        const syncPayload = { ts: Date.now(), type: 'subject_update', subjectId: newSubj.id, code: newSubj.code, examIds, endsAt, maxAttempts };
+        localStorage.setItem('mentix_subject_sync_ping', JSON.stringify(syncPayload));
+        if (typeof BroadcastChannel !== 'undefined') {
+          const ch = new BroadcastChannel('mentix_theme_sync');
+          ch.postMessage(syncPayload);
+          ch.close();
         }
       } catch (e) {}
-    }
-    const existing = subjectId ? grp.subjects.find(x => String(x.id) === String(subjectId)) : null;
-    const code = existing?.code || String(Math.floor(100000 + Math.random() * 900000));
-    const newSubj = existing
-      ? Object.assign(existing, { name, email, level, examId, examIds, isActive, icon, endsAt, maxAttempts, bannerUrl })
-      : { id: `subj_${Date.now()}`, name, email, level, examId, examIds, isActive, icon, code, endsAt, maxAttempts, bannerUrl };
-    if (!existing) grp.subjects.push(newSubj);
-    if (window.supabaseService && typeof window.supabaseService.saveSubject === 'function') {
-      await window.supabaseService.saveInstitution(grp);
-      await window.supabaseService.saveSubject(newSubj, grp.id);
-      if (typeof window.supabaseService.assignSubjectToGroup === 'function') {
-        await window.supabaseService.assignSubjectToGroup(grp.id, newSubj.id);
+
+      document.getElementById('adm-subj-modal')?.remove();
+      if (window.appRouter?.currentView === 'admin') {
+        this.renderActiveTab();
       }
-      if (typeof window.supabaseService.syncSubjectExams === 'function') {
-        await window.supabaseService.syncSubjectExams(newSubj.id, examIds, null, { endsAt, maxAttempts, code: newSubj.code });
-      } else if (typeof window.supabaseService.assignExamToSubject === 'function') {
-        for (const exId of examIds) await window.supabaseService.assignExamToSubject(newSubj.id, exId);
+      if (window.TeacherView && typeof window.TeacherView.render === 'function' && window.appRouter?.currentView === 'teacher') {
+        window.TeacherView.render();
       }
-    }
-    try {
-      const syncPayload = { ts: Date.now(), type: 'subject_update', subjectId: newSubj.id, code: newSubj.code, examIds, endsAt, maxAttempts };
-      localStorage.setItem('mentix_subject_sync_ping', JSON.stringify(syncPayload));
-      if (typeof BroadcastChannel !== 'undefined') {
-        const ch = new BroadcastChannel('mentix_theme_sync');
-        ch.postMessage(syncPayload);
-        ch.close();
+      const okMsg = isNew
+        ? `Asignatura "${name}" creada correctamente · Código: ${code}`
+        : `Asignatura "${name}" actualizada correctamente`;
+      if (typeof this.showToast === 'function') {
+        this.showToast(okMsg, 'success');
+      } else {
+        alert('✅ ' + okMsg);
       }
-    } catch (e) {}
-    try {
-      const map = JSON.parse(localStorage.getItem('mentix_admin_subjects_v1') || '{}');
-      map[grp.id] = grp.subjects;
-      localStorage.setItem('mentix_admin_subjects_v1', JSON.stringify(map));
-      Object.keys(sessionStorage).forEach(k => { if (k.startsWith('mentix_portal_cache_')) sessionStorage.removeItem(k); });
-    } catch (e) {}
-    if (typeof saveGlobalState === 'function') saveGlobalState(window.appState);
-    document.getElementById('adm-subj-modal')?.remove();
-    this.render();
-    if (window.TeacherView && typeof window.TeacherView.render === 'function' && window.appRouter?.currentView === 'teacher') {
-      window.TeacherView.render();
+    } catch (err) {
+      console.error('Error guardando asignatura:', err);
+      if (typeof this.showToast === 'function') {
+        this.showToast('No se pudo completar el guardado. Intenta de nuevo.', 'error');
+      } else {
+        alert('❌ Error al guardar la asignatura.');
+      }
+    } finally {
+      this._savingSubject = false;
+      if (saveBtn && document.body.contains(saveBtn)) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '💾 Guardar Asignatura';
+        saveBtn.style.opacity = '1';
+      }
     }
   },
 
@@ -2901,11 +4285,64 @@ window.AdminView = {
     const categories = (window.appState && window.appState.categories) ? window.appState.categories : [];
 
     const totalProjects = projects.length;
-    const completedProjects = projects.filter(p => p.status === 'completed' || p.stage === 'completed').length;
-    const activeProjects = projects.filter(p => p.status === 'active' || p.status === 'in_progress' || !p.status).length;
-    const pendingProjects = projects.filter(p => p.status === 'review' || p.status === 'pending').length;
+    const completedProjects = projects.filter(p => p.status === 'completed' || p.stage === 'completed' || p.approvalStatus === 'approved' || p.publicationStatus === 'published').length;
+    const pendingProjects = projects.filter(p => p.status === 'review' || p.status === 'pending' || p.approvalStatus === 'pending' || p.publicationStatus === 'pending_approval').length;
+    const activeProjects = Math.max(0, totalProjects - completedProjects - pendingProjects);
     const totalUsers = users.length;
-    const adminUsers = users.filter(u => u.role === 'admin').length;
+    const adminUsers = users.filter(u => String(u.role || '').toLowerCase() === 'admin').length;
+
+    // Métricas reales calculadas desde fechas de registros en Supabase
+    const nowMs = Date.now();
+    const weekAgoMs = nowMs - (7 * 24 * 60 * 60 * 1000);
+    const monthAgoMs = nowMs - (30 * 24 * 60 * 60 * 1000);
+    const newProjectsMonth = projects.filter(p => {
+      const ts = new Date(p.createdAt || p.created_at || 0).getTime();
+      return Number.isFinite(ts) && ts >= monthAgoMs;
+    }).length;
+    const newUsersWeek = users.filter(u => {
+      const ts = new Date(u.createdAt || u.created_at || 0).getTime();
+      return Number.isFinite(ts) && ts >= weekAgoMs;
+    }).length;
+
+    // Categorías reales (combinando question_categories + categorías presentes en proyectos reales)
+    const catLabelMap = {
+      gobierno_de__datos: { name: 'Gobierno de Datos', icon: '🏛️' },
+      admin: { name: 'Administración Pública', icon: '🏢' },
+      tecnologia: { name: 'Tecnología', icon: '💻' },
+      sociales: { name: 'Ciencias Sociales', icon: '🌍' },
+      cultura: { name: 'Cultura General', icon: '🎭' },
+      ciencias: { name: 'Ciencias', icon: '🔬' },
+      matematicas: { name: 'Matemáticas', icon: '📐' },
+      historia: { name: 'Historia', icon: '📜' },
+      idiomas: { name: 'Idiomas', icon: '🗣️' }
+    };
+    const catBucketMap = new Map();
+    categories.forEach(cat => {
+      const key = String(cat.id || cat.name || '').trim().toLowerCase();
+      if (!key) return;
+      catBucketMap.set(key, {
+        id: cat.id,
+        name: cat.name || cat.id,
+        icon: cat.icon || '🏷️',
+        count: 0
+      });
+    });
+    projects.forEach(p => {
+      const rawKey = String(p.category || 'general').trim().toLowerCase();
+      let matched = catBucketMap.get(rawKey);
+      if (!matched) {
+        const meta = catLabelMap[rawKey] || {
+          name: p.categoryName || rawKey.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+          icon: '📁'
+        };
+        matched = { id: rawKey, name: meta.name, icon: meta.icon, count: 0 };
+        catBucketMap.set(rawKey, matched);
+      }
+      matched.count += 1;
+    });
+    const rankedCategories = Array.from(catBucketMap.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
 
     // Donut 3D cilíndrico isométrico de estados
     const F3D = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets';
@@ -2989,7 +4426,7 @@ window.AdminView = {
               <span class="dash3d-kpi-val">${totalProjects}</span>
             </div>
             <span class="dash3d-kpi-label">TOTAL PROYECTOS</span>
-            <div class="dash3d-kpi-sub sub-pos">↑ +14% respecto al mes anterior</div>
+            <div class="dash3d-kpi-sub sub-pos">${newProjectsMonth > 0 ? `↑ ${newProjectsMonth} ${newProjectsMonth === 1 ? 'creado' : 'creados'} este mes` : 'Registrados en el sistema'}</div>
           </div>
 
           <div class="dash3d-kpi-card dk-cyan">
@@ -3007,7 +4444,7 @@ window.AdminView = {
               <span class="dash3d-kpi-val">${completedProjects}</span>
             </div>
             <span class="dash3d-kpi-label">COMPLETADOS</span>
-            <div class="dash3d-kpi-sub sub-pos">Tasa de finalización alta</div>
+            <div class="dash3d-kpi-sub sub-pos">${pCompletedPct}% tasa de finalización</div>
           </div>
 
           <div class="dash3d-kpi-card dk-amber">
@@ -3025,7 +4462,7 @@ window.AdminView = {
               <span class="dash3d-kpi-val">${totalUsers}</span>
             </div>
             <span class="dash3d-kpi-label">USUARIOS REGISTRADOS</span>
-            <div class="dash3d-kpi-sub sub-pos">↑ 8 nuevos esta semana</div>
+            <div class="dash3d-kpi-sub sub-pos">${newUsersWeek > 0 ? `↑ ${newUsersWeek} ${newUsersWeek === 1 ? 'nuevo' : 'nuevos'} esta semana` : 'Comunidad activa registrada'}</div>
           </div>
 
           <div class="dash3d-kpi-card dk-indigo">
@@ -3111,8 +4548,8 @@ window.AdminView = {
               <button type="button" class="rep3d-btn-sm" onclick="window.AdminView.switchTab('categories')">Ver Todas</button>
             </div>
             <div class="dash3d-cat-bars">
-              ${categories.slice(0, 5).map((cat, idx) => {
-                const count = projects.filter(p => p.category === cat.id || p.category === cat.name).length;
+              ${rankedCategories.map((cat, idx) => {
+                const count = cat.count;
                 const pct = totalProjects > 0 ? Math.round((count / totalProjects) * 100) : 0;
                 const palette = [
                   ['#38bdf8', '#0284c7'],
@@ -4365,24 +5802,30 @@ window.AdminView = {
     const stats = this.getWeeklyProjectStats(numWeeks);
     const projects = this.getRealProjects();
 
-    const totalProj = Math.max(stats.totalProjectsPeriod, 1);
-    const phase1Count = Math.max(1, Math.round(totalProj * 0.25));
-    const phase2Count = Math.max(1, Math.round(totalProj * 0.35));
-    const phase3Count = Math.max(1, Math.round(totalProj * 0.22));
-    const phase4Count = Math.max(0, totalProj - phase1Count - phase2Count - phase3Count);
+    const totalProj = Math.max(projects.length, 1);
+    const phase1Count = projects.filter(p => p.status === 'pending' || p.publicationStatus === 'draft').length;
+    const phase2Count = projects.filter(p => p.status === 'active' || p.status === 'in_progress' || !p.status).length;
+    const phase3Count = projects.filter(p => p.status === 'review' || p.approvalStatus === 'pending' || p.publicationStatus === 'pending_approval').length;
+    const phase4Count = projects.filter(p => p.status === 'completed' || p.stage === 'completed' || p.approvalStatus === 'approved' || p.publicationStatus === 'published').length;
 
-    const p1Pct = Math.round((phase1Count / totalProj) * 100);
-    const p2Pct = Math.round((phase2Count / totalProj) * 100);
-    const p3Pct = Math.round((phase3Count / totalProj) * 100);
-    const p4Pct = Math.max(0, 100 - p1Pct - p2Pct - p3Pct);
+    const p1Pct = projects.length > 0 ? Math.round((phase1Count / totalProj) * 100) : 0;
+    const p2Pct = projects.length > 0 ? Math.round((phase2Count / totalProj) * 100) : 0;
+    const p3Pct = projects.length > 0 ? Math.round((phase3Count / totalProj) * 100) : 0;
+    const p4Pct = projects.length > 0 ? Math.round((phase4Count / totalProj) * 100) : 0;
 
-    // Métricas clave en porcentaje
-    const globalCompletionPct = stats.overallCompletionRate;
+    // Métricas clave en porcentaje (100% reales desde Supabase)
+    const allUsersRep = (window.appState && Array.isArray(window.appState.users)) ? window.appState.users : [];
+    const activeUsersRep = allUsersRep.filter(u => !u.isBlocked).length;
+    const globalCompletionPct = projects.length > 0 ? Math.round((phase4Count / projects.length) * 100) : 0;
     const weeklyGoalPct = stats.currentWeek.newCount > 0
       ? Math.min(100, Math.round((stats.currentWeek.completedCount / stats.currentWeek.newCount) * 100))
+      : globalCompletionPct;
+    const studentRetentionPct = allUsersRep.length > 0
+      ? Number(((activeUsersRep / allUsersRep.length) * 100).toFixed(1))
       : 0;
-    const studentRetentionPct = 94.8;
-    const excellenceApprovalPct = 91.2;
+    const excellenceApprovalPct = projects.length > 0
+      ? Number(((phase4Count / projects.length) * 100).toFixed(1))
+      : 0;
 
     // Helper para íconos 3D reales (Microsoft Fluent 3D) en todo el módulo Reportes
     const F3D = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets';
@@ -5307,7 +6750,7 @@ window.AdminView = {
                 <div class="roles-v2-panel-title-group">
                   <div class="roles-v2-panel-ico ico-purple">${cIco('Shield/3D/shield_3d.png', 'Seguridad', 28)}</div>
                   <div>
-                    <h3>Seguridad &amp; Base de Datos</h3>
+                    <h3>Seguridad &amp; Respaldo</h3>
                     <p>Exporta respaldos o restaura los valores iniciales.</p>
                   </div>
                 </div>
@@ -5946,6 +7389,13 @@ window.AdminView = {
     try {
       localStorage.setItem('mentix_categories', JSON.stringify(window.appState.categories));
     } catch(e) {}
+
+    if (window.supabaseService && typeof window.supabaseService.saveCategory === 'function') {
+      window.supabaseService.saveCategory({
+        ...newCat,
+        display_order: window.appState.categories.length
+      }).catch(() => {});
+    }
 
     this.logAuditEvent(`Categoría creada: ${name}`, 'Categorías');
     this.closeModal();
@@ -7618,7 +9068,9 @@ window.AdminView = {
     }
     const iconEl = document.getElementById('admin-theme-icon');
     const textEl = document.getElementById('admin-theme-text');
-    if (iconEl) iconEl.textContent = isLight ? '🌙' : '☀️';
+    if (iconEl) {
+      iconEl.innerHTML = `<img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/${isLight ? 'Crescent%20moon/3D/crescent_moon_3d.png' : 'Sun/3D/sun_3d.png'}" alt="Tema" width="20" height="20" class="rv3d-ico" style="object-fit:contain;filter:drop-shadow(0 2px 4px rgba(217,119,6,0.32));" />`;
+    }
     if (textEl) textEl.textContent = isLight ? 'Modo Oscuro' : 'Modo Claro';
     try {
       localStorage.setItem('mentix_admin_theme', theme);
@@ -7650,10 +9102,36 @@ window.AdminView = {
     if (sidebar) sidebar.classList.toggle('mobile-open');
   },
 
-  toggleNotificationsMenu() {
+  toggleNotificationsMenu(event) {
+    if (event) event.stopPropagation();
     const pop = document.getElementById('admin-notif-popover');
-    if (pop) {
-      pop.style.display = pop.style.display === 'none' ? 'block' : 'none';
+    if (!pop) return;
+    const isOpen = pop.style.display === 'block';
+    if (isOpen) {
+      pop.style.display = 'none';
+      return;
+    }
+    pop.innerHTML = this.renderNotificationsPopoverHtml();
+    const btn = document.getElementById('admin-notif-bell-btn') || event?.currentTarget;
+    const rect = btn ? btn.getBoundingClientRect() : { right: window.innerWidth - 20, bottom: 72 };
+    const popW = Math.min(400, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.right - popW));
+    const top = Math.min(window.innerHeight - 120, rect.bottom + 10);
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+    pop.style.right = 'auto';
+    pop.style.width = `${popW}px`;
+    pop.style.display = 'block';
+
+    if (!this._notifOutsideBound) {
+      this._notifOutsideBound = true;
+      document.addEventListener('click', (ev) => {
+        const p = document.getElementById('admin-notif-popover');
+        const b = document.getElementById('admin-notif-bell-btn');
+        if (p && p.style.display === 'block' && !p.contains(ev.target) && (!b || !b.contains(ev.target))) {
+          p.style.display = 'none';
+        }
+      }, true);
     }
   },
 
@@ -7717,9 +9195,9 @@ window.AdminView = {
       }
     });
 
-    // 4. Polling ultra-ligero cada 2.5 segundos para detectar cambios locales o en segundo plano
+    // 4. Polling ligero solo en pestañas que muestran proyectos (evita trabar otras pestañas como Autorización)
     setInterval(() => {
-      if (window.appRouter && window.appRouter.currentView === 'admin') {
+      if (window.appRouter && window.appRouter.currentView === 'admin' && (this.activeTab === 'reports' || this.activeTab === 'dashboard' || this.activeTab === 'projects')) {
         const fp = this.computeProjectsFingerprint();
         if (this._lastReportFingerprint && fp !== this._lastReportFingerprint) {
           this._lastReportFingerprint = fp;
@@ -7728,7 +9206,7 @@ window.AdminView = {
           this._lastReportFingerprint = fp;
         }
       }
-    }, 2500);
+    }, 8000);
   },
 
   computeProjectsFingerprint() {
@@ -8319,6 +9797,12 @@ window.AdminView = {
     } catch(e) {}
   },
 
+  applySavedDesign() {
+    if (typeof this.applyGlobalDesignSettings === 'function') {
+      return this.applyGlobalDesignSettings();
+    }
+  },
+
   applyGlobalDesignSettings() {
     const s = this.getSavedDesign();
     this.applyDesign(s);
@@ -8404,49 +9888,68 @@ window.AdminView = {
   // ==========================================
 
   ensureAuditLogs() {
-    let logs = [];
+    // Limpiar logs de demostración antiguos si existen en localStorage
     try {
-      logs = JSON.parse(localStorage.getItem('mentix_admin_audit_logs') || '[]');
+      const logs = JSON.parse(localStorage.getItem('mentix_admin_audit_logs') || '[]');
+      const cleaned = Array.isArray(logs)
+        ? logs.filter(l => l && l.ip !== '192.168.1.10' && l.ip !== '192.168.1.45')
+        : [];
+      if (cleaned.length !== (Array.isArray(logs) ? logs.length : 0)) {
+        localStorage.setItem('mentix_admin_audit_logs', JSON.stringify(cleaned));
+      }
     } catch(e) {}
-
-    if (!logs || logs.length === 0) {
-      logs = [
-        { id: 1, timestamp: new Date(Date.now() - 3600000).toLocaleString('es-CO'), admin: 'Super Admin', action: 'Acceso a consola administrativa', module: 'Autenticación', ip: '192.168.1.10', status: 'success' },
-        { id: 2, timestamp: new Date(Date.now() - 7200000).toLocaleString('es-CO'), admin: 'Super Admin', action: 'Aprobación de proyecto de Ciencias', module: 'Proyectos', ip: '192.168.1.10', status: 'success' },
-        { id: 3, timestamp: new Date(Date.now() - 14400000).toLocaleString('es-CO'), admin: 'Docente Mentor', action: 'Actualización de categoría Robótica', module: 'Categorías', ip: '192.168.1.45', status: 'success' }
-      ];
-      localStorage.setItem('mentix_admin_audit_logs', JSON.stringify(logs));
-    }
   },
 
   getAuditLogs() {
-    try {
-      return JSON.parse(localStorage.getItem('mentix_admin_audit_logs') || '[]');
-    } catch(e) {
-      return [];
+    if (Array.isArray(this._supabaseAuditLogs) && this._supabaseAuditLogs.length > 0) {
+      return this._supabaseAuditLogs;
     }
+    try {
+      const localLogs = JSON.parse(localStorage.getItem('mentix_admin_audit_logs') || '[]');
+      if (Array.isArray(localLogs) && localLogs.length > 0) return localLogs;
+    } catch(e) {}
+    return [];
   },
 
   logAuditEvent(action, module = 'General') {
-    const logs = this.getAuditLogs();
+    const adminName = (window.appState && window.appState.currentUser && window.appState.currentUser.name) || 'Super Admin';
+    const actorId = (window.appState && window.appState.currentUser && window.appState.currentUser.id) || null;
     const newLog = {
       id: Date.now(),
       timestamp: new Date().toLocaleString('es-CO'),
-      admin: (window.appState && window.appState.currentUser && window.appState.currentUser.name) || 'Super Admin',
+      created_at: new Date().toISOString(),
+      admin: adminName,
       action,
       module,
-      ip: '192.168.1.10 (Local)',
+      ip: 'Nube',
       status: 'success'
     };
-    logs.unshift(newLog);
-    if (logs.length > 100) logs.pop();
+    if (!Array.isArray(this._supabaseAuditLogs)) this._supabaseAuditLogs = [];
+    this._supabaseAuditLogs.unshift(newLog);
+    if (this._supabaseAuditLogs.length > 100) this._supabaseAuditLogs.pop();
+
     try {
+      const logs = JSON.parse(localStorage.getItem('mentix_admin_audit_logs') || '[]');
+      logs.unshift(newLog);
+      if (logs.length > 100) logs.pop();
       localStorage.setItem('mentix_admin_audit_logs', JSON.stringify(logs));
     } catch(e) {}
+
+    if (window.supabaseService && typeof window.supabaseService.logAuditEvent === 'function') {
+      window.supabaseService.logAuditEvent(
+        action,
+        module,
+        null,
+        { admin: adminName, source: 'AdminPanel' },
+        null,
+        actorId
+      ).catch(() => {});
+    }
   },
 
   clearAuditLogs() {
-    if (!confirm('¿Deseas vaciar el registro histórico de auditoría?')) return;
+    if (!confirm('¿Deseas vaciar el registro local de auditoría?')) return;
+    this._supabaseAuditLogs = [];
     localStorage.setItem('mentix_admin_audit_logs', JSON.stringify([]));
     this.showToast('Historial de auditoría vaciado', 'info');
     this.renderActiveTab();
@@ -8454,13 +9957,43 @@ window.AdminView = {
 
   getRecentActivityItems() {
     const logs = this.getAuditLogs();
-    return logs.map(l => ({
+    const mappedLogs = logs.map(l => ({
       title: l.action,
       actor: l.admin,
       time: l.timestamp,
+      ts: new Date(l.created_at || 0).getTime() || 0,
       type: l.module === 'Proyectos' ? 'cyan' : (l.module === 'Usuarios' ? 'gold' : 'blue'),
       badge: l.module
     }));
+    if (mappedLogs.length >= 5) return mappedLogs;
+
+    // Complementar con registros reales recientes de Supabase (proyectos y usuarios)
+    const derived = [];
+    this.getRealProjects().forEach(p => {
+      const ts = new Date(p.createdAt || p.created_at || 0).getTime() || 0;
+      derived.push({
+        title: `Proyecto: ${p.title || 'Sin título'}`,
+        actor: p.author || p.creatorName || 'Estudiante',
+        time: ts ? new Date(ts).toLocaleString('es-CO') : 'Registrado',
+        ts,
+        type: 'cyan',
+        badge: 'Proyectos'
+      });
+    });
+    (window.appState?.users || []).slice(0, 6).forEach(u => {
+      const ts = new Date(u.createdAt || u.created_at || 0).getTime() || 0;
+      derived.push({
+        title: `Usuario registrado: ${u.name || u.email || 'Miembro'}`,
+        actor: String(u.role || 'student').toUpperCase(),
+        time: ts ? new Date(ts).toLocaleString('es-CO') : 'Registrado',
+        ts,
+        type: 'gold',
+        badge: 'Comunidad'
+      });
+    });
+    return [...mappedLogs, ...derived]
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+      .slice(0, 10);
   },
 
   // ==========================================
@@ -8544,7 +10077,7 @@ window.AdminView = {
   },
 
   resetFactoryData() {
-    if (!confirm('⚠️ ATENCIÓN: Esta acción restaurará la base de datos de usuarios y proyectos a sus valores iniciales. ¿Deseas continuar?')) return;
+    if (!confirm('⚠️ ATENCIÓN: Esta acción restaurará los usuarios y proyectos a sus valores iniciales. ¿Deseas continuar?')) return;
     localStorage.clear();
     location.reload();
   }

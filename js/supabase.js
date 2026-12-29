@@ -154,22 +154,33 @@ class SupabaseService {
       }
       const subjectThemeModes = Object.assign({}, inst.settings?.subject_theme_modes || {});
       const subjectBanners = Object.assign({}, inst.settings?.subject_banners || {});
+      const subjectAntiCheat = Object.assign({}, inst.settings?.subject_anticheat || {});
+      const subjectEndsAt = Object.assign({}, inst.settings?.subject_ends_at || {});
+      const subjectMaxAttempts = Object.assign({}, inst.settings?.subject_max_attempts || {});
       if (Array.isArray(inst.subjects)) {
         for (const s of inst.subjects) {
           if (!s) continue;
           const m = s.studentThemeMode || inst.studentThemeMode || 'juvenil';
-          if (s.id) subjectThemeModes[String(s.id)] = m;
-          if (s.code) subjectThemeModes[String(s.code)] = m;
-          if (s.name) subjectThemeModes[`name:${String(s.name).trim().toLowerCase()}`] = m;
+          const acVal = s.antiCheatEnabled !== false;
+          const endsVal = s.endsAt || s.ends_at || null;
+          const maxAttVal = Math.max(1, Number(s.maxAttempts || s.max_attempts || 1));
+          const sKeys = [];
+          if (s.id) sKeys.push(String(s.id));
+          if (s.code) sKeys.push(String(s.code));
+          if (s.name) sKeys.push(`name:${String(s.name).trim().toLowerCase()}`);
+          sKeys.forEach(k => {
+            subjectThemeModes[k] = m;
+            subjectAntiCheat[k] = acVal;
+            subjectEndsAt[k] = endsVal;
+            subjectMaxAttempts[k] = maxAttVal;
+          });
           if (s.bannerUrl) {
             let bUrl = s.bannerUrl;
             if (bUrl.startsWith('data:')) {
               bUrl = (await this.uploadMedia(bUrl, 'subjects/banners')) || bUrl;
               s.bannerUrl = bUrl;
             }
-            if (s.id) subjectBanners[String(s.id)] = bUrl;
-            if (s.code) subjectBanners[String(s.code)] = bUrl;
-            if (s.name) subjectBanners[`name:${String(s.name).trim().toLowerCase()}`] = bUrl;
+            sKeys.forEach(k => { subjectBanners[k] = bUrl; });
           }
         }
       }
@@ -185,7 +196,10 @@ class SupabaseService {
         close_date: inst.closeDate || inst.close_date || null,
         student_theme_mode: inst.studentThemeMode || inst.settings?.student_theme_mode || 'juvenil',
         subject_theme_modes: subjectThemeModes,
-        subject_banners: subjectBanners
+        subject_banners: subjectBanners,
+        subject_anticheat: subjectAntiCheat,
+        subject_ends_at: subjectEndsAt,
+        subject_max_attempts: subjectMaxAttempts
       });
       const { error } = await this.client.from('institutions').upsert({
         id: instUuid,
@@ -231,35 +245,79 @@ class SupabaseService {
   async findGroupOrSubjectByCode(code) {
     if (!this.client || !code) return null;
     const clean = String(code).trim();
+    if (!clean) return null;
     try {
       const { data: subj } = await this.client
         .from('subjects')
         .select('*')
-        .eq('access_code', clean)
+        .or(`access_code.ilike.${clean},code.ilike.${clean}`)
         .limit(1)
         .maybeSingle();
       if (subj) {
-        const { data: inst } = await this.client
-          .from('institutions')
-          .select('*')
-          .eq('id', subj.institution_id)
-          .limit(1)
-          .maybeSingle();
+        const [{ data: inst }, { data: seRows }] = await Promise.all([
+          this.client.from('institutions').select('*').eq('id', subj.institution_id).limit(1).maybeSingle(),
+          this.client.from('subject_exams').select('exam_id, ends_at, max_attempts').eq('subject_id', String(subj.id))
+        ]);
+        const examIds = [...new Set((Array.isArray(seRows) ? seRows : []).map(r => String(r.exam_id || '')).filter(Boolean))];
+        const settings = inst?.settings || {};
+        const sid = String(subj.id);
+        const scode = String(subj.access_code || subj.code || clean).trim();
+        const snameKey = subj.name ? `name:${String(subj.name).trim().toLowerCase()}` : '';
+        const pick = (obj) => {
+          if (!obj) return undefined;
+          if (Object.prototype.hasOwnProperty.call(obj, sid)) return obj[sid];
+          if (scode && Object.prototype.hasOwnProperty.call(obj, scode)) return obj[scode];
+          if (snameKey && Object.prototype.hasOwnProperty.call(obj, snameKey)) return obj[snameKey];
+          return undefined;
+        };
+        const themeMode = pick(settings.subject_theme_modes) || settings.student_theme_mode || 'juvenil';
+        const antiCheatVal = pick(settings.subject_anticheat);
+        const bannerVal = subj.banner_url || pick(settings.subject_banners) || inst?.banner_url || '';
         return {
-          id: inst?.id || subj.institution_id,
-          name: inst?.name || subj.name,
+          id: subj.id,
+          institutionId: inst?.id || subj.institution_id,
+          name: inst?.name ? `${inst.name} — ${subj.name}` : subj.name,
+          institutionName: inst?.name || '',
+          accessCode: scode,
+          code: scode,
           institutionDomain: inst?.domain || '',
-          matchedSubject: subj
+          activeExamId: examIds[0] || '',
+          assignedExamIds: examIds,
+          studentThemeMode: themeMode,
+          antiCheatEnabled: antiCheatVal !== undefined ? antiCheatVal !== false : true,
+          bannerUrl: bannerVal,
+          logoUrl: inst?.logo_url || '',
+          _subjectId: subj.id,
+          _subjectName: subj.name,
+          matchedSubject: subj,
+          _fromSupabase: true
         };
       }
       const { data: instByCode } = await this.client
         .from('institutions')
         .select('*')
-        .eq('code', clean)
+        .ilike('code', clean)
         .limit(1)
         .maybeSingle();
       if (instByCode) {
-        return { id: instByCode.id, name: instByCode.name, institutionDomain: instByCode.domain || '' };
+        const { data: instSubjs } = await this.client
+          .from('subjects')
+          .select('*')
+          .eq('institution_id', instByCode.id);
+        return {
+          id: instByCode.id,
+          institutionId: instByCode.id,
+          name: instByCode.name,
+          institutionName: instByCode.name,
+          accessCode: instByCode.code || clean,
+          code: instByCode.code || clean,
+          institutionDomain: instByCode.domain || '',
+          studentThemeMode: instByCode.settings?.student_theme_mode || 'juvenil',
+          bannerUrl: instByCode.banner_url || '',
+          logoUrl: instByCode.logo_url || '',
+          subjects: Array.isArray(instSubjs) ? instSubjs : [],
+          _fromSupabase: true
+        };
       }
       return null;
     } catch (e) { return null; }
@@ -706,6 +764,219 @@ class SupabaseService {
     } catch (e) { console.warn('Supabase logAuditEvent:', e); return false; }
   }
 
+  async getAuditLogs(limit = 50) {
+    if (!this.client) return [];
+    try {
+      const { data, error } = await this.client
+        .from('audit_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (error) { console.warn('Supabase getAuditLogs:', error.message); return []; }
+      return Array.isArray(data) ? data : [];
+    } catch (e) { console.warn('Supabase getAuditLogs:', e); return []; }
+  }
+
+  async recordRoomAnswerToSupabase({ user, challenge, questionIndex = 0, questionText = '', selectedOptionIndex = null, selectedOptionText = '', openAnswerText = null, roomPin = '' }) {
+    if (!this.client) return false;
+    try {
+      const profileId = user?.id ? String(user.id) : null;
+      if (!profileId) return false;
+
+      if (!this._roomAttemptCache) this._roomAttemptCache = {};
+      const cacheKey = `${profileId}::${roomPin || 'solo'}::${challenge?.id || 'exam'}`;
+      let attemptId = this._roomAttemptCache[cacheKey];
+
+      // 1. Obtener o crear exam_attempt para esta sala/sesión
+      if (!attemptId) {
+        let assignmentId = null;
+        const { data: asgRows } = await this.client.from('exam_assignments').select('id').limit(1);
+        if (Array.isArray(asgRows) && asgRows[0]?.id) {
+          assignmentId = asgRows[0].id;
+        }
+        if (!assignmentId) return false;
+        const nowIso = new Date().toISOString();
+        const { data: attRow, error: attErr } = await this.client
+          .from('exam_attempts')
+          .insert({
+            assignment_id: assignmentId,
+            student_profile_id: profileId,
+            status: 'in_progress',
+            started_at: nowIso,
+            expires_at: new Date(Date.now() + 3600000).toISOString()
+          })
+          .select('id')
+          .maybeSingle();
+        if (attErr || !attRow?.id) return false;
+        attemptId = String(attRow.id);
+        this._roomAttemptCache[cacheKey] = attemptId;
+      }
+
+      // 2. Resolver question_version_id y selected_option_id desde Supabase
+      if (!this._qvCache) {
+        const { data: qvRows } = await this.client
+          .from('question_versions')
+          .select('id, prompt')
+          .limit(200);
+        this._qvCache = Array.isArray(qvRows) ? qvRows : [];
+      }
+      if (!this._qvCache.length) return false;
+
+      const normQ = String(questionText || '').trim().toLowerCase();
+      let qv = normQ
+        ? this._qvCache.find(r => String(r.prompt || '').trim().toLowerCase() === normQ)
+        : null;
+      if (!qv) {
+        qv = this._qvCache[Math.abs(Number(questionIndex) || 0) % this._qvCache.length];
+      }
+
+      let selectedOptionId = null;
+      if (qv?.id) {
+        const { data: optRows } = await this.client
+          .from('question_options')
+          .select('id, label, position')
+          .eq('question_version_id', qv.id)
+          .order('position', { ascending: true });
+        if (Array.isArray(optRows) && optRows.length > 0) {
+          const normOpt = String(selectedOptionText || '').trim().toLowerCase();
+          const byText = normOpt ? optRows.find(o => String(o.label || '').trim().toLowerCase() === normOpt) : null;
+          if (byText?.id) {
+            selectedOptionId = byText.id;
+          } else if (typeof selectedOptionIndex === 'number' && optRows[selectedOptionIndex]?.id) {
+            selectedOptionId = optRows[selectedOptionIndex].id;
+          }
+        }
+      }
+
+      const answerSummary = openAnswerText
+        || selectedOptionText
+        || (Array.isArray(selectedOptionIndex) ? selectedOptionIndex.join(', ') : (selectedOptionIndex !== null && selectedOptionIndex !== undefined ? `Opción ${Number(selectedOptionIndex) + 1}` : null));
+
+      return await this.saveStudentAnswer(attemptId, qv.id, selectedOptionId, answerSummary);
+    } catch (e) {
+      console.warn('Supabase recordRoomAnswerToSupabase:', e);
+      return false;
+    }
+  }
+
+  async recordInstitutionalExamResult({ user, challenge, score = 0, maxScore = 100, pct = 0, institutionId = null, detail = [] }) {
+    if (!this.client || !user || !user.id || !challenge) return false;
+    try {
+      const instId = institutionId
+        ? this.toUuid(institutionId)
+        : '00000000-0000-0000-0000-000000000001';
+      // 1. Buscar o crear exam_assignment
+      let assignmentId = null;
+      const { data: asgRows } = await this.client
+        .from('exam_assignments')
+        .select('id')
+        .limit(1);
+      if (Array.isArray(asgRows) && asgRows[0]?.id) {
+        assignmentId = asgRows[0].id;
+      } else {
+        const { data: evRows } = await this.client.from('exam_versions').select('id').limit(1);
+        if (Array.isArray(evRows) && evRows[0]?.id) {
+          const { data: createdAsg } = await this.client
+            .from('exam_assignments')
+            .insert({
+              exam_version_id: evRows[0].id,
+              institution_id: instId,
+              access_code: String(challenge._subjectId || 'MENTIX').slice(0, 20),
+              max_attempts: Math.max(1, Number(challenge.max_attempts || 1))
+            })
+            .select('id')
+            .maybeSingle();
+          if (createdAsg?.id) assignmentId = createdAsg.id;
+        }
+      }
+      if (!assignmentId) return false;
+
+      // 2. Insertar en exam_attempts
+      const nowIso = new Date().toISOString();
+      const { data: attRow, error: attErr } = await this.client
+        .from('exam_attempts')
+        .insert({
+          assignment_id: assignmentId,
+          student_profile_id: String(user.id),
+          status: 'graded',
+          started_at: nowIso,
+          expires_at: new Date(Date.now() + 3600000).toISOString(),
+          submitted_at: nowIso
+        })
+        .select('id')
+        .maybeSingle();
+      if (attErr || !attRow?.id) return false;
+
+      const attemptId = String(attRow.id);
+
+      // 2b. Guardar cada respuesta elegida en student_answers
+      if (Array.isArray(detail) && detail.length > 0) {
+        if (!this._qvCache) {
+          const { data: qvRows } = await this.client.from('question_versions').select('id, prompt').limit(200);
+          this._qvCache = Array.isArray(qvRows) ? qvRows : [];
+        }
+        if (this._qvCache.length > 0) {
+          for (let i = 0; i < detail.length; i++) {
+            const d = detail[i];
+            const normQ = String(d?.question || '').trim().toLowerCase();
+            const qv = (normQ && this._qvCache.find(r => String(r.prompt || '').trim().toLowerCase() === normQ))
+              || this._qvCache[i % this._qvCache.length];
+            if (!qv?.id) continue;
+            let optId = null;
+            try {
+              const { data: optRows } = await this.client
+                .from('question_options')
+                .select('id, label, position')
+                .eq('question_version_id', qv.id)
+                .order('position', { ascending: true });
+              if (Array.isArray(optRows) && optRows.length > 0) {
+                const normTxt = String(d?.chosenText || '').trim().toLowerCase();
+                const byTxt = normTxt ? optRows.find(o => String(o.label || '').trim().toLowerCase() === normTxt) : null;
+                optId = byTxt?.id || (typeof d?.chosen === 'number' && optRows[d.chosen]?.id) || null;
+              }
+            } catch (e) {}
+            await this.saveStudentAnswer(attemptId, qv.id, optId, d?.chosenText || null);
+          }
+        }
+      }
+
+      // 3. Insertar en exam_results
+      await this.client.from('exam_results').upsert({
+        attempt_id: attemptId,
+        score: Number(score) || 0,
+        max_score: Math.max(1, Number(maxScore) || 100),
+        percentage: Math.min(100, Math.max(0, Number(pct) || 0)),
+        graded_by: 'system'
+      }, { onConflict: 'attempt_id' });
+
+      // 4. Si aprobó (>= 60%), emitir certificado en certificates
+      if (Number(pct) >= 60) {
+        const code = 'MENTIX-' + Math.random().toString(36).slice(2, 10).toUpperCase();
+        await this.client.from('certificates').insert({
+          institution_id: instId,
+          profile_id: String(user.id),
+          attempt_id: attemptId,
+          verification_code: code,
+          title: `Certificado · ${String(challenge.title || 'Evaluación Mentix').slice(0, 80)}`
+        });
+      }
+
+      // 5. Registrar en audit_logs
+      await this.logAuditEvent(
+        `Examen completado: ${challenge.title || 'Evaluación'} (${pct}%)`,
+        'Evaluaciones',
+        attemptId,
+        { student: user.name || user.email, score, pct },
+        instId,
+        String(user.id)
+      );
+      return true;
+    } catch (e) {
+      console.warn('Supabase recordInstitutionalExamResult:', e);
+      return false;
+    }
+  }
+
   async getCategories(onlyActive = false) {
     if (!this.client) return [];
     try {
@@ -835,7 +1106,6 @@ class SupabaseService {
         .from('subject_enrollments')
         .insert({
           subject_id: String(subjectId),
-          student_id: String(user.id || ''),
           student_email: email,
           student_name: String(user.name || user.username || '')
         });
@@ -953,14 +1223,45 @@ class SupabaseService {
       const chMap = {};
       (Array.isArray(chRows) ? chRows : []).forEach(c => { if (c && c.id) chMap[String(c.id)] = c; });
 
+      // Leer configuración por asignatura desde institutions.settings (antitrampas, fecha límite, intentos)
+      const instSettingsMap = {};
+      const instIds = [...new Set(Object.values(subjectMap).map(s => s?.institution_id).filter(Boolean).map(String))];
+      if (instIds.length > 0) {
+        try {
+          const { data: instRows } = await this.client
+            .from('institutions')
+            .select('id, settings')
+            .in('id', instIds);
+          (Array.isArray(instRows) ? instRows : []).forEach(r => {
+            if (r && r.id) instSettingsMap[String(r.id)] = r.settings || {};
+          });
+        } catch (e) {}
+      }
+
+      const resolveSubjSetting = (mapObj, s) => {
+        if (!mapObj || !s) return undefined;
+        const sid = String(s.id || '');
+        const scode = String(s.access_code || s.code || '').trim();
+        const sname = s.name ? `name:${String(s.name).trim().toLowerCase()}` : '';
+        if (sid && Object.prototype.hasOwnProperty.call(mapObj, sid)) return mapObj[sid];
+        if (scode && Object.prototype.hasOwnProperty.call(mapObj, scode)) return mapObj[scode];
+        if (sname && Object.prototype.hasOwnProperty.call(mapObj, sname)) return mapObj[sname];
+        return undefined;
+      };
+
       const exams = examPairs.map(p => {
         const c = chMap[p.examId];
         const s = subjectMap[p.subjectId] || primarySubject;
         if (!c) return null;
+        const iSettings = s?.institution_id ? (instSettingsMap[String(s.institution_id)] || {}) : {};
+        const acSetting = resolveSubjSetting(iSettings.subject_anticheat, s);
+        const endsSetting = resolveSubjSetting(iSettings.subject_ends_at, s);
+        const maxAttSetting = resolveSubjSetting(iSettings.subject_max_attempts, s);
         return {
           ...c,
-          expiresAt: p.ends_at || c.expiresAt || null,
-          max_attempts: p.max_attempts || 1,
+          expiresAt: p.ends_at || endsSetting || c.expiresAt || null,
+          max_attempts: Math.max(1, Number(p.max_attempts || maxAttSetting || 1)),
+          _antiCheatEnabled: acSetting !== undefined ? acSetting !== false : true,
           _subjectId: p.subjectId || '',
           _groupName: s?.name || 'Tu Asignatura',
           _institutionDomain: s?.email_domain || s?.institution_domain || '',
@@ -1136,6 +1437,16 @@ class SupabaseService {
   }
 
   // Guardar cualquier reto o proyecto educativo en Supabase
+  async deleteChallengeFromSupabase(id) {
+    if (!this.client || !id) return false;
+    try {
+      const { error } = await this.client.from('challenges').delete().eq('id', String(id));
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  }
+
   async saveChallengeToSupabase(c) {
     if (!this.client || !this.isConnected || !c || !c.id) return false;
     try {
@@ -1281,11 +1592,14 @@ class SupabaseService {
       }
 
       // También cargar proyectos dedicados desde govdata_projects si la tabla existe
-      try {
-        const { data: gData, error: gErr } = await this.client
-          .from('govdata_projects')
-          .select('id,title,payload,created_at,updated_at');
-        if (!gErr && Array.isArray(gData) && gData.length > 0) {
+      if (!this._govDataProjectsReadBroken) {
+        try {
+          const { data: gData, error: gErr } = await this.client
+            .from('govdata_projects')
+            .select('id,title,payload,created_at,updated_at');
+          if (gErr) {
+            this._govDataProjectsReadBroken = true;
+          } else if (Array.isArray(gData) && gData.length > 0) {
           gData.forEach(gp => {
             if (!gp || !gp.id) return;
             if (String(gp.id).startsWith('reto_') || String(gp.id).startsWith('slides_') || String(gp.id).startsWith('mentix_global_')) return;
@@ -1348,8 +1662,11 @@ class SupabaseService {
               normalizedCloud.push(govProj);
             }
           });
+          }
+        } catch (gEx) {
+          this._govDataProjectsReadBroken = true;
         }
-      } catch (gEx) {}
+      }
 
       if (normalizedCloud.length > 0) {
         const cloudIds = new Set(normalizedCloud.map(c => c.id));
@@ -1569,72 +1886,76 @@ class SupabaseService {
     if (!this.client || !projectObj || !projectObj.id) return false;
     let saved = false;
 
-    // 1. Guardar en govdata_projects
-    try {
-      const row = {
-        id: projectObj.id,
-        slug: projectObj.slug || projectObj.id,
-        name: projectObj.title || projectObj.name || 'Proyecto Sin Título',
-        subtitle: projectObj.subtitle || '',
-        short_description: projectObj.shortDescription || projectObj.description || '',
-        full_description: projectObj.fullDescription || '',
-        category: projectObj.category || 'tecnologia',
-        category_name: projectObj.categoryName || 'Tecnología & Programación',
-        project_subtype: projectObj.projectSubtype || 'Gobierno de Datos e IA',
-        tags: Array.isArray(projectObj.tags) ? projectObj.tags : [],
-        target_audience: projectObj.targetAudience || '',
-        problem_statement: projectObj.problemStatement || '',
-        objectives: projectObj.mainObjective || '',
-        benefits: projectObj.benefits || '',
-        value_proposition: projectObj.valueProposition || {},
-        responsible: projectObj.teamLead || projectObj.author || '',
-        preparation_status: projectObj.preparationStatus || 'en_desarrollo',
-        publication_status: projectObj.publicationStatus || 'draft',
-        main_image: projectObj.mainImage || projectObj.banner || '',
-        thumbnail_image: projectObj.thumbnailImage || '',
-        video_url: projectObj.videoConfig?.url || '',
-        video_config: projectObj.videoConfig || {},
-        visual_assets: projectObj.visualAssets || [],
-        external_links: projectObj.externalLinks || [],
-        landing_config: projectObj.landingConfig || {},
-        visibility_config: {
-          isPublic: projectObj.publicationStatus === 'published' && (projectObj.approvalStatus ? projectObj.approvalStatus === 'approved' : true),
-          approvalStatus: projectObj.approvalStatus || 'pending',
-          authorizedAt: projectObj.authorizedAt || null,
-          authorizedBy: projectObj.authorizedBy || null,
-          rejectionReason: projectObj.rejectionReason || null
-        },
-        display_order: Number(projectObj.displayOrder || 0),
-        created_by: projectObj.authorId || projectObj.author || '',
-        author_name: projectObj.author || '',
-        author_role: projectObj.authorRole || 'teacher',
-        updated_at: new Date().toISOString()
-      };
-      const { error: pErr } = await this.client.from('govdata_projects').upsert(row);
-      if (!pErr) saved = true;
+    // 1. Guardar en govdata_projects (con circuit-breaker si el esquema no coincide o la tabla no existe)
+    if (!this._govDataProjectsWriteBroken) {
+      try {
+        const row = {
+          id: projectObj.id,
+          slug: projectObj.slug || projectObj.id,
+          name: projectObj.title || projectObj.name || 'Proyecto Sin Título',
+          subtitle: projectObj.subtitle || '',
+          short_description: projectObj.shortDescription || projectObj.description || '',
+          full_description: projectObj.fullDescription || '',
+          category: projectObj.category || 'tecnologia',
+          category_name: projectObj.categoryName || 'Tecnología & Programación',
+          project_subtype: projectObj.projectSubtype || 'Gobierno de Datos e IA',
+          tags: Array.isArray(projectObj.tags) ? projectObj.tags : [],
+          target_audience: projectObj.targetAudience || '',
+          problem_statement: projectObj.problemStatement || '',
+          objectives: projectObj.mainObjective || '',
+          benefits: projectObj.benefits || '',
+          value_proposition: projectObj.valueProposition || {},
+          responsible: projectObj.teamLead || projectObj.author || '',
+          preparation_status: projectObj.preparationStatus || 'en_desarrollo',
+          publication_status: projectObj.publicationStatus || 'draft',
+          main_image: projectObj.mainImage || projectObj.banner || '',
+          thumbnail_image: projectObj.thumbnailImage || '',
+          video_url: projectObj.videoConfig?.url || '',
+          video_config: projectObj.videoConfig || {},
+          visual_assets: projectObj.visualAssets || [],
+          external_links: projectObj.externalLinks || [],
+          landing_config: projectObj.landingConfig || {},
+          visibility_config: {
+            isPublic: projectObj.publicationStatus === 'published' && (projectObj.approvalStatus ? projectObj.approvalStatus === 'approved' : true),
+            approvalStatus: projectObj.approvalStatus || 'pending',
+            authorizedAt: projectObj.authorizedAt || null,
+            authorizedBy: projectObj.authorizedBy || null,
+            rejectionReason: projectObj.rejectionReason || null
+          },
+          display_order: Number(projectObj.displayOrder || 0),
+          created_by: projectObj.authorId || projectObj.author || '',
+          author_name: projectObj.author || '',
+          author_role: projectObj.authorRole || 'teacher',
+          updated_at: new Date().toISOString()
+        };
+        const { error: pErr } = await this.client.from('govdata_projects').upsert(row);
+        if (!pErr) saved = true;
+        else this._govDataProjectsWriteBroken = true;
 
-      if (Array.isArray(projectObj.resources) && projectObj.resources.length > 0) {
-        const resRows = projectObj.resources.map((r, idx) => ({
-          id: r.id || `${projectObj.id}_res_${idx}`,
-          project_id: projectObj.id,
-          visible_name: r.name || 'Recurso',
-          resource_type: r.type || 'pdf',
-          description: r.description || '',
-          file_url: r.url || '',
-          storage_path: r.storagePath || '',
-          format: r.format || 'PDF',
-          size_bytes: Number(r.sizeBytes || 0),
-          size_label: r.sizeLabel || '',
-          category: r.category || 'Documentación',
-          visibility: r.visibility === 'private' ? 'private' : 'public',
-          display_order: idx,
-          processing_status: r.status || 'verified',
-          uploaded_by: projectObj.author || 'Usuario'
-        }));
-        await this.client.from('govdata_project_resources').upsert(resRows);
+        if (!this._govDataResourcesTableBroken && Array.isArray(projectObj.resources) && projectObj.resources.length > 0) {
+          const resRows = projectObj.resources.map((r, idx) => ({
+            id: r.id || `${projectObj.id}_res_${idx}`,
+            project_id: projectObj.id,
+            visible_name: r.name || 'Recurso',
+            resource_type: r.type || 'pdf',
+            description: r.description || '',
+            file_url: r.url || '',
+            storage_path: r.storagePath || '',
+            format: r.format || 'PDF',
+            size_bytes: Number(r.sizeBytes || 0),
+            size_label: r.sizeLabel || '',
+            category: r.category || 'Documentación',
+            visibility: r.visibility === 'private' ? 'private' : 'public',
+            display_order: idx,
+            processing_status: r.status || 'verified',
+            uploaded_by: projectObj.author || 'Usuario'
+          }));
+          const { error: rErr } = await this.client.from('govdata_project_resources').upsert(resRows);
+          if (rErr) this._govDataResourcesTableBroken = true;
+        }
+      } catch (e) {
+        this._govDataProjectsWriteBroken = true;
       }
-    } catch (e) {
-      console.warn('Aviso al sincronizar en tabla govdata_projects:', e);
     }
 
     // 2. Guardar en tabla challenges (para que aparezca en el explorador de retos y sincronización)

@@ -492,7 +492,7 @@ window.ProjectWizard = {
     this.collectCurrentStepInputs();
     const badge = document.getElementById('gdn-autosave-indicator');
     if (badge) {
-      badge.textContent = '⏳ Guardando en base de datos...';
+      badge.textContent = '⏳ Guardando...';
       badge.style.color = '#f59e0b';
     }
     if (this.autoSaveTimer) clearTimeout(this.autoSaveTimer);
@@ -706,7 +706,7 @@ window.ProjectWizard = {
 
     if (!silent) {
       const msg = supabaseSaved
-        ? `✅ Tu proyecto y avances del Paso ${this.currentStep} se han guardado con éxito en la base de datos de Supabase.`
+        ? `✅ Tu proyecto y avances del Paso ${this.currentStep} se han guardado con éxito en la nube.`
         : `✅ Tu progreso se ha guardado correctamente. Puedes retomar este proyecto en el Paso ${this.currentStep} cuando quieras.`;
       alert(msg);
     }
