@@ -12576,9 +12576,21 @@ Generado por Mentix - Plataforma de Proyectos y Retos
     }, 120);
   },
 
+  fixSpanishMojibake(str) {
+    if (!str || typeof str !== 'string') return str || '';
+    if (!/[ÃÂâ]/.test(str)) return str;
+    return str
+      .replace(/Ã¡/g, 'á').replace(/Ã©/g, 'é').replace(/Ã­/g, 'í').replace(/Ã³/g, 'ó').replace(/Ãº/g, 'ú')
+      .replace(/Ã±/g, 'ñ').replace(/Ã¼/g, 'ü')
+      .replace(/Ã/g, 'Á').replace(/Ã‰/g, 'É').replace(/Ã/g, 'Í').replace(/Ã“/g, 'Ó').replace(/Ãš/g, 'Ú')
+      .replace(/Ã‘/g, 'Ñ')
+      .replace(/Â¿/g, '¿').replace(/Â¡/g, '¡').replace(/Â°/g, '°').replace(/Â·/g, '·')
+      .replace(/â€“/g, '–').replace(/â€”/g, '—').replace(/â€œ/g, '“').replace(/â€/g, '”').replace(/â€™/g, '’').replace(/â€¢/g, '•');
+  },
+
   escapeHtml(str) {
     if (!str) return '';
-    return str
+    return this.fixSpanishMojibake(String(str))
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
